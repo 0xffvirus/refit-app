@@ -343,8 +343,8 @@ class AppLocalizations {
     'Renews every year until you cancel in your store account settings.',
   );
   String get plusLimits => _t(
-    'حتى 100 مرة في الشهر. وبدون اشتراك 5 مرات في الشهر مجاناً.',
-    'Up to 100 times a month. Without a subscription, 5 a month are free.',
+    'حتى 50 مرة في الشهر. وبدون اشتراك 5 مرات في الشهر مجاناً.',
+    'Up to 50 times a month. Without a subscription, 5 a month are free.',
   );
   String get tryAgain => _t('حاول مرة أخرى', 'Try again');
   String get photoFailed => _t('تعذّر فتح الصورة', "Couldn't open the photo");

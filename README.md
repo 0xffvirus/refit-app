@@ -169,7 +169,7 @@ Everything that runs on the phone is free. Refit Plus only pays for features wit
    supabase secrets set ANTHROPIC_API_KEY=... REVENUECAT_SECRET_KEY=...   # a secret key that works with RevenueCat API v1
    supabase functions deploy refit-ai
    ```
-   Also set a monthly spending limit in the Claude Console. `PLUS_MONTHLY` (100), `FREE_MONTHLY` (5) and `FREE_DAILY_TOTAL` (100, for everyone together) can be changed as secrets; the first two are also written in the app (`plusLimits`).
+   Also set a monthly spending limit in the Claude Console. `PLUS_MONTHLY` (50), `FREE_MONTHLY` (5) and `FREE_DAILY_TOTAL` (100, for everyone together) can be changed as secrets; the first two are also written in the app (`plusLimits`).
 4. **App:**
    ```bash
    flutter build ipa \
