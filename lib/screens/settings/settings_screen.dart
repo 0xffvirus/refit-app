@@ -17,12 +17,14 @@ import '../../services/database_service.dart';
 import '../../services/fasting_service.dart';
 import '../../services/health_service.dart';
 import '../../services/notification_service.dart';
+import '../../services/plus_service.dart';
 import '../../services/tutorial_service.dart';
 import '../../utils/app_theme.dart';
 import '../../utils/number_input.dart';
 import '../../widgets/tutorial/tutorial_steps.dart';
 import '../../widgets/ui.dart';
 import '../fasting/fasting_screen.dart';
+import '../plus/plus_screen.dart';
 import 'calculators.dart';
 import 'profile_edit_screen.dart';
 
@@ -112,6 +114,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final fasting = context.watch<FastingService>();
+    final plus = context.watch<PlusService>();
     return Scaffold(
       appBar: AppBar(title: Text(l.more)),
       // Everything is built at once so that the tour can scroll to it.
@@ -136,6 +139,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   value: fasting.enabled ? l.on : l.off,
                   onTap: () => open(context, const FastingScreen()),
                 ),
+                if (plus.available)
+                  ItemRow(
+                    icon: Icons.favorite_outline,
+                    title: plus.hasAi ? l.plus : l.supporter,
+                    subtitle: plus.hasAi ? l.plusDesc : null,
+                    value: plus.isActive ? l.on : null,
+                    onTap: () => open(context, const PlusScreen()),
+                  ),
               ],
             ),
             SectionLabel(l.settings),

@@ -5,11 +5,13 @@ import '../../models/food_entry.dart';
 import '../../providers/food_provider.dart';
 import '../../services/database_service.dart';
 import '../../services/food_database.dart';
+import '../../services/plus_service.dart';
 import '../../utils/app_theme.dart';
 import '../../utils/dishes.dart';
 import '../../utils/number_input.dart';
 import '../../widgets/ui.dart';
 import 'barcode_screen.dart';
+import 'describe_meal_sheet.dart';
 import 'food_sheets.dart';
 
 /// Finds a food and adds it to the open day of the diary.
@@ -116,6 +118,18 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
   Future<void> _enter({String? note}) async =>
       _add(await showSheet<Food>(context, FoodFormSheet(note: note)));
 
+  Future<void> _describe() async {
+    final l = AppLocalizations.of(context);
+    final food = await showSheet<Food>(context, const DescribeMealSheet());
+    if (food == null || !mounted) return;
+    await _add(
+      await showSheet<Food>(
+        context,
+        FoodFormSheet(initial: food, note: l.estimateNote),
+      ),
+    );
+  }
+
   Future<void> _add(Food? food) async {
     if (food == null || !mounted) return;
     final l = AppLocalizations.of(context);
@@ -199,6 +213,12 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                         icon: Icons.travel_explore_outlined,
                         title: l.searchOnline(query),
                         onTap: _searchProducts,
+                      ),
+                    if (context.watch<PlusService>().hasAi)
+                      ItemRow(
+                        icon: Icons.photo_camera_outlined,
+                        title: l.describeMeal,
+                        onTap: _describe,
                       ),
                     ItemRow(
                       icon: Icons.edit_outlined,

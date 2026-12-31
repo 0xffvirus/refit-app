@@ -6,6 +6,8 @@ import '../../providers/food_provider.dart';
 import '../../providers/habit_provider.dart';
 import '../../providers/water_provider.dart';
 import '../../services/database_service.dart';
+import '../../services/plus_service.dart';
+import '../../services/refit_ai.dart';
 import '../../utils/app_theme.dart';
 import '../../utils/dates.dart';
 import '../../utils/number_input.dart';
@@ -14,6 +16,7 @@ import '../../utils/request_sequencer.dart';
 import '../../widgets/trend_chart.dart';
 import '../../widgets/ui.dart';
 import '../habit_tracker/habit_stats_screen.dart';
+import '../plus/ai_consent.dart';
 import 'photo_compare_screen.dart';
 
 typedef _Data = ({
@@ -35,6 +38,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
   final _loads = RequestSequencer();
   int _months = 3;
   _Data? _data;
+  String? _summary;
+  bool _writing = false;
 
   @override
   void didChangeDependencies() {
@@ -67,6 +72,30 @@ class _ProgressScreenState extends State<ProgressScreen> {
         steps: steps,
       ),
     );
+  }
+
+  Future<void> _summarize(Map<String, String> numbers) async {
+    final l = AppLocalizations.of(context);
+    if (!await agreedToSend(
+      context,
+      what: 'week',
+      explanation: l.aiConsentWeekBody,
+    )) {
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _writing = true);
+    try {
+      final summary = await RefitAi().summarizeWeek(
+        numbers,
+        arabic: l.isArabic,
+      );
+      if (mounted) setState(() => _summary = summary);
+    } on AiException catch (e) {
+      if (mounted) showAiProblem(context, e.problem);
+    } finally {
+      if (mounted) setState(() => _writing = false);
+    }
   }
 
   @override
@@ -219,6 +248,27 @@ class _ProgressScreenState extends State<ProgressScreen> {
             style: const TextStyle(fontSize: 13, color: AppColors.textTertiary),
           ),
         ),
+        if (context.watch<PlusService>().hasAi &&
+            rows.any((r) => r.$2.$1 != null)) ...[
+          const SizedBox(height: 16),
+          if (_summary case final summary?)
+            Panel(child: Text(summary))
+          else
+            SoftButton(
+              _writing ? l.writing : l.writeSummary,
+              icon: Icons.notes_outlined,
+              onPressed: _writing
+                  ? null
+                  : () => _summarize({
+                      for (final (label, (current, before), show) in rows) ...{
+                        if (current != null)
+                          '$label (${l.thisWeek})': show(current),
+                        if (before != null)
+                          '$label (${l.lastWeek})': show(before),
+                      },
+                    }),
+            ),
+        ],
       ],
     );
   }

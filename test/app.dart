@@ -9,6 +9,7 @@ import 'package:habit_game/providers/locale_provider.dart';
 import 'package:habit_game/providers/water_provider.dart';
 import 'package:habit_game/providers/workout_provider.dart';
 import 'package:habit_game/services/fasting_service.dart';
+import 'package:habit_game/services/plus_service.dart';
 import 'package:habit_game/utils/app_theme.dart';
 import 'package:provider/provider.dart';
 
@@ -22,6 +23,7 @@ Widget refit(Widget home, {String language = 'en'}) => MultiProvider(
     ChangeNotifierProvider(create: (_) => WorkoutProvider()),
     ChangeNotifierProvider(create: (_) => LocaleProvider(Locale(language))),
     ChangeNotifierProvider.value(value: FastingService.instance),
+    ChangeNotifierProvider.value(value: PlusService.instance),
   ],
   child: MaterialApp(
     debugShowCheckedModeBanner: false,

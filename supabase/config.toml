@@ -1,0 +1,5 @@
+project_id = "refit"
+
+[functions.refit-ai]
+# Callers have no account; the function checks their RevenueCat ID and quota.
+verify_jwt = false

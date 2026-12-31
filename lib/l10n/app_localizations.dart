@@ -335,15 +335,22 @@ class AppLocalizations {
     'كل ما هو مجاني اليوم يبقى مجانياً، وبلا إعلانات.',
     'Everything that is free today stays free, with no ads.',
   );
-  String perYear(String price) => _t('$price في السنة', '$price a year');
+  String perYear(String price) =>
+      _t('\u2068$price\u2069 في السنة', '$price a year');
   String get subscribe => _t('اشترك', 'Subscribe');
   String get renewNote => _t(
     'يتجدد كل سنة إلى أن تلغيه من إعدادات حسابك في المتجر.',
     'Renews every year until you cancel in your store account settings.',
   );
+  String get plusLimits => _t(
+    'حتى 100 مرة في الشهر. وبدون اشتراك 5 مرات في الشهر مجاناً.',
+    'Up to 100 times a month. Without a subscription, 5 a month are free.',
+  );
+  String get tryAgain => _t('حاول مرة أخرى', 'Try again');
+  String get photoFailed => _t('تعذّر فتح الصورة', "Couldn't open the photo");
   String get supporter => _t('ادعم التطبيق مرة واحدة', 'Support the app once');
   String supporterPrice(String price) =>
-      _t('$price، بلا اشتراك', '$price, no subscription');
+      _t('\u2068$price\u2069، بلا اشتراك', '$price, no subscription');
   String get thanksForSupport =>
       _t('شكراً لدعمك', 'Thank you for your support');
   String get restorePurchases => _t('استعادة المشتريات', 'Restore purchases');
@@ -351,8 +358,8 @@ class AppLocalizations {
       _t('لا توجد مشتريات سابقة', 'No earlier purchases found');
   String get plusActive => _t('اشتراكك فعّال', 'Your subscription is active');
   String get purchaseFailed => _t(
-    'لم تتم العملية. لم يُخصم شيء.',
-    "That didn't go through. You weren't charged.",
+    'لم تكتمل العملية. إن خُصم المبلغ فاضغط «استعادة المشتريات».',
+    'That did not finish. If you were charged, tap Restore purchases.',
   );
   String get storeUnavailable =>
       _t('تعذّر الوصول إلى المتجر', "Couldn't reach the store");
@@ -373,12 +380,12 @@ class AppLocalizations {
   );
   String get aiConsentTitle => _t('سيغادر هذا جهازك', 'This leaves your phone');
   String get aiConsentBody => _t(
-    'لتقدير الوجبة نرسل الصورة أو النص إلى خادمنا ثم إلى Anthropic. لا نرسل اسمك ولا بقية بياناتك، ولا نحفظ الصورة.',
-    'To estimate a meal, the photo or text goes to our server and then to Anthropic. Your name and other data are not sent, and we don’t keep the photo.',
+    'لتقدير الوجبة نرسل الصورة أو النص إلى خادمنا ثم إلى Anthropic. لا نرسل اسمك ولا بقية بياناتك، ولا نحفظ الصورة، وقد تحتفظ بها Anthropic حتى 30 يوماً.',
+    'To estimate a meal, the photo or text goes to our server and then to Anthropic. Your name and other data are not sent, and we don’t keep the photo. Anthropic may keep it for up to 30 days.',
   );
   String get aiConsentWeekBody => _t(
-    'لكتابة الملخص نرسل متوسطات أسبوعك (الوزن والأكل والماء والخطوات والنوم) إلى خادمنا ثم إلى Anthropic، بدون اسمك.',
-    'To write the summary, your weekly averages (weight, food, water, steps and sleep) go to our server and then to Anthropic, without your name.',
+    'لكتابة الملخص نرسل متوسطات أسبوعك (العادات والنوم والخطوات والماء والسعرات، ومنها ما يأتي من تطبيق صحة) إلى خادمنا ثم إلى Anthropic، بدون اسمك. وقد تحتفظ بها Anthropic حتى 30 يوماً.',
+    'To write the summary, your weekly averages (habits, sleep, steps, water and calories, including any from Apple Health) go to our server and then to Anthropic, without your name. Anthropic may keep them for up to 30 days.',
   );
   String get agree => _t('موافق', 'Agree');
   String get aiNoFood => _t('لم نتعرّف على طعام', 'No food was recognised');
@@ -392,7 +399,7 @@ class AppLocalizations {
     'لم ينجح التقدير. حاول مرة أخرى.',
     "That didn't work. Please try again.",
   );
-  String get weekSummary => _t('ملخص الأسبوع', 'Summary of the week');
+  String get writing => _t('يُكتب الآن…', 'Writing…');
   String get writeSummary => _t('اكتب ملخصاً لأسبوعي', 'Summarise my week');
 
   // ── Navigation ──
@@ -507,7 +514,7 @@ class AppLocalizations {
   // ── Steps Tab ──
   String get dailyAverage => _t('المتوسط اليومي', 'Daily average');
   String get weeklyTotal => _t('إجمالي الأسبوع', 'Weekly total');
-  String get step => _t('خطوة', 'step');
+  String get step => _t('خطوة', 'steps');
   String get stepDailyGoal => _t('الهدف اليومي', 'Daily goal');
   String get setStepGoal => _t('تحديد هدف الخطوات', 'Set step goal');
 
@@ -518,10 +525,10 @@ class AppLocalizations {
   String get stepsLabel => _t('الخطوات', 'Steps');
   String get committed => _t('ملتزم', 'Committed');
   String get progress => _t('التطور', 'Progress');
-  String get noProgress => _t('لا تطور', 'No progress');
-  String get slightProgress => _t('تطور طفيف', 'Slight progress');
-  String get normalProgress => _t('تطور عادي', 'Normal progress');
-  String get historicProgress => _t('تطور تاريخي', 'Historic progress');
+  String get noProgress => _t('لا تطور', 'None');
+  String get slightProgress => _t('تطور طفيف', 'Slight');
+  String get normalProgress => _t('تطور عادي', 'Normal');
+  String get historicProgress => _t('تطور تاريخي', 'Historic');
   String get fatigue => _t('الإجهاد', 'Fatigue');
   String get low => _t('منخفض', 'Low');
   String get medium => _t('متوسط', 'Medium');

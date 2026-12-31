@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -22,6 +23,7 @@ import 'services/fasting_service.dart';
 import 'services/widget_service.dart';
 import 'services/health_service.dart';
 import 'services/notification_service.dart';
+import 'services/plus_service.dart';
 import 'services/tutorial_service.dart';
 import 'utils/app_theme.dart';
 import 'utils/dates.dart';
@@ -46,6 +48,8 @@ void main() async {
       systemNavigationBarIconBrightness: Brightness.light,
     ),
   );
+  // The store can be slow or offline, and nothing else needs it.
+  unawaited(PlusService.instance.initialize());
   runApp(HabitGameApp(initialLocale: savedLocale));
 }
 
@@ -64,6 +68,7 @@ class HabitGameApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => FoodProvider()),
         ChangeNotifierProvider(create: (_) => WorkoutProvider()),
         ChangeNotifierProvider.value(value: FastingService.instance),
+        ChangeNotifierProvider.value(value: PlusService.instance),
         ChangeNotifierProvider(create: (_) => LocaleProvider(initialLocale)),
       ],
       child: Consumer<LocaleProvider>(

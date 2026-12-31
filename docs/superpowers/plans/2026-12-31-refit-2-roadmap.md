@@ -31,6 +31,18 @@ Real bugs found in the code. Nothing new ships before these.
 
 **Done when:** all tests pass, each fix above has a test where it can, and upgrading from 1.0.2 keeps all data.
 
+## Status, 1 January 2027
+
+Releases 1 to 3 and Refit Plus are built, except:
+
+- Light theme, extra themes and app icons
+- Interactive widgets
+- Automatic backup, and encrypted sync between devices
+- Android Health Connect (App Store only for now)
+- Favourite foods (recent foods cover most of it) and an in-app feedback button
+
+Refit Plus needs its store products, keys and server before it appears. The steps are in the README.
+
 ## Release 2: Easy, and ready for Ramadan (1.2)
 
 Ramadan is expected around 8 February 2027. This is the best launch moment of the year for this app.
