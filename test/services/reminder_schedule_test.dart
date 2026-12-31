@@ -2,13 +2,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:habit_game/services/reminder_schedule.dart';
 
 void main() {
-  test('covers a week at local times, with unique ids', () {
+  test('covers the coming days at local times, with unique ids', () {
     final reminders = upcomingReminders(DateTime(2026, 12, 31, 6));
 
-    expect(reminders, hasLength(49));
+    expect(reminders, hasLength(28));
     expect(reminders.first.time, DateTime(2026, 12, 31, 7));
-    expect(reminders.last.time, DateTime(2027, 1, 6, 19, 30));
-    expect(reminders.map((r) => r.id).toSet(), reminderIds.toSet());
+    expect(reminders.last.time, DateTime(2027, 1, 3, 19, 30));
+    final ids = reminders.map((r) => r.id).toSet();
+    expect(ids, hasLength(28));
+    expect(reminderIds, containsAll(ids));
   });
 
   test('a reminder keeps its id on later days, so it can be cancelled', () {

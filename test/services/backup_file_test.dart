@@ -40,7 +40,7 @@ void main() {
     PathProviderPlatform.instance = _Paths(root.path);
     photos = await PhotoStore.directory();
 
-    final week = await db.createFitnessWeek(DateTime(2026, 9, 27));
+    final week = await db.ensureWeek(DateTime(2026, 9, 27));
     await db.upsertBodyMeasurement(
       BodyMeasurement(
         id: 'm',
@@ -104,9 +104,10 @@ void main() {
       );
     }
     expect(await db.fetchAllMeasurements(), hasLength(1));
-    expect(
-      await PhotoStore.resolve(photos, 'front.jpg').readAsBytes(),
-      [1, 2, 3],
-    );
+    expect(await PhotoStore.resolve(photos, 'front.jpg').readAsBytes(), [
+      1,
+      2,
+      3,
+    ]);
   });
 }

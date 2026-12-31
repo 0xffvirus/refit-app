@@ -5,7 +5,7 @@ import 'package:uuid/uuid.dart';
 import '../models/nutrition_entry.dart';
 import '../models/weight_entry.dart';
 import '../models/step_entry.dart';
-import '../models/fitness_week.dart';
+import '../utils/dates.dart';
 import 'database_service.dart';
 
 const _healthEnabledKey = 'health_sync_enabled';
@@ -71,8 +71,6 @@ class HealthService {
   }
 
   Future<void> syncCurrentWeek({
-    required List<FitnessWeek> existingWeeks,
-    required Future<FitnessWeek> Function(DateTime startDate) createWeek,
     required Future<void> Function(String weekId) loadWeekDetails,
   }) async {
     if (!Platform.isIOS) return;
@@ -85,29 +83,14 @@ class HealthService {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
 
-    // Find or create the current week (Sunday-based)
-    final weekday = today.weekday; // Monday=1, Sunday=7
-    final sundayOffset = weekday == 7 ? 0 : weekday;
-    final weekStart = today.subtract(Duration(days: sundayOffset));
-    final weekEnd = weekStart.add(const Duration(days: 6));
-
-    FitnessWeek? currentWeek;
-    final weekStartStr = _dateOnly(weekStart);
-    for (final w in existingWeeks) {
-      if (_dateOnly(w.startDate) == weekStartStr) {
-        currentWeek = w;
-        break;
-      }
-    }
-
-    currentWeek ??= await createWeek(weekStart);
-    final weekId = currentWeek.id;
+    final week = await _db.ensureWeek(today);
+    final weekId = week.id;
 
     // Sync each day of the current week up to today
     for (
-      var d = weekStart;
-      !d.isAfter(today) && !d.isAfter(weekEnd);
-      d = d.add(const Duration(days: 1))
+      var d = week.startDate;
+      !d.isAfter(today) && !d.isAfter(week.endDate);
+      d = addDays(d, 1)
     ) {
       await _syncDayData(weekId, d);
     }
@@ -289,9 +272,5 @@ class HealthService {
       }
     }
     return sum;
-  }
-
-  String _dateOnly(DateTime dt) {
-    return '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
   }
 }

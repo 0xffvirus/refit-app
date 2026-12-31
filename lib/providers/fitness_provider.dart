@@ -8,6 +8,7 @@ import '../models/body_measurement.dart';
 import '../models/step_entry.dart';
 import '../services/database_service.dart';
 import '../services/health_service.dart';
+import '../utils/dates.dart';
 import '../utils/request_sequencer.dart';
 
 class FitnessProvider extends ChangeNotifier {
@@ -94,8 +95,8 @@ class FitnessProvider extends ChangeNotifier {
   }
 
   StepEntry? getStepsForDate(DateTime date) {
-    final dateStr = _dateOnly(date);
-    final matches = _stepEntries.where((e) => _dateOnly(e.date) == dateStr);
+    final dateStr = dateKey(date);
+    final matches = _stepEntries.where((e) => dateKey(e.date) == dateStr);
     return matches.isEmpty ? null : matches.first;
   }
 
@@ -109,25 +110,28 @@ class FitnessProvider extends ChangeNotifier {
 
   Future<void> _syncHealthData() async {
     await _health.syncCurrentWeek(
-      existingWeeks: _weeks,
-      createWeek: (startDate) async {
-        final week = await _db.createFitnessWeek(startDate);
-        _weeks = await _db.fetchAllFitnessWeeks();
-        notifyListeners();
-        return week;
-      },
       loadWeekDetails: (weekId) async {
         // Only refresh if the synced week is the one on screen.
         if (weekId == _activeWeekId) await loadWeekDetails(weekId);
       },
     );
-    // Refresh weeks list in case a new one was created
-    _weeks = await _db.fetchAllFitnessWeeks();
-    notifyListeners();
+    await initialize();
   }
 
+  WeightEntry? _latestWeight;
+  int _todaySteps = 0;
+
+  /// The last weight logged on any day.
+  WeightEntry? get latestWeight => _latestWeight;
+  int get todaySteps => _todaySteps;
+
   Future<void> initialize() async {
+    final now = DateTime.now();
+    await _db.ensureWeek(now);
     _weeks = await _db.fetchAllFitnessWeeks();
+    _latestWeight = await _db.fetchLatestWeight();
+    final steps = await _db.fetchDailyValues('step_entries', 'steps', now, now);
+    _todaySteps = steps.values.firstOrNull?.round() ?? 0;
     _macroTargets = await _db.fetchMacroTargets();
     _stepGoal = await _db.fetchStepGoal();
     notifyListeners();
@@ -190,8 +194,22 @@ class FitnessProvider extends ChangeNotifier {
     _measurement = null;
   }
 
-  Future<FitnessWeek> createWeek(DateTime startDate) async {
-    final week = await _db.createFitnessWeek(startDate);
+  Future<void> logWeight(DateTime date, double weight) async {
+    final week = await _db.ensureWeek(date);
+    await saveWeightEntry(weekId: week.id, date: date, weight: weight);
+  }
+
+  Future<void> logSteps(DateTime date, int steps) async {
+    final week = await _db.ensureWeek(date);
+    await _db.upsertStepEntry(
+      StepEntry(id: _uuid.v4(), weekId: week.id, date: date, steps: steps),
+    );
+    if (week.id == _activeWeekId) await loadWeekDetails(week.id);
+    await initialize();
+  }
+
+  Future<FitnessWeek> createWeek(DateTime date) async {
+    final week = await _db.ensureWeek(date);
     _weeks = await _db.fetchAllFitnessWeeks();
     notifyListeners();
     return week;
@@ -208,30 +226,6 @@ class FitnessProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> saveNutritionEntry({
-    required String weekId,
-    required DateTime date,
-    required double calories,
-    required double protein,
-    required double carbs,
-    required double fat,
-  }) async {
-    final entry = NutritionEntry(
-      id: _uuid.v4(),
-      weekId: weekId,
-      date: date,
-      calories: calories,
-      protein: protein,
-      carbs: carbs,
-      fat: fat,
-    );
-    await _db.upsertNutritionEntry(entry);
-    final entries = await _db.fetchNutritionForWeek(weekId);
-    if (weekId != _activeWeekId) return;
-    _nutritionEntries = entries;
-    notifyListeners();
-  }
-
   Future<void> saveWeightEntry({
     required String weekId,
     required DateTime date,
@@ -244,10 +238,10 @@ class FitnessProvider extends ChangeNotifier {
       weight: weight,
     );
     await _db.upsertWeightEntry(entry);
-    final entries = await _db.fetchWeightsForWeek(weekId);
-    if (weekId != _activeWeekId) return;
-    _weightEntries = entries;
-    notifyListeners();
+    if (weekId == _activeWeekId) {
+      _weightEntries = await _db.fetchWeightsForWeek(weekId);
+    }
+    await initialize();
   }
 
   Future<void> saveAssessment({
@@ -311,20 +305,14 @@ class FitnessProvider extends ChangeNotifier {
   }
 
   NutritionEntry? getNutritionForDate(DateTime date) {
-    final dateStr = _dateOnly(date);
-    final matches = _nutritionEntries.where(
-      (e) => _dateOnly(e.date) == dateStr,
-    );
+    final dateStr = dateKey(date);
+    final matches = _nutritionEntries.where((e) => dateKey(e.date) == dateStr);
     return matches.isEmpty ? null : matches.first;
   }
 
   WeightEntry? getWeightForDate(DateTime date) {
-    final dateStr = _dateOnly(date);
-    final matches = _weightEntries.where((e) => _dateOnly(e.date) == dateStr);
+    final dateStr = dateKey(date);
+    final matches = _weightEntries.where((e) => dateKey(e.date) == dateStr);
     return matches.isEmpty ? null : matches.first;
-  }
-
-  String _dateOnly(DateTime dt) {
-    return '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
   }
 }

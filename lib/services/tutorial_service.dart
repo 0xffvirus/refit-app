@@ -20,9 +20,7 @@ class TutorialService {
   static const _prefsPrefix = 'tutorial_';
   static const _prefsSuffix = '_seen';
 
-  final Map<TabId, bool> _seen = {
-    for (final t in TabId.values) t: false,
-  };
+  final Map<TabId, bool> _seen = {for (final t in TabId.values) t: false};
 
   TutorialCoachMark? _activeCoach;
   bool _dismissing = false;

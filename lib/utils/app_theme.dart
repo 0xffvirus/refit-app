@@ -1,73 +1,75 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
+/// One neutral ramp, three text roles and one accent. Colour outside the
+/// accent always means something: water, sleep, a warning.
 class AppColors {
-  // Core
-  static const background = Color(0xFF0D0D0D);
-  static const surface = Color(0xFF1A1A1A);
-  static const surfaceLight = Color(0xFF222222);
-  static const border = Color(0xFF2A2A2A);
-  static const borderLight = Color(0xFF333333);
+  // Surfaces, darkest first
+  static const background = Color(0xFF0F100F);
+  static const surface = Color(0xFF191A19);
+  static const surfaceLight = Color(0xFF242624);
+  static const border = Color(0x17EDEEEA);
+  static const borderLight = Color(0x29EDEEEA);
 
-  // Accent
+  // Accent: the primary action, the selection, or the one number that matters
   static const accent = Color(0xFFCDFF00);
-  static const accentDim = Color(0x33CDFF00); // 20% opacity
+  static const accentDim = Color(0x24CDFF00);
 
   // Text
-  static const textPrimary = Color(0xFFFFFFFF);
-  static const textSecondary = Color(0xFF8A8A8A);
-  static const textTertiary = Color(0xFF555555);
+  static const textPrimary = Color(0xFFEDEEEA);
+  static const textSecondary = Color(0xFFA7A9A4);
+  static const textTertiary = Color(0xFF868983);
 
-  // Semantic
-  static const success = Color(0xFF4ADE80);
-  static const warning = Color(0xFFFFB800);
-  static const error = Color(0xFFFF4444);
-  static const info = Color(0xFF60A5FA);
-  static const mood = Color(0xFFAA8FFF);
-  static const sleep = Color(0xFF60A5FA);
+  // Meaning
+  static const success = Color(0xFF4CC38A);
+  static const warning = Color(0xFFE0A93B);
+  static const error = Color(0xFFE5575B);
+  static const info = Color(0xFF6BAFD6);
+  static const water = Color(0xFF5DBBE0);
+  static const food = Color(0xFFE58B6B);
+  static const mood = Color(0xFFA99BE0);
+  static const sleep = Color(0xFF7FA6E8);
 }
 
+/// Digits of equal width, so numbers don't jump as they change.
+const tabularFigures = [FontFeature.tabularFigures()];
+
 class AppTheme {
+  static const _font = 'IBMPlexSansArabic';
+
+  static TextStyle _style(double size, FontWeight weight, [Color? color]) =>
+      TextStyle(
+        fontFamily: _font,
+        fontSize: size,
+        fontWeight: weight,
+        color: color ?? AppColors.textPrimary,
+      );
+
+  /// Arabic needs taller lines for its dots and marks.
   static TextTheme _textTheme(bool isArabic) {
-    final base = const TextTheme(
-      headlineLarge: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold),
-      titleLarge: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w600),
-      titleMedium: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w600),
-      titleSmall: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w500),
-      bodyLarge: TextStyle(color: AppColors.textPrimary),
-      bodyMedium: TextStyle(color: AppColors.textPrimary),
-      bodySmall: TextStyle(color: AppColors.textSecondary),
-      labelLarge: TextStyle(color: AppColors.textPrimary),
-      labelSmall: TextStyle(color: AppColors.textSecondary),
+    final body = isArabic ? 1.6 : 1.45;
+    TextStyle text(double size, FontWeight weight, double height, [Color? c]) =>
+        _style(size, weight, c).copyWith(height: height);
+    return TextTheme(
+      headlineLarge: text(28, FontWeight.w600, 1.3),
+      titleLarge: text(20, FontWeight.w600, 1.35),
+      titleMedium: text(16, FontWeight.w600, 1.4),
+      titleSmall: text(14, FontWeight.w500, 1.4),
+      bodyLarge: text(16, FontWeight.w400, body),
+      bodyMedium: text(14, FontWeight.w400, body),
+      bodySmall: text(13, FontWeight.w400, body, AppColors.textSecondary),
+      labelLarge: text(14, FontWeight.w500, 1.4),
+      labelSmall: text(12, FontWeight.w400, 1.4, AppColors.textSecondary),
     );
-    if (isArabic) {
-      return GoogleFonts.zainTextTheme(base);
-    }
-    return GoogleFonts.poppinsTextTheme(base);
-  }
-
-  static String _fontFamily(bool isArabic) {
-    return isArabic
-        ? GoogleFonts.zain().fontFamily!
-        : GoogleFonts.poppins().fontFamily!;
-  }
-
-  static TextStyle _fontStyle(bool isArabic, {FontWeight? fontWeight, double? fontSize, Color? color}) {
-    if (isArabic) {
-      return GoogleFonts.zain(fontWeight: fontWeight, fontSize: fontSize, color: color);
-    }
-    return GoogleFonts.poppins(fontWeight: fontWeight, fontSize: fontSize, color: color);
   }
 
   static ThemeData dark({bool isArabic = true}) {
     final textTheme = _textTheme(isArabic);
-    final fontFamily = _fontFamily(isArabic);
 
     return ThemeData(
       brightness: Brightness.dark,
       useMaterial3: true,
       scaffoldBackgroundColor: AppColors.background,
-      fontFamily: fontFamily,
+      fontFamily: _font,
       colorScheme: const ColorScheme.dark(
         primary: AppColors.accent,
         onPrimary: AppColors.background,
@@ -86,64 +88,58 @@ class AppTheme {
         foregroundColor: AppColors.textPrimary,
         elevation: 0,
         scrolledUnderElevation: 0,
-        centerTitle: true,
-        titleTextStyle: _fontStyle(isArabic,
-          color: AppColors.textPrimary,
-          fontSize: 18,
-          fontWeight: FontWeight.w600,
-        ),
+        centerTitle: false,
+        titleTextStyle: _style(18, FontWeight.w600),
       ),
       cardTheme: CardThemeData(
         color: AppColors.surface,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppColors.border, width: 0.5),
+          side: const BorderSide(color: AppColors.border),
         ),
         margin: EdgeInsets.zero,
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        titleTextStyle: _fontStyle(isArabic,
-          color: AppColors.textPrimary,
-          fontSize: 18,
-          fontWeight: FontWeight.w600,
-        ),
+        titleTextStyle: _style(18, FontWeight.w600),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.surfaceLight,
-        border: OutlineInputBorder(
+        // Not the outline kind, whose label sits across the edge of the fill.
+        border: UnderlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide.none,
         ),
-        enabledBorder: OutlineInputBorder(
+        focusedBorder: UnderlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.border),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
+          borderSide: const BorderSide(color: AppColors.accent, width: 2),
         ),
         labelStyle: const TextStyle(color: AppColors.textSecondary),
         hintStyle: const TextStyle(color: AppColors.textTertiary),
+        helperStyle: _style(13, FontWeight.w400, AppColors.textTertiary),
         isDense: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 12,
+        ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.accent,
           foregroundColor: AppColors.background,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          textStyle: _fontStyle(isArabic, fontWeight: FontWeight.w600, fontSize: 15),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          minimumSize: const Size(0, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          textStyle: _style(15, FontWeight.w600),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          foregroundColor: AppColors.textSecondary,
-        ),
+        style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
       ),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
         backgroundColor: AppColors.accent,
@@ -167,7 +163,11 @@ class AppTheme {
         thumbColor: AppColors.accent,
         overlayColor: AppColors.accentDim,
         valueIndicatorColor: AppColors.accent,
-        valueIndicatorTextStyle: _fontStyle(isArabic, color: AppColors.background),
+        valueIndicatorTextStyle: _style(
+          13,
+          FontWeight.w500,
+          AppColors.background,
+        ),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.surface,
@@ -179,8 +179,9 @@ class AppTheme {
         checkmarkColor: AppColors.accent,
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: AppColors.surface,
-        contentTextStyle: const TextStyle(color: AppColors.textPrimary),
+        backgroundColor: AppColors.surfaceLight,
+        contentTextStyle: _style(14, FontWeight.w400),
+        actionTextColor: AppColors.accent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         behavior: SnackBarBehavior.floating,
       ),
@@ -192,15 +193,35 @@ class AppTheme {
       ),
       dividerTheme: const DividerThemeData(
         color: AppColors.border,
-        thickness: 0.5,
+        thickness: 1,
+        space: 1,
       ),
       tabBarTheme: TabBarThemeData(
         labelColor: AppColors.accent,
         unselectedLabelColor: AppColors.textSecondary,
         indicatorColor: AppColors.accent,
         dividerColor: AppColors.border,
-        labelStyle: _fontStyle(isArabic, fontWeight: FontWeight.w600),
-        unselectedLabelStyle: _fontStyle(isArabic),
+        labelStyle: _style(14, FontWeight.w600),
+        unselectedLabelStyle: _style(14, FontWeight.w400),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        height: 64,
+        backgroundColor: AppColors.background,
+        elevation: 0,
+        indicatorColor: Colors.transparent,
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            size: 24,
+            color: states.contains(WidgetState.selected)
+                ? AppColors.accent
+                : AppColors.textSecondary,
+          ),
+        ),
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? _style(12, FontWeight.w500)
+              : _style(12, FontWeight.w400, AppColors.textSecondary),
+        ),
       ),
       listTileTheme: const ListTileThemeData(
         textColor: AppColors.textPrimary,

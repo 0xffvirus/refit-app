@@ -16,11 +16,23 @@ void main() {
       '.5': 0.5,
       '0': 0.0,
     };
-    cases.forEach((text, value) => expect(parseNumber(text), value, reason: text));
+    cases.forEach(
+      (text, value) => expect(parseNumber(text), value, reason: text),
+    );
   });
 
   test('rejects everything else', () {
-    for (final text in ['', 'abc', '-5', '1e5', 'NaN', '1.2.3', '1,5,0', '.', '9' * 400]) {
+    for (final text in [
+      '',
+      'abc',
+      '-5',
+      '1e5',
+      'NaN',
+      '1.2.3',
+      '1,5,0',
+      '.',
+      '9' * 400,
+    ]) {
       expect(parseNumber(text), isNull, reason: text);
     }
   });
@@ -28,5 +40,11 @@ void main() {
   test('whole numbers must be whole', () {
     expect(parseWholeNumber('١٠٬٠٠٠'), 10000);
     expect(parseWholeNumber('2.5'), isNull);
+  });
+
+  test('keeps the sign in front in Arabic text', () {
+    expect(signed(200), '\u2066+200\u2069');
+    expect(signed(-1.5, decimals: 1), '\u2066-1.5\u2069');
+    expect(signed(0), '\u20660\u2069');
   });
 }

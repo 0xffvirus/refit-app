@@ -8,6 +8,7 @@ import '../../services/photo_store.dart';
 import '../../l10n/app_localizations.dart';
 import '../../utils/app_theme.dart';
 import '../../utils/number_input.dart';
+import '../../widgets/ui.dart';
 
 class MeasurementsTab extends StatefulWidget {
   final FitnessWeek week;
@@ -71,118 +72,101 @@ class _MeasurementsTabState extends State<MeasurementsTab> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return GestureDetector(
-      onTap: () => FocusScope.of(context).unfocus(),
-      behavior: HitTestBehavior.translucent,
-      child: ListView(
-      padding: const EdgeInsets.all(16),
+    final fields = [
+      (_waistCtrl, l.waistCm),
+      (_chestCtrl, l.chestCm),
+      (_armCtrl, l.armCm),
+      (_thighCtrl, l.thighCm),
+      (_glutesCtrl, l.glutesCm),
+      (_calvesCtrl, l.calvesCm),
+    ];
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       children: [
-        Text(
-          l.bodyMeasurements,
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-        ),
-        const SizedBox(height: 16),
-        _buildMeasurementField(_chestCtrl, l.chestCm),
-        _buildMeasurementField(_calvesCtrl, l.calvesCm),
-        _buildMeasurementField(_waistCtrl, l.waistCm),
-        _buildMeasurementField(_glutesCtrl, l.glutesCm),
-        _buildMeasurementField(_armCtrl, l.armCm),
-        _buildMeasurementField(_thighCtrl, l.thighCm),
-        const SizedBox(height: 24),
-        Text(
-          l.photos,
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
-        ),
-        const SizedBox(height: 12),
+        SectionLabel(l.bodyMeasurements),
+        for (var i = 0; i < fields.length; i += 2)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: _field(fields[i])),
+                const SizedBox(width: 8),
+                Expanded(child: _field(fields[i + 1])),
+              ],
+            ),
+          ),
+        SectionLabel(l.photos),
         Row(
           children: [
-            Expanded(child: _buildPhotoCard(l.front, _frontPhotoPath, isfront: true)),
-            const SizedBox(width: 12),
-            Expanded(child: _buildPhotoCard(l.back, _backPhotoPath, isfront: false)),
+            Expanded(child: _photo(l.front, _frontPhotoPath, isFront: true)),
+            const SizedBox(width: 8),
+            Expanded(child: _photo(l.back, _backPhotoPath, isFront: false)),
           ],
         ),
         const SizedBox(height: 24),
-        FilledButton.icon(
+        FilledButton(
           onPressed: _saveMeasurements,
-          icon: const Icon(Icons.save_rounded),
-          label: Text(l.saveMeasurements),
+          child: Text(l.saveMeasurements),
         ),
       ],
-    ),
     );
   }
 
-  Widget _buildMeasurementField(TextEditingController ctrl, String label) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: TextFormField(
-        controller: ctrl,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        decoration: InputDecoration(labelText: label),
-        autovalidateMode: AutovalidateMode.onUnfocus,
-        validator: optionalNumberValidator(AppLocalizations.of(context)),
-      ),
-    );
-  }
+  Widget _field((TextEditingController, String) field) => TextFormField(
+    controller: field.$1,
+    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+    inputFormatters: [numberInputFormatter],
+    decoration: InputDecoration(labelText: field.$2),
+    autovalidateMode: AutovalidateMode.onUnfocus,
+    validator: optionalNumberValidator(AppLocalizations.of(context)),
+  );
 
-  Widget _buildPhotoCard(String label, String? stored, {required bool isfront}) {
+  Widget _photo(String label, String? stored, {required bool isFront}) {
     final dir = _photosDir;
-    final photo = dir == null || stored == null ? null : PhotoStore.resolve(dir, stored);
-    return GestureDetector(
-      onTap: () => _pickPhoto(isfront),
-      child: Container(
-        height: 180,
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.border, width: 0.5),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: photo != null && photo.existsSync()
-            ? Stack(
-                fit: StackFit.expand,
-                children: [
-                  Image.file(photo, fit: BoxFit.cover),
-                  Positioned(
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.bottomCenter,
-                          end: Alignment.topCenter,
-                          colors: [
-                            Colors.black.withValues(alpha: 0.7),
-                            Colors.transparent,
-                          ],
-                        ),
-                      ),
-                      child: Text(
-                        label,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: Colors.white, fontSize: 13),
-                      ),
+    final photo = dir == null || stored == null
+        ? null
+        : PhotoStore.resolve(dir, stored);
+    final exists = photo != null && photo.existsSync();
+    return Semantics(
+      button: true,
+      label: '${AppLocalizations.of(context).photos}: $label',
+      excludeSemantics: true,
+      onTap: () => _pickPhoto(isFront),
+      child: AspectRatio(
+        aspectRatio: 3 / 4,
+        child: Panel(
+          padding: EdgeInsets.zero,
+          onTap: () => _pickPhoto(isFront),
+          child: exists
+              ? Image.file(photo, fit: BoxFit.cover)
+              : Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.add_a_photo_outlined,
+                      size: 24,
+                      color: AppColors.textTertiary,
                     ),
-                  ),
-                ],
-              )
-            : Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.add_a_photo_rounded, size: 36, color: AppColors.textTertiary),
-                  const SizedBox(height: 8),
-                  Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
-                ],
-              ),
+                    const SizedBox(height: 8),
+                    Text(
+                      label,
+                      style: const TextStyle(color: AppColors.textSecondary),
+                    ),
+                  ],
+                ),
+        ),
       ),
     );
   }
 
   Future<void> _pickPhoto(bool isFront) async {
     final picker = ImagePicker();
-    final image = await picker.pickImage(source: ImageSource.gallery, maxWidth: 1200);
+    final image = await picker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1200,
+    );
     if (image == null) return;
 
     final fileName = '${widget.week.id}_${isFront ? 'front' : 'back'}.jpg';
@@ -218,7 +202,7 @@ class _MeasurementsTabState extends State<MeasurementsTab> {
         glutes == null ||
         arm == null ||
         thigh == null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.invalidNumber)));
+      showMessage(context, l.invalidNumber);
       return;
     }
 
@@ -234,8 +218,6 @@ class _MeasurementsTabState extends State<MeasurementsTab> {
       backPhotoPath: _backPhotoPath,
     );
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(l.measurementsSaved), duration: const Duration(seconds: 2)),
-    );
+    showMessage(context, l.measurementsSaved);
   }
 }

@@ -36,8 +36,8 @@ class UserProfile {
       gender: genderStr == 'male'
           ? Gender.male
           : genderStr == 'female'
-              ? Gender.female
-              : null,
+          ? Gender.female
+          : null,
       age: map['age'] as int?,
       heightCm: (map['height_cm'] as num?)?.toDouble(),
       weightKg: (map['weight_kg'] as num?)?.toDouble(),
@@ -64,5 +64,9 @@ class UserProfile {
   }
 
   bool get isEmpty =>
-      name == null && gender == null && age == null && heightCm == null && weightKg == null;
+      name == null &&
+      gender == null &&
+      age == null &&
+      heightCm == null &&
+      weightKg == null;
 }

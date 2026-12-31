@@ -3,7 +3,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
+import '../models/habit.dart';
 import '../providers/locale_provider.dart';
+import 'fasting_service.dart';
 import 'reminder_schedule.dart';
 
 const _waterRemindersEnabledKey = 'water_reminders_enabled';
@@ -28,6 +30,9 @@ class NotificationService {
   static const _channelId = 'water_reminders';
   static const _channelName = 'Water Reminders';
   static const _channelDesc = 'Reminders to drink water throughout the day';
+  static const _habitChannelId = 'habit_reminders';
+  static const _habitChannelName = 'Habit Reminders';
+  static const _habitChannelDesc = 'Reminders for your habits';
 
   Future<void> initialize() async {
     if (_initialized) return;
@@ -58,13 +63,21 @@ class NotificationService {
         importance: Importance.defaultImportance,
       ),
     );
+    await androidImpl?.createNotificationChannel(
+      const AndroidNotificationChannel(
+        _habitChannelId,
+        _habitChannelName,
+        description: _habitChannelDesc,
+        importance: Importance.defaultImportance,
+      ),
+    );
 
     final prefs = await SharedPreferences.getInstance();
     _enabled = prefs.getBool(_waterRemindersEnabledKey) ?? false;
 
     _initialized = true;
 
-    // Not awaited: scheduling a week of reminders must not delay startup.
+    // Not awaited: scheduling reminders must not delay startup.
     refresh();
   }
 
@@ -72,7 +85,7 @@ class NotificationService {
   /// Returns true if the new state was applied (false if permission was denied).
   Future<bool> setEnabled(bool value) async {
     if (value) {
-      final granted = await _requestPermissions();
+      final granted = await requestPermissions();
       if (!granted) return false;
     }
 
@@ -84,7 +97,7 @@ class NotificationService {
     return true;
   }
 
-  Future<bool> _requestPermissions() async {
+  Future<bool> requestPermissions() async {
     if (Platform.isIOS) {
       final iosImpl = _plugin
           .resolvePlatformSpecificImplementation<
@@ -122,17 +135,25 @@ class NotificationService {
     });
   }
 
-  /// Schedules the coming week of reminders, or clears them when turned off.
-  /// Called on launch and on resume to keep the week topped up and to follow
+  /// Schedules the coming days of water reminders, or clears them when turned off.
+  /// Called on launch and on resume to keep them topped up and to follow
   /// time zone and language changes.
   Future<void> refresh() => _enqueue(() async {
     if (!_initialized) return;
     final now = DateTime.now();
     final isArabic =
         (await LocaleProvider.getSavedLocale()).languageCode == 'ar';
+    final fasting = FastingService.instance;
     final target = (
       _enabled,
       isArabic,
+      (
+        fasting.enabled,
+        fasting.city.id,
+        fasting.weekdays,
+        fasting.fajrOffset,
+        fasting.iftarOffset,
+      ),
       now.timeZoneOffset,
       now.year,
       now.month,
@@ -155,6 +176,7 @@ class NotificationService {
       lastDrink: lastDrinkMs == null
           ? null
           : DateTime.fromMillisecondsSinceEpoch(lastDrinkMs),
+      timesFor: fasting.drinkTimes,
     );
     final wanted = {for (final r in reminders) r.id};
     for (final id in reminderIds) {
@@ -166,23 +188,71 @@ class NotificationService {
     _scheduledFor = target;
   });
 
-  Future<void> _schedule(Reminder reminder, bool isArabic) async {
+  // The habit reminders already handed to the system.
+  List<HabitReminder>? _scheduledHabits;
+
+  /// Schedules the coming habit reminders. Cheap when nothing changed, so it
+  /// can be called after every tick.
+  Future<void> refreshHabits(List<Habit> habits, Set<String> doneToday) =>
+      _enqueue(() async {
+        if (!_initialized) return;
+        final wanted = upcomingHabitReminders(
+          habits,
+          doneToday,
+          DateTime.now(),
+        );
+        if (listEquals(wanted, _scheduledHabits)) return;
+        _scheduledHabits = null;
+        for (final id in habitReminderIds.skip(wanted.length)) {
+          await _plugin.cancel(id);
+        }
+        for (final r in wanted) {
+          await _scheduleAt(
+            r.id,
+            r.time,
+            r.name,
+            null,
+            const AndroidNotificationDetails(
+              _habitChannelId,
+              _habitChannelName,
+              channelDescription: _habitChannelDesc,
+            ),
+          );
+        }
+        _scheduledHabits = wanted;
+      });
+
+  Future<void> _schedule(Reminder reminder, bool isArabic) {
     final (title, body) = _content(reminder.slot, isArabic);
-    await _plugin.zonedSchedule(
+    return _scheduleAt(
       reminder.id,
+      reminder.time,
+      title,
+      body,
+      const AndroidNotificationDetails(
+        _channelId,
+        _channelName,
+        channelDescription: _channelDesc,
+      ),
+    );
+  }
+
+  Future<void> _scheduleAt(
+    int id,
+    DateTime time,
+    String title,
+    String? body,
+    AndroidNotificationDetails android,
+  ) async {
+    await _plugin.zonedSchedule(
+      id,
       title,
       body,
       // An exact moment, so the zone it is written in doesn't matter.
-      tz.TZDateTime.from(reminder.time, tz.UTC),
-      const NotificationDetails(
-        android: AndroidNotificationDetails(
-          _channelId,
-          _channelName,
-          channelDescription: _channelDesc,
-          importance: Importance.defaultImportance,
-          priority: Priority.defaultPriority,
-        ),
-        iOS: DarwinNotificationDetails(),
+      tz.TZDateTime.from(time, tz.UTC),
+      NotificationDetails(
+        android: android,
+        iOS: const DarwinNotificationDetails(),
       ),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       uiLocalNotificationDateInterpretation:
@@ -198,7 +268,10 @@ class NotificationService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_lastDrinkKey, now.millisecondsSinceEpoch);
     await _enqueue(() async {
-      for (final reminder in upcomingReminders(now)) {
+      for (final reminder in upcomingReminders(
+        now,
+        timesFor: FastingService.instance.drinkTimes,
+      )) {
         if (reminder.time.difference(now) <= quietAfterDrink) {
           await _plugin.cancel(reminder.id);
         }
@@ -209,19 +282,22 @@ class NotificationService {
   /// Kept bilingual inline because notifications fire outside a BuildContext.
   (String, String) _content(int slot, bool isArabic) {
     const arBodies = [
-      'حان وقت شرب الماء 💧',
+      'حان وقت شرب الماء',
       'لا تنسَ شرب الماء',
       'جسمك يحتاج ماء',
       'استراحة سريعة للماء',
     ];
     const enBodies = [
-      'Time to drink water 💧',
+      'Time to drink water',
       "Don't forget to drink water",
       'Your body needs water',
       'Quick water break',
     ];
     final bodies = isArabic ? arBodies : enBodies;
-    return (isArabic ? 'اشرب ماء' : 'Drink Water', bodies[slot % bodies.length]);
+    return (
+      isArabic ? 'اشرب ماء' : 'Drink water',
+      bodies[slot % bodies.length],
+    );
   }
 
   // Exposed for debugging / tests.

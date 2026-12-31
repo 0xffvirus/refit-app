@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart' show NumberFormat;
 import 'package:flutter/services.dart';
 import '../l10n/app_localizations.dart';
 
@@ -22,10 +23,7 @@ double? parseNumber(String input) {
         .replaceAll(_arabicDigits[i], '$i')
         .replaceAll(_persianDigits[i], '$i');
   }
-  text = text
-      .replaceAll('٬', '')
-      .replaceAll('٫', '.')
-      .replaceAll('،', ',');
+  text = text.replaceAll('٬', '').replaceAll('٫', '.').replaceAll('،', ',');
   text = _grouped.hasMatch(text)
       ? text.replaceAll(',', '')
       : text.replaceAll(',', '.');
@@ -58,3 +56,21 @@ String? Function(String?) positiveNumberValidator(
       : parseNumber(value ?? '');
   return number != null && number > 0 ? null : l.invalidNumber;
 };
+
+final _formats = <int, NumberFormat>{};
+
+/// A number for display: grouped thousands, and up to [decimals] places.
+String formatNumber(num value, {int decimals = 0}) => _formats
+    .putIfAbsent(
+      decimals,
+      () => NumberFormat(
+        '#,##0${decimals > 0 ? '.${'#' * decimals}' : ''}',
+        'en',
+      ),
+    )
+    .format(value);
+
+/// With its sign, as in +200. The marks keep the sign on the correct side of
+/// the number in Arabic.
+String signed(num value, {int decimals = 0}) =>
+    '\u2066${value > 0 ? '+' : ''}${formatNumber(value, decimals: decimals)}\u2069';

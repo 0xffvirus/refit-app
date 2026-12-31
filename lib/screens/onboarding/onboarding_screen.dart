@@ -35,29 +35,26 @@ class OnboardingScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         actions: [
-          TextButton(
-            onPressed: () => _skip(context),
-            child: Text(l.skip, style: const TextStyle(color: AppColors.textSecondary)),
-          ),
+          TextButton(onPressed: () => _skip(context), child: Text(l.skip)),
         ],
       ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            const SizedBox(height: 16),
             Text(
               l.welcomeTitle,
-              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
-              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.headlineLarge,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
             Text(
               l.welcomeSubtitle,
-              style: const TextStyle(fontSize: 16, color: AppColors.textSecondary),
-              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 16,
+                color: AppColors.textSecondary,
+              ),
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 24),
             ProfileForm(
               buttonLabel: l.start,
               onSave: (profile) => _save(context, profile),

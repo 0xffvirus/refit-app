@@ -27,7 +27,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>This app needs camera access to take body measurement photos.</string>
+	<string>Refit uses the camera to scan food barcodes and to take meal and progress photos.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>This app uses Face ID to unlock your data when App Lock is on.</string>
 	<key>NSHealthShareUsageDescription</key>
@@ -35,7 +35,7 @@
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>This app needs to save nutrition, weight, sleep, and steps data to the Health app.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>This app needs access to your photos to save body measurement photos.</string>
+	<string>Refit lets you choose photos of your progress and your meals.</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>

@@ -1,18 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:habit_game/l10n/app_localizations.dart';
-import 'package:habit_game/models/fitness_week.dart';
-import 'package:habit_game/providers/fitness_provider.dart';
+import 'package:habit_game/models/food_entry.dart';
 import 'package:habit_game/providers/habit_provider.dart';
-import 'package:habit_game/screens/fitness_tracker/nutrition_tab.dart';
+import 'package:habit_game/screens/food/food_sheets.dart';
 import 'package:habit_game/screens/habit_tracker/habit_grid_screen.dart';
 import 'package:habit_game/services/app_lock_service.dart';
 import 'package:habit_game/services/database_service.dart';
 import 'package:habit_game/services/tutorial_service.dart';
-import 'package:habit_game/utils/app_theme.dart';
 import 'package:habit_game/widgets/app_lock_gate.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -71,7 +67,6 @@ void _return(WidgetTester tester) {
 
 void main() {
   setUpAll(() {
-    GoogleFonts.config.allowRuntimeFetching = false;
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
   });
@@ -181,41 +176,31 @@ void main() {
   testWidgets('unreadable food amounts show an error and are not saved', (
     tester,
   ) async {
-    final day = DateTime(2026, 9, 27);
-    final week = FitnessWeek(
-      id: 'w',
-      startDate: day,
-      endDate: day.add(const Duration(days: 6)),
-      createdAt: day,
-    );
+    Food? result;
     await tester.pumpWidget(
-      ChangeNotifierProvider(
-        create: (_) => FitnessProvider(),
-        child: _app(Scaffold(body: NutritionTab(week: week))),
+      _app(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () async =>
+                result = await showSheet<Food>(context, const FoodFormSheet()),
+            child: const Text('open'),
+          ),
+        ),
       ),
     );
-    await tester.pump();
-    await tester.scrollUntilVisible(find.byIcon(Icons.add_rounded).first, 200);
-    await tester.tap(find.byIcon(Icons.add_rounded).first);
+    await tester.pump(); // strings load after the first frame
+    await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField).first, '1.2.3');
-    await tester.tap(find.text('Save'));
+    await tester.enterText(find.byType(TextFormField).at(0), 'Soup');
+    await tester.enterText(find.byType(TextFormField).at(1), '1.2.3');
+    await tester.tap(find.byType(FilledButton));
     await tester.pumpAndSettle();
-
     expect(find.text('Enter a valid number'), findsOneWidget);
-    expect(find.byType(AlertDialog), findsOneWidget);
-  });
+    expect(result, isNull);
 
-  testWidgets('both themes find their fonts in the app', (tester) async {
-    await tester.runAsync(() async {
-      for (final isArabic in [true, false]) {
-        AppTheme.dark(isArabic: isArabic);
-        await GoogleFonts.pendingFonts();
-      }
-    });
-    final files = (await AssetManifest.loadFromAssetBundle(
-      rootBundle,
-    )).listAssets().where((a) => a.startsWith('assets/google_fonts/'));
-    expect(files, hasLength(8));
+    await tester.enterText(find.byType(TextFormField).at(1), '٢٥٠');
+    await tester.tap(find.byType(FilledButton));
+    await tester.pumpAndSettle();
+    expect(result?.calories, 250);
   });
 }

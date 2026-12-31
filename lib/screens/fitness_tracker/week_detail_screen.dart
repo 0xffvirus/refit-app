@@ -1,15 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/fitness_week.dart';
 import '../../providers/fitness_provider.dart';
-import '../../utils/app_theme.dart';
-import 'nutrition_tab.dart';
-import 'weight_tab.dart';
 import 'assessment_tab.dart';
 import 'measurements_tab.dart';
+import 'nutrition_tab.dart';
 import 'steps_tab.dart';
+import 'week_list_screen.dart' show weekRange;
+import 'weight_tab.dart';
 
 class WeekDetailScreen extends StatefulWidget {
   final FitnessWeek week;
@@ -20,77 +19,49 @@ class WeekDetailScreen extends StatefulWidget {
   State<WeekDetailScreen> createState() => _WeekDetailScreenState();
 }
 
-class _WeekDetailScreenState extends State<WeekDetailScreen>
-    with TickerProviderStateMixin {
-  late TabController _tabController;
-
-  @override
-  void initState() {
-    super.initState();
-    _tabController = TabController(length: 5, vsync: this);
-    Future.microtask(() {
-      if (!mounted) return;
-      context.read<FitnessProvider>().loadWeekDetails(widget.week.id);
-    });
-  }
-
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
-  }
+class _WeekDetailScreenState extends State<WeekDetailScreen> {
+  // The forms fill themselves in once, so wait for what is already saved.
+  late final Future<void> _loaded = Future.microtask(
+    () => mounted
+        ? context.read<FitnessProvider>().loadWeekDetails(widget.week.id)
+        : null,
+  );
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final dateFormat = DateFormat('d/M');
-    final startStr = dateFormat.format(widget.week.startDate);
-    final endStr = dateFormat.format(widget.week.endDate);
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l.weekLabel(startStr, endStr)),
-        bottom: TabBar(
-          controller: _tabController,
-          isScrollable: false,
-          indicatorSize: TabBarIndicatorSize.label,
-          indicator: UnderlineTabIndicator(
-            borderSide: const BorderSide(color: AppColors.accent, width: 2.5),
-            borderRadius: BorderRadius.circular(2),
+    return DefaultTabController(
+      length: 5,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(weekRange(widget.week)),
+          bottom: TabBar(
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            tabs: [
+              Tab(text: l.food),
+              Tab(text: l.weight),
+              Tab(text: l.steps),
+              Tab(text: l.assessment),
+              Tab(text: l.measurements),
+            ],
           ),
-          tabs: [
-            Tab(
-              text: l.nutrition,
-              icon: const Icon(Icons.restaurant_rounded, size: 20),
-            ),
-            Tab(
-              text: l.weight,
-              icon: const Icon(Icons.monitor_weight_rounded, size: 20),
-            ),
-            Tab(
-              text: l.steps,
-              icon: const Icon(Icons.directions_walk_rounded, size: 20),
-            ),
-            Tab(
-              text: l.assessment,
-              icon: const Icon(Icons.checklist_rounded, size: 20),
-            ),
-            Tab(
-              text: l.measurements,
-              icon: const Icon(Icons.straighten_rounded, size: 20),
-            ),
-          ],
         ),
-      ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          NutritionTab(week: widget.week),
-          WeightTab(week: widget.week),
-          StepsTab(week: widget.week),
-          AssessmentTab(week: widget.week),
-          MeasurementsTab(week: widget.week),
-        ],
+        body: FutureBuilder(
+          future: _loaded,
+          builder: (context, snapshot) =>
+              snapshot.connectionState != ConnectionState.done
+              ? const SizedBox.shrink()
+              : TabBarView(
+                  children: [
+                    NutritionTab(week: widget.week),
+                    WeightTab(week: widget.week),
+                    StepsTab(week: widget.week),
+                    AssessmentTab(week: widget.week),
+                    MeasurementsTab(week: widget.week),
+                  ],
+                ),
+        ),
       ),
     );
   }

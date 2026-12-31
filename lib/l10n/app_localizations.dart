@@ -18,6 +18,383 @@ class AppLocalizations {
 
   String _t(String ar, String en) => _lang == 'ar' ? ar : en;
 
+  // ── Today ──
+  String get progressTab => _t('التقدّم', 'Progress');
+  String get more => _t('المزيد', 'More');
+  String get settings => _t('الإعدادات', 'Settings');
+  String get on => _t('مفعّل', 'On');
+  String get off => _t('متوقف', 'Off');
+  String longDate(DateTime d) =>
+      _t('${d.day} ${months[d.month - 1]}', '${d.day} ${months[d.month - 1]}');
+  String shortDate(DateTime d) =>
+      '${weekdaysShort[d.weekday % 7]} ${d.day}/${d.month}';
+  String doneOf(int done, int total) =>
+      _t('$done من $total', '$done of $total');
+  String get allHabits => _t('كل العادات', 'All habits');
+  String get nothingDueToday =>
+      _t('لا عادات مجدولة اليوم', 'No habits planned today');
+  String get food => _t('الأكل', 'Food');
+  String get addFood => _t('أضف طعاماً', 'Add food');
+  String get mood => _t('المزاج', 'Mood');
+  String get workout => _t('التمرين', 'Workout');
+  String get resume => _t('أكمل', 'Resume');
+  String get log => _t('سجّل', 'Log');
+  String get undo => _t('تراجع', 'Undo');
+  String get edit => _t('تعديل', 'Edit');
+  String get close => _t('إغلاق', 'Close');
+  String get previousDay => _t('اليوم السابق', 'Previous day');
+  String get nextDay => _t('اليوم التالي', 'Next day');
+  String get previousWeek => _t('الأسبوع السابق', 'Previous week');
+  String get previousMonth => _t('الشهر السابق', 'Previous month');
+  String get nextMonth => _t('الشهر التالي', 'Next month');
+  String get followingWeek => _t('الأسبوع التالي', 'Next week');
+  String removed(String what) => _t('حُذف: $what', 'Removed $what');
+  String get kcal => _t('سعرة', 'kcal');
+  String get gram => _t('جم', 'g');
+  String addMl(int ml) => _t('أضف $ml مل', 'Add $ml ml');
+  String asOf(String date) => _t('بتاريخ $date', 'on $date');
+  String lastDrink(Duration ago) =>
+      _t('آخر شربة قبل ${duration(ago)}', 'Last drink ${duration(ago)} ago');
+  String duration(Duration d) {
+    final h = d.inHours;
+    final m = d.inMinutes % 60;
+    return [
+      if (h > 0) _t('$h س', '$h h'),
+      if (m > 0 || h == 0) _t('$m د', '$m min'),
+    ].join(' ');
+  }
+
+  String get dayLineLabel => _t(
+    'يومك: الماء فوق الخط والأكل تحته',
+    'Your day: water above the line, food below it',
+  );
+
+  // ── Habit editor ──
+  String get newHabit => _t('عادة جديدة', 'New habit');
+  String get editHabit => _t('تعديل العادة', 'Edit habit');
+  String get pickToStart =>
+      _t('اختر ما تريد أن تبدأ به', 'Pick something to start with');
+  String get ownHabit => _t('عادة من عندك', 'Your own habit');
+  String get icon => _t('الأيقونة', 'Icon');
+  String get color => _t('اللون', 'Colour');
+  String colorNumber(int n) => _t('اللون $n', 'Colour $n');
+  String get howOften => _t('كم مرة', 'How often');
+  String get onDays => _t('في أيام محددة', 'On chosen days');
+  String get timesAWeek => _t('مرات في الأسبوع', 'Times a week');
+  String nTimesAWeek(int n) => _t('$n في الأسبوع', '$n a week');
+  String get dailyAmount => _t('الهدف في اليوم', 'Amount a day');
+  String get amountHint =>
+      _t('اتركه 1 إن كانت العادة تُنجز مرة', 'Leave at 1 for a simple tick');
+  String get unit => _t('الوحدة', 'Unit');
+  String get unitHint => _t('صفحة، دقيقة…', 'pages, minutes…');
+  String get reminder => _t('التذكير', 'Reminder');
+  String get noReminder => _t('بدون تذكير', 'No reminder');
+  String get archive => _t('أرشفة', 'Archive');
+  String get archived => _t('المؤرشفة', 'Archived');
+  String get restore => _t('استعادة', 'Restore');
+  String get archiveNote =>
+      _t('تختفي من يومك ويبقى سجلّها', 'Leaves your day but keeps its history');
+  String habitArchived(String name) => _t('أُرشفت: $name', 'Archived $name');
+  String get deleteHabitNote => _t(
+    'سيُحذف كل سجلّها. الأرشفة تحفظه.',
+    'This erases its whole history. Archiving keeps it.',
+  );
+  String streakDays(int n) => _t(
+    n == 2
+        ? 'يومان متتاليان'
+        : n <= 10
+        ? '$n أيام متتالية'
+        : '$n يوماً متتالياً',
+    '$n days in a row',
+  );
+  String streakWeeks(int n) => _t(
+    n == 2
+        ? 'أسبوعان متتاليان'
+        : n <= 10
+        ? '$n أسابيع متتالية'
+        : '$n أسبوعاً متتالياً',
+    '$n weeks in a row',
+  );
+  String timesThisWeek(int done, int target) =>
+      _t('$done من $target هذا الأسبوع', '$done of $target this week');
+  List<(String icon, String name)> get habitIdeas => [
+    ('gym', _t('الذهاب للنادي', 'Go to the gym')),
+    ('walk', _t('المشي', 'Walk')),
+    ('book', _t('القراءة', 'Read')),
+    ('quran', _t('ورد القرآن', 'Read Quran')),
+    ('sleep', _t('النوم مبكراً', 'Sleep early')),
+    ('calm', _t('عشر دقائق هدوء', 'Ten quiet minutes')),
+    ('study', _t('الدراسة', 'Study')),
+    ('nosugar', _t('بدون سكر', 'No sugar')),
+  ];
+  List<(String icon, String name)> get ramadanHabits => [
+    ('quran', _t('ورد القرآن', 'Read Quran')),
+    ('mosque', _t('التراويح', 'Taraweeh')),
+    ('heart', _t('صدقة', 'Charity')),
+    ('walk', _t('المشي بعد الإفطار', 'Walk after iftar')),
+  ];
+
+  // ── Food diary ──
+  String get foodDiary => _t('يوميات الأكل', 'Food diary');
+  String mealName(String meal) => switch (meal) {
+    'breakfast' => _t('الفطور', 'Breakfast'),
+    'lunch' => _t('الغداء', 'Lunch'),
+    'dinner' => _t('العشاء', 'Dinner'),
+    'iftar' => _t('الإفطار', 'Iftar'),
+    'suhoor' => _t('السحور', 'Suhoor'),
+    _ => _t('خفايف', 'Snacks'),
+  };
+  String get earlierTotal => _t('مجموع مسجّل سابقاً', 'Total logged earlier');
+  String ofTarget(String target) => _t('من $target', 'of $target');
+  String get copyYesterday => _t('انسخ أكل الأمس', "Copy yesterday's food");
+  String get nothingYesterday =>
+      _t('لا يوجد أكل مسجّل بالأمس', 'Nothing was logged yesterday');
+  String foodsAdded(int n) => _t('أُضيف $n', 'Added $n');
+  String get searchFood => _t('ابحث عن طعام', 'Search food');
+  String get scanBarcode => _t('امسح الباركود', 'Scan barcode');
+  String get typeItIn => _t('أدخل القيم بنفسك', 'Enter values yourself');
+  String get eatenBefore => _t('أكلته من قبل', 'Eaten before');
+  String get dishes => _t('أطباق شائعة', 'Common dishes');
+  String get dishesNote => _t(
+    'قيم تقريبية لحصة واحدة. عدّلها إن لزم.',
+    'Rough values for one portion. Adjust them if needed.',
+  );
+  String searchOnline(String q) =>
+      _t('ابحث عن «$q» في المنتجات', 'Search products for “$q”');
+  String get products => _t('المنتجات', 'Products');
+  String get offCredit => _t(
+    'المصدر: Open Food Facts، بيانات مفتوحة يضيفها الناس (ODbL)',
+    'Source: Open Food Facts, open data added by people (ODbL)',
+  );
+  String get noProducts => _t('لم نجد منتجات', 'No products found');
+  String get productNotFound => _t(
+    'هذا المنتج غير موجود. أدخل القيم من الغلاف.',
+    'This product isn’t listed. Enter the values from the pack.',
+  );
+  String get offline => _t(
+    'تعذّر الاتصال. تحقّق من الإنترنت ثم أعد المحاولة.',
+    "Couldn't connect. Check your internet and try again.",
+  );
+  String get cameraDenied => _t(
+    'اسمح باستخدام الكاميرا من إعدادات الجهاز لمسح الباركود',
+    'Allow the camera in your phone settings to scan barcodes',
+  );
+  String get foodName => _t('اسم الطعام', 'Food name');
+  String get requiredField => _t('مطلوب', 'Required');
+  String get weightInGrams => _t('الوزن بالغرام', 'Weight in grams');
+  String get portions => _t('عدد الحصص', 'Portions');
+  String get meal => _t('الوجبة', 'Meal');
+  String get setTargets => _t('حدّد أهدافك', 'Set targets');
+
+  // ── Workouts ──
+  String get workouts => _t('التمارين', 'Workouts');
+  String get startWorkout => _t('ابدأ تمريناً', 'Start workout');
+  String get resumeWorkout => _t('أكمل التمرين', 'Resume workout');
+  String showAll(int n) => _t('اعرض الكل ($n)', 'Show all $n');
+  String get weekContents => _t(
+    'الأكل والوزن والخطوات والقياسات',
+    'Food, weight, steps and measurements',
+  );
+  String get finishWorkout => _t('أنهِ التمرين', 'Finish workout');
+  String get addExercise => _t('أضف تمريناً', 'Add exercise');
+  String get addSet => _t('أضف جولة', 'Add set');
+  String get searchExercise =>
+      _t('ابحث أو اكتب اسم تمرين', 'Search or type an exercise');
+  String useName(String name) => _t('أضف «$name»', 'Add “$name”');
+  String get reps => _t('التكرارات', 'Reps');
+  String get weightKg => _t('الوزن (كجم)', 'Weight (kg)');
+  String get bodyweight => _t('وزن الجسم', 'Bodyweight');
+  String setCount(int n) => _t(
+    n == 1
+        ? 'جولة واحدة'
+        : n == 2
+        ? 'جولتان'
+        : n <= 10
+        ? '$n جولات'
+        : '$n جولة',
+    n == 1 ? '1 set' : '$n sets',
+  );
+  String lastTime(String sets) =>
+      _t('المرة الماضية: $sets', 'Last time: $sets');
+  String get newRecord => _t('رقم قياسي جديد', 'New record');
+  String get records => _t('أرقامك القياسية', 'Your records');
+  String oneRepEstimate(String kg) =>
+      _t('نحو $kg كجم لتكرار واحد', 'about $kg kg for one rep');
+  String get rest => _t('راحة', 'Rest');
+  String get skipRest => _t('تخطّي الراحة', 'Skip rest');
+  String get noWorkouts => _t(
+    'سجّل الجولات والأوزان، وسيظهر هنا ما رفعته في المرة الماضية.',
+    'Log sets and weights, and see what you lifted last time.',
+  );
+  String get deleteWorkout => _t('حذف التمرين', 'Delete workout');
+  String get deleteWorkoutConfirm =>
+      _t('ستُحذف كل جولاته.', 'All of its sets will be deleted.');
+
+  // ── Fasting ──
+  String get fastingMode => _t('وضع الصيام', 'Fasting mode');
+  String get fastingModeDesc => _t(
+    'لرمضان وأيام الصيام: عدّاد الإفطار وتذكيرات الماء ليلاً',
+    'For Ramadan and other fasts: an iftar timer and water reminders at night',
+  );
+  String get ramadanNear => _t('اقترب رمضان', 'Ramadan is near');
+  String get ramadanNearBody => _t(
+    'فعّل وضع الصيام ليتبع التطبيق الإفطار والسحور.',
+    'Turn on fasting mode so the app follows iftar and suhoor.',
+  );
+  String get setUp => _t('إعداد', 'Set up');
+  String get notNow => _t('ليس الآن', 'Not now');
+  String get untilIftar => _t('على الإفطار', 'until iftar');
+  String get untilSuhoorEnds => _t('على الإمساك', 'until the fast starts');
+  String get iftar => _t('الإفطار', 'Iftar');
+  String get suhoorEnds => _t('الإمساك (الفجر)', 'Fast starts (Fajr)');
+  String get city => _t('المدينة', 'City');
+  String get fastingDaysLabel => _t('أيام الصيام', 'Fasting days');
+  String minutesOffset(int n) =>
+      _t('${n > 0 ? '+' : ''}$n د', '${n > 0 ? '+' : ''}$n min');
+  String get timesNote => _t(
+    'تُحسب الأوقات على جهازك بالمنطقة الزمنية للهاتف. اتبع أذان مسجدك إن اختلفت.',
+    "Times are worked out on your phone, in its time zone. If they differ from your mosque, follow the mosque.",
+  );
+  String get lastDays => _t('آخر الأيام', 'Recent days');
+  String get fasted => _t('صمت', 'Fasted');
+  String get notFasted => _t('أفطرت', 'Not fasted');
+  String get notFastedNote => _t(
+    'لسفر أو مرض أو عذر. يُضاف اليوم إلى القضاء.',
+    'For travel, illness or your period. The day is added to those to make up.',
+  );
+  String daysToMakeUp(int n) => _t(
+    n == 0 ? 'لا أيام عليك للقضاء' : 'أيام القضاء: $n',
+    n == 0 ? 'No days to make up' : 'Days to make up: $n',
+  );
+  String get madeUpOne => _t('قضيت يوماً', 'I made one up');
+  String get addRamadanHabits => _t('أضف عادات رمضان', 'Add Ramadan habits');
+  String get habitsAdded => _t('أُضيفت العادات', 'Habits added');
+
+  // ── Progress ──
+  String get weightTrend => _t('اتجاه الوزن', 'Weight trend');
+  String get weightTrendEmpty => _t(
+    'سجّل وزنك في يومين على الأقل ليظهر الاتجاه.',
+    'Log your weight on at least two days to see a trend.',
+  );
+  String get month1 => _t('شهر', '1 month');
+  String get months3 => _t('3 أشهر', '3 months');
+  String get year1 => _t('سنة', '1 year');
+  String get thisWeek => _t('هذا الأسبوع', 'This week');
+  String get dailyAverageNote => _t(
+    'المعدل اليومي للأيام المسجّلة، بدون اليوم',
+    'Daily averages of the days you logged, not counting today',
+  );
+  String sinceDate(String date) => _t('منذ $date', 'since $date');
+  String get habitsByMonth => _t('العادات بالشهر', 'Habits by month');
+  String get lastWeek => _t('الأسبوع الماضي', 'Last week');
+  String get habitsDone => _t('العادات المنجزة', 'Habits done');
+  String get whatWeNoticed => _t('ما لاحظناه', 'What stands out');
+  String moreSleepOnActiveDays(String amount) => _t(
+    'تنام $amount أكثر بعد الأيام التي تمشي فيها أكثر من المعتاد.',
+    'You sleep $amount more after days when you walk more than usual.',
+  );
+  String lessSleepOnActiveDays(String amount) => _t(
+    'تنام $amount أقل بعد الأيام التي تمشي فيها أكثر من المعتاد.',
+    'You sleep $amount less after days when you walk more than usual.',
+  );
+  String get noPattern => _t(
+    'لا يوجد فرق واضح في نومك بين أيام الحركة والراحة.',
+    'Your sleep looks the same after active and quiet days.',
+  );
+  String patternNeedsData(int n) => _t(
+    'سجّل نومك وخطواتك $n يوماً لنقارن بينهما.',
+    'Log sleep and steps for $n days to compare them.',
+  );
+  String get comparePhotos => _t('قارن الصور', 'Compare photos');
+  String get comparePhotosDesc =>
+      _t('أي أسبوعين جنباً إلى جنب', 'Any two weeks, side by side');
+  String get needTwoPhotos => _t(
+    'أضف صوراً في أسبوعين مختلفين من قسم القياسات.',
+    'Add photos in two different weeks, under Measurements.',
+  );
+  String get before => _t('قبل', 'Before');
+  String get after => _t('بعد', 'After');
+  String get weeklyRecords => _t('السجل الأسبوعي', 'Weekly records');
+
+  // ── Refit Plus ──
+  String get plus => 'Refit Plus';
+  String get plusDesc =>
+      _t('سجّل وجبتك بصورة أو جملة', 'Log a meal from a photo or a sentence');
+  String get plusTitle => _t(
+    'صوّر وجبتك أو صفها، وRefit يقدّر سعراتها',
+    'Photograph or describe a meal and Refit estimates it',
+  );
+  List<String> get plusPoints => [
+    _t(
+      'تقدير الوجبات من صورة أو جملة',
+      'Meal estimates from a photo or a sentence',
+    ),
+    _t('ملخص أسبوعي مكتوب لأرقامك', 'A written summary of your week'),
+  ];
+  String get plusFree => _t(
+    'كل ما هو مجاني اليوم يبقى مجانياً، وبلا إعلانات.',
+    'Everything that is free today stays free, with no ads.',
+  );
+  String perYear(String price) => _t('$price في السنة', '$price a year');
+  String get subscribe => _t('اشترك', 'Subscribe');
+  String get renewNote => _t(
+    'يتجدد كل سنة إلى أن تلغيه من إعدادات حسابك في المتجر.',
+    'Renews every year until you cancel in your store account settings.',
+  );
+  String get supporter => _t('ادعم التطبيق مرة واحدة', 'Support the app once');
+  String supporterPrice(String price) =>
+      _t('$price، بلا اشتراك', '$price, no subscription');
+  String get thanksForSupport =>
+      _t('شكراً لدعمك', 'Thank you for your support');
+  String get restorePurchases => _t('استعادة المشتريات', 'Restore purchases');
+  String get nothingToRestore =>
+      _t('لا توجد مشتريات سابقة', 'No earlier purchases found');
+  String get plusActive => _t('اشتراكك فعّال', 'Your subscription is active');
+  String get purchaseFailed => _t(
+    'لم تتم العملية. لم يُخصم شيء.',
+    "That didn't go through. You weren't charged.",
+  );
+  String get storeUnavailable =>
+      _t('تعذّر الوصول إلى المتجر', "Couldn't reach the store");
+  String get privacyPolicy => _t('سياسة الخصوصية', 'Privacy policy');
+  String get terms => _t('شروط الاستخدام', 'Terms of use');
+  String get describeMeal =>
+      _t('صف وجبتك أو صوّرها', 'Describe or photograph a meal');
+  String get describeMealHint => _t(
+    'مثال: صحن كبسة دجاج متوسط وكوب لبن',
+    'e.g. a medium plate of chicken kabsa and a cup of laban',
+  );
+  String get takePhoto => _t('التقط صورة', 'Take a photo');
+  String get choosePhoto => _t('اختر صورة', 'Choose a photo');
+  String get estimate => _t('قدّر السعرات', 'Estimate');
+  String get estimateNote => _t(
+    'تقدير تقريبي. راجعه قبل الحفظ.',
+    'A rough estimate. Check it before saving.',
+  );
+  String get aiConsentTitle => _t('سيغادر هذا جهازك', 'This leaves your phone');
+  String get aiConsentBody => _t(
+    'لتقدير الوجبة نرسل الصورة أو النص إلى خادمنا ثم إلى Anthropic. لا نرسل اسمك ولا بقية بياناتك، ولا نحفظ الصورة.',
+    'To estimate a meal, the photo or text goes to our server and then to Anthropic. Your name and other data are not sent, and we don’t keep the photo.',
+  );
+  String get aiConsentWeekBody => _t(
+    'لكتابة الملخص نرسل متوسطات أسبوعك (الوزن والأكل والماء والخطوات والنوم) إلى خادمنا ثم إلى Anthropic، بدون اسمك.',
+    'To write the summary, your weekly averages (weight, food, water, steps and sleep) go to our server and then to Anthropic, without your name.',
+  );
+  String get agree => _t('موافق', 'Agree');
+  String get aiNoFood => _t('لم نتعرّف على طعام', 'No food was recognised');
+  String get aiLimit =>
+      _t('وصلت إلى حدّ هذا الشهر', "You've reached this month's limit");
+  String get aiBusy => _t(
+    'الخدمة مشغولة اليوم. جرّب غداً أو أدخل القيم بنفسك.',
+    'The service is full today. Try tomorrow or enter the values yourself.',
+  );
+  String get aiFailed => _t(
+    'لم ينجح التقدير. حاول مرة أخرى.',
+    "That didn't work. Please try again.",
+  );
+  String get weekSummary => _t('ملخص الأسبوع', 'Summary of the week');
+  String get writeSummary => _t('اكتب ملخصاً لأسبوعي', 'Summarise my week');
+
   // ── Navigation ──
   String get habits => _t('العادات', 'Habits');
   String get fitness => _t('اللياقة', 'Fitness');
@@ -25,22 +402,16 @@ class AppLocalizations {
   String get tools => _t('الأدوات', 'Tools');
 
   // ── Habit Tracker ──
-  String get habitTracking => _t('تتبع العادات', 'Habit Tracking');
+  String get habitTracking => _t('العادات', 'Habits');
   String get today => _t('اليوم', 'Today');
   String get completed => _t('مكتمل', 'Completed');
-  String get noHabits => _t('لا توجد عادات', 'No habits');
-  String get noHabitsHint => _t(
-    'لا توجد عادات\nاضغط + لإضافة عادة جديدة',
-    'No habits\nTap + to add a new habit',
-  );
-  String get addNewHabit => _t('إضافة عادة جديدة', 'Add New Habit');
   String get habitName => _t('اسم العادة', 'Habit name');
   String get cancel => _t('إلغاء', 'Cancel');
   String get retry => _t('إعادة المحاولة', 'Retry');
   String get startupLoadFailed =>
       _t('تعذّر تحميل بياناتك', "Couldn't load your data");
   String get add => _t('إضافة', 'Add');
-  String get deleteHabit => _t('حذف العادة', 'Delete Habit');
+  String get deleteHabit => _t('حذف العادة', 'Delete habit');
   String confirmDeleteHabit(String name) => _t(
     'هل أنت متأكد من حذف "$name"؟',
     'Are you sure you want to delete "$name"?',
@@ -66,68 +437,43 @@ class AppLocalizations {
   ).split(',');
 
   // ── Calendar ──
-  String get monthlyCalendar => _t('التقويم الشهري', 'Monthly Calendar');
-  String get completionRate => _t('نسبة الإنجاز', 'Completion Rate');
+  String get completionRate => _t('نسبة الإنجاز', 'Completion rate');
 
   // ── Statistics ──
   String get statistics => _t('الإحصائيات', 'Statistics');
-  String get monthlyCompletionRate =>
-      _t('نسبة الإنجاز الشهرية', 'Monthly Completion Rate');
-  String get dailyCompletion => _t('الإنجاز اليومي', 'Daily Completion');
-  String get completedLabel => _t('مكتمل', 'Completed');
   String get remaining => _t('متبقي', 'Remaining');
-  String get habitRanking => _t('ترتيب العادات', 'Habit Ranking');
+  String get habitRanking => _t('ترتيب العادات', 'Habit ranking');
 
   // ── Mood & Sleep ──
-  String get moodAndSleep => _t('المزاج والنوم', 'Mood & Sleep');
-  String get howAreYouToday => _t('كيف حالك اليوم؟', 'How are you today?');
+  String get moodAndSleep => _t('المزاج والنوم', 'Mood & sleep');
   List<String> get moodLabels => _t(
     ',سيء جداً,سيء,عادي,جيد,ممتاز',
-    ',Very Bad,Bad,Okay,Good,Excellent',
+    ',Very bad,Bad,Okay,Good,Excellent',
   ).split(',');
-  String get sleepHours => _t('ساعات النوم', 'Sleep Hours');
+  String get sleepHours => _t('ساعات النوم', 'Sleep hours');
   String get hour => _t('ساعة', 'hour');
-  String get goalTarget8 => _t('الهدف: 8', 'Goal: 8');
   String get average => _t('المعدل', 'Average');
   String get sleep => _t('النوم', 'Sleep');
-  String get bestMood => _t('أفضل مزاج', 'Best Mood');
   String get days => _t('أيام', 'Days');
-  String get noMoodData => _t('لا توجد بيانات مزاج', 'No mood data');
   String get logMoodDaily => _t(
     'سجّل مزاجك يومياً لرؤية الرسم البياني',
     'Log your mood daily to see the chart',
   );
-  String get moodChange => _t('تغير المزاج', 'Mood Changes');
-  String get noSleepData => _t('لا توجد بيانات نوم', 'No sleep data');
+  String get moodChange => _t('تغير المزاج', 'Mood changes');
   String get logSleepDaily => _t(
     'سجّل ساعات نومك يومياً لرؤية الرسم البياني',
     'Log your sleep daily to see the chart',
   );
-  String get sleepHoursChart => _t('ساعات النوم', 'Sleep Hours');
-  String averageSleep(String value) =>
-      _t('المعدل: $value ساعة', 'Average: ${value}h');
-  String get goalTarget8Arabic => _t('الهدف: ٨', 'Goal: 8');
 
   // ── Fitness Tracker ──
-  String get fitnessTracking => _t('تتبع اللياقة', 'Fitness Tracking');
-  String get noWeeks => _t(
-    'لا توجد أسابيع\nاضغط + لإضافة أسبوع جديد',
-    'No weeks\nTap + to add a new week',
-  );
-  String get currentWeek => _t('الأسبوع الحالي', 'Current Week');
-  String get nextWeek => _t('الأسبوع القادم', 'Next Week');
-  String get pickDate => _t('اختيار تاريخ', 'Pick Date');
+  String get pickDate => _t('اختيار تاريخ', 'Pick date');
   String get pickDayHint =>
       _t('اختر أي يوم في الأسبوع المطلوب', 'Pick any day in the desired week');
-  String get deleteWeek => _t('حذف الأسبوع', 'Delete Week');
+  String get deleteWeek => _t('حذف الأسبوع', 'Delete week');
   String get deleteWeekConfirm => _t(
     'هل أنت متأكد؟ سيتم حذف جميع بيانات هذا الأسبوع.',
     'Are you sure? All data for this week will be deleted.',
   );
-  String weekLabel(String start, String end) =>
-      _t('الأسبوع: $start - $end', 'Week: $start - $end');
-  String currentWeekYear(int year) =>
-      _t('الأسبوع الحالي - $year', 'Current Week - $year');
 
   // ── Week Detail Tabs ──
   String get nutrition => _t('التغذية', 'Nutrition');
@@ -137,18 +483,12 @@ class AppLocalizations {
   String get measurements => _t('القياسات', 'Measurements');
 
   // ── Nutrition Tab ──
-  String get dailyTargets => _t('الأهداف اليومية', 'Daily Targets');
-  String get noTargetsSet => _t('لم يتم تحديد الأهداف', 'No targets set');
-  String get tapToSetMacroTargets =>
-      _t('اضغط لتحديد أهداف الماكرو', 'Tap to set macro targets');
-  String get actualVsGoal => _t('الفعلي vs الهدف', 'Actual vs Goal');
-  String get weeklyAverage => _t('متوسط الأسبوع', 'Weekly Average');
+  String get dailyTargets => _t('الأهداف اليومية', 'Daily targets');
+  String get weeklyAverage => _t('متوسط الأسبوع', 'Weekly average');
   String get calories => _t('السعرات', 'Calories');
   String get protein => _t('بروتين', 'Protein');
   String get carbs => _t('كارب', 'Carbs');
   String get fats => _t('دهون', 'Fats');
-  String get dailyMacroTargets =>
-      _t('أهداف الماكرو اليومية', 'Daily Macro Targets');
   String get macroTargetsNote => _t(
     'هذه الأهداف ثابتة وتنطبق على كل أسبوع',
     'These targets apply to every week',
@@ -159,48 +499,38 @@ class AppLocalizations {
   String get fatsGrams => _t('الدهون (جرام)', 'Fats (g)');
   String get notLogged => _t('لم يتم التسجيل', 'Not logged');
   String get save => _t('حفظ', 'Save');
-  String nutritionDate(String date) => _t('تغذية $date', 'Nutrition $date');
-  String get calorieSuffix => _t('سعرة', 'cal');
 
   // ── Weight Tab ──
-  String get weeklyAverageWeight => _t('معدل الأسبوع', 'Weekly Average');
+  String get weeklyAverageWeight => _t('معدل الأسبوع', 'Weekly average');
   String get kg => _t('كجم', 'kg');
-  String weightDate(String date) => _t('الوزن - $date', 'Weight - $date');
-  String get weightHint => _t('الوزن (كجم)', 'Weight (kg)');
 
   // ── Steps Tab ──
-  String get stepsSummary => _t('ملخص الخطوات', 'Steps Summary');
-  String get dailyAverage => _t('المتوسط اليومي', 'Daily Average');
-  String get weeklyTotal => _t('إجمالي الأسبوع', 'Weekly Total');
+  String get dailyAverage => _t('المتوسط اليومي', 'Daily average');
+  String get weeklyTotal => _t('إجمالي الأسبوع', 'Weekly total');
   String get step => _t('خطوة', 'step');
-  String get noData => _t('لا توجد بيانات', 'No data');
-  String get stepDailyGoal => _t('الهدف اليومي', 'Daily Goal');
-  String get setStepGoal => _t('تحديد هدف الخطوات', 'Set Step Goal');
-  String get stepGoalHint => _t('عدد الخطوات', 'Number of steps');
+  String get stepDailyGoal => _t('الهدف اليومي', 'Daily goal');
+  String get setStepGoal => _t('تحديد هدف الخطوات', 'Set step goal');
 
   // ── Assessment Tab ──
-  String get weekEndAssessment =>
-      _t('تقييم نهاية الأسبوع', 'Week-End Assessment');
-  String get sleepCommitment => _t('التزامك بالنوم', 'Sleep Commitment');
-  String get calorieNeeds => _t('الاحتياج من السعرات', 'Calorie Needs');
+  String get sleepCommitment => _t('التزامك بالنوم', 'Sleep commitment');
+  String get calorieNeeds => _t('الاحتياج من السعرات', 'Calorie needs');
   String get fluids => _t('السوائل', 'Fluids');
   String get stepsLabel => _t('الخطوات', 'Steps');
   String get committed => _t('ملتزم', 'Committed');
-  String get notCommitted => _t('غير ملتزم', 'Not Committed');
   String get progress => _t('التطور', 'Progress');
-  String get noProgress => _t('لا تطور', 'No Progress');
-  String get slightProgress => _t('تطور طفيف', 'Slight Progress');
-  String get normalProgress => _t('تطور عادي', 'Normal Progress');
-  String get historicProgress => _t('تطور تاريخي', 'Historic Progress');
+  String get noProgress => _t('لا تطور', 'No progress');
+  String get slightProgress => _t('تطور طفيف', 'Slight progress');
+  String get normalProgress => _t('تطور عادي', 'Normal progress');
+  String get historicProgress => _t('تطور تاريخي', 'Historic progress');
   String get fatigue => _t('الإجهاد', 'Fatigue');
   String get low => _t('منخفض', 'Low');
   String get medium => _t('متوسط', 'Medium');
   String get high => _t('عالي', 'High');
-  String get saveAssessment => _t('حفظ التقييم', 'Save Assessment');
+  String get saveAssessment => _t('حفظ التقييم', 'Save assessment');
   String get assessmentSaved => _t('تم حفظ التقييم', 'Assessment saved');
 
   // ── Measurements Tab ──
-  String get bodyMeasurements => _t('القياسات الجسدية', 'Body Measurements');
+  String get bodyMeasurements => _t('القياسات الجسدية', 'Body measurements');
   String get chestCm => _t('الصدر (سم)', 'Chest (cm)');
   String get calvesCm => _t('البطات (سم)', 'Calves (cm)');
   String get waistCm => _t('الخصر (سم)', 'Waist (cm)');
@@ -210,68 +540,58 @@ class AppLocalizations {
   String get photos => _t('الصور', 'Photos');
   String get front => _t('أمامية', 'Front');
   String get back => _t('خلفية', 'Back');
-  String get saveMeasurements => _t('حفظ القياسات', 'Save Measurements');
+  String get saveMeasurements => _t('حفظ القياسات', 'Save measurements');
   String get measurementsSaved => _t('تم حفظ القياسات', 'Measurements saved');
 
   // ── Water Tracker ──
-  String get waterTracking => _t('تتبع الماء', 'Water Tracking');
-  String ofGoalMl(int goal) => _t('من $goal مل', 'of $goal ml');
-  String get goalReached => _t('تم تحقيق الهدف!', 'Goal reached!');
-  String get customAmount => _t('كمية مخصصة', 'Custom Amount');
+  String mlLeft(String ml) => _t('باقي $ml مل', '$ml ml to go');
+  String get waterTracking => _t('الماء', 'Water');
+  String get goalReached => _t('وصلت إلى هدفك', 'Goal reached');
+  String get customAmount => _t('كمية مخصصة', 'Custom amount');
   String get noWaterYet =>
       _t('لم تشرب شيئاً بعد', "You haven't drunk anything yet");
-  String get tapToLog =>
-      _t('اضغط على أحد الأزرار لتسجيل شربك', 'Tap a button to log your intake');
-  String get todayLog => _t('سجل اليوم', "Today's Log");
-  String get dailyGoal => _t('هدف الشرب اليومي', 'Daily Water Goal');
-  String get exampleGoal => _t('مثال: 2500', 'e.g. 2500');
+  String get todayLog => _t('سجل اليوم', "Today's log");
+  String get dailyGoal => _t('هدف الشرب اليومي', 'Daily water goal');
   String get ml => _t('مل', 'ml');
-  String get exampleAmount => _t('مثال: 250', 'e.g. 250');
   String mlAmount(int amount) => _t('$amount مل', '$amount ml');
-
-  // ── Bottle presets ──
-  String get bottle200 => _t('200 مل', '200 ml');
-  String get bottle330 => _t('330 مل', '330 ml');
-  String get bottle600 => _t('600 مل', '600 ml');
-  String get bottle1500 => _t('1.5 لتر', '1.5 L');
 
   // ── Settings / Calculators ──
   String get calculators => _t('الحاسبات', 'Calculators');
-  String get waterIntakeCalc =>
-      _t('حاسبة شرب الماء', 'Water Intake Calculator');
-  String get waterIntakeDesc => _t(
-    'احسب احتياجك اليومي حسب وزنك',
-    'Calculate your daily needs based on weight',
+  String get calculatorsDesc => _t(
+    'الماء والسعرات وكتلة الجسم وأقصى رفعة',
+    'Water, calories, BMI, 1RM and more',
   );
+  String get waterIntakeCalc =>
+      _t('حاسبة شرب الماء', 'Water intake calculator');
+  String get waterIntakeDesc =>
+      _t('احسب احتياجك اليومي حسب وزنك', 'Your daily needs, by weight');
   String get macroCalc =>
-      _t('حاسبة السعرات والماكروز', 'Calorie & Macro Calculator');
+      _t('حاسبة السعرات والماكروز', 'Calorie and macro calculator');
   String get macroCalcDesc =>
-      _t('احسب سعراتك وتوزيع الماكروز', 'Calculate your calories and macros');
-  String get bmiCalc => _t('حاسبة كتلة الجسم BMI', 'BMI Calculator');
+      _t('احسب سعراتك وتوزيع الماكروز', 'Calories, protein, carbs and fats');
+  String get bmiCalc => _t('حاسبة كتلة الجسم BMI', 'BMI calculator');
   String get bmiCalcDesc =>
-      _t('اعرف تصنيف وزنك حسب طولك', 'Check your weight classification');
-  String get oneRmCalc => _t('حاسبة أقصى رفعة 1RM', '1RM Calculator');
+      _t('اعرف تصنيف وزنك حسب طولك', 'Your weight for your height');
+  String get oneRmCalc => _t('حاسبة أقصى رفعة 1RM', '1RM calculator');
   String get oneRmCalcDesc =>
       _t('احسب أقصى وزن تقدر ترفعه', 'Estimate your max lift');
-  String get bodyFatCalc => _t('حاسبة نسبة الدهون', 'Body Fat Calculator');
-  String get bodyFatCalcDesc => _t('طريقة البحرية الأمريكية', 'US Navy Method');
+  String get bodyFatCalc => _t('حاسبة نسبة الدهون', 'Body fat calculator');
+  String get bodyFatCalcDesc => _t('طريقة البحرية الأمريكية', 'US Navy method');
   String get idealWeightCalc =>
-      _t('حاسبة الوزن المثالي', 'Ideal Weight Calculator');
+      _t('حاسبة الوزن المثالي', 'Ideal weight calculator');
   String get idealWeightCalcDesc =>
       _t('اعرف وزنك المثالي حسب طولك', 'Find your ideal weight by height');
 
   // ── Apple Health ──
-  String get appleHealth => _t('صحة Apple', 'Apple Health');
   String get syncAppleHealth => _t('مزامنة صحة Apple', 'Sync Apple Health');
-  String get syncing => _t('جاري المزامنة...', 'Syncing...');
+  String get syncing => _t('جاري المزامنة...', 'Syncing…');
   String get healthSyncData =>
       _t('التغذية، الوزن، النوم، الخطوات', 'Nutrition, weight, sleep, steps');
   String get healthPermissionDenied =>
-      _t('لم يتم منح صلاحيات صحة Apple', 'Apple Health permissions denied');
+      _t('لم يتم منح صلاحيات صحة Apple', 'Apple Health access was not allowed');
 
   // ── App lock ──
-  String get privacy => _t('الخصوصية', 'Privacy');
-  String get appLock => _t('قفل التطبيق', 'App Lock');
+  String get appLock => _t('قفل التطبيق', 'App lock');
   String get appLockDesc => _t(
     'افتح Refit ببصمتك أو وجهك أو رمز الجهاز',
     'Open Refit with your face, fingerprint or passcode',
@@ -282,42 +602,40 @@ class AppLocalizations {
   );
   String get appLocked => _t('التطبيق مقفل', 'Refit is locked');
   String get unlock => _t('فتح القفل', 'Unlock');
-  String get unlockReason => _t('افتح القفل لعرض بياناتك', 'Unlock to see your data');
+  String get unlockReason =>
+      _t('افتح القفل لعرض بياناتك', 'Unlock to see your data');
 
   // ── Backup ──
   String get backup => _t('النسخ الاحتياطي', 'Backup');
-  String get exportBackup => _t('تصدير النسخة الاحتياطية', 'Export Backup');
-  String get exportBackupDesc =>
-      _t('حفظ جميع البيانات والصور في ملف واحد', 'Save all data and photos in one file');
-  String get importBackup => _t('استيراد نسخة احتياطية', 'Import Backup');
+  String get exportBackup => _t('تصدير النسخة الاحتياطية', 'Export backup');
+  String get exportBackupDesc => _t(
+    'حفظ جميع البيانات والصور في ملف واحد',
+    'Save all data and photos in one file',
+  );
+  String get importBackup => _t('استيراد نسخة احتياطية', 'Import backup');
   String get importBackupDesc =>
       _t('استعادة البيانات من ملف محفوظ', 'Restore data from a saved file');
   String get backupNote => _t(
     'احفظ النسخة الاحتياطية في مكان آمن (iCloud, Google Drive) حتى تقدر تسترجع بياناتك لو حذفت التطبيق.',
     'Save your backup in a safe place (iCloud, Google Drive) so you can restore your data if you delete the app.',
   );
-  String get exporting => _t('جاري التصدير...', 'Exporting...');
+  String get exporting => _t('جاري التصدير...', 'Exporting…');
   String exportFailed(String error) =>
       _t('فشل التصدير: $error', 'Export failed: $error');
-  String get importConfirmTitle => _t('استيراد نسخة احتياطية', 'Import Backup');
+  String get importConfirmTitle => _t('استيراد نسخة احتياطية', 'Import backup');
   String get importConfirmBody => _t(
     'سيتم استبدال جميع البيانات الحالية بالبيانات من الملف المختار.\n\nهل أنت متأكد؟',
     'All current data will be replaced with data from the selected file.\n\nAre you sure?',
   );
-  String get confirmImport => _t('متأكد، استيراد', 'Yes, Import');
-  String get importing => _t('جاري الاستيراد...', 'Importing...');
+  String get confirmImport => _t('متأكد، استيراد', 'Yes, import');
+  String get importing => _t('جاري الاستيراد...', 'Importing…');
   String get importSuccess =>
       _t('تم استيراد النسخة الاحتياطية بنجاح', 'Backup imported successfully');
   String importFailed(String error) =>
       _t('فشل الاستيراد: $error', 'Import failed: $error');
 
   // ── Water Intake Calculator ──
-  String get enterWeightForWater => _t(
-    'أدخل وزنك لحساب كمية الماء المناسبة يومياً',
-    'Enter your weight to calculate daily water needs',
-  );
-  String get enterWeight => _t('أدخل وزنك', 'Enter weight');
-  String get consumptionRate => _t('معدل الاستهلاك', 'Consumption Rate');
+  String get consumptionRate => _t('معدل الاستهلاك', 'Consumption rate');
   String get lowRate => _t('منخفض', 'Low');
   String get mediumRate => _t('متوسط', 'Medium');
   String get highRate => _t('مرتفع', 'High');
@@ -325,84 +643,79 @@ class AppLocalizations {
     'المعدل المرتفع للنشاط البدني العالي أو الطقس الحار',
     'Higher rate for intense physical activity or hot weather',
   );
-  String get dailyNeeds => _t('احتياجك اليومي', 'Your Daily Needs');
-  String get setAsDailyGoal => _t('تعيين كهدف يومي', 'Set as Daily Goal');
+  String get dailyNeeds => _t('احتياجك اليومي', 'Your daily needs');
+  String get setAsDailyGoal => _t('تعيين كهدف يومي', 'Set as daily goal');
   String get waterGoalUpdated =>
       _t('تم تحديث هدف شرب الماء', 'Water goal updated');
 
   // ── Notifications ──
   String get notifications => _t('الإشعارات', 'Notifications');
-  String get waterReminders => _t('تذكير شرب الماء', 'Water Reminders');
+  String get waterReminders => _t('تذكير شرب الماء', 'Water reminders');
   String get waterRemindersDesc => _t(
-    'تلقي إشعارات لشرب الماء خلال اليوم',
-    'Get reminders to drink water throughout the day',
+    'خلال اليوم، أو ليلاً وقت الصيام',
+    'Through the day, or at night while fasting',
   );
   String get notificationsPermissionDenied =>
       _t('لم يتم منح إذن الإشعارات', 'Notification permission denied');
   String get waterFormula => _t(
     'المعادلة: الوزن (كجم) × المعدل (مل/كجم) = الاحتياج اليومي',
-    'Formula: Weight (kg) x Rate (ml/kg) = Daily Needs',
+    'Formula: Weight (kg) x rate (ml/kg) = daily needs',
   );
-  String mlPerKg(int value) => _t('$value مل/كجم', '$value ml/kg');
-  String get liter => _t('لتر', 'L');
 
   // ── Macro Calculator ──
-  String get basicData => _t('البيانات الأساسية', 'Basic Data');
   String get male => _t('ذكر', 'Male');
   String get female => _t('أنثى', 'Female');
   String get weightField => _t('الوزن', 'Weight');
   String get heightField => _t('الطول', 'Height');
   String get ageField => _t('العمر', 'Age');
-  String get leanBodyMass => _t('الكتلة العضلية الصافية', 'Lean Body Mass');
-  String get bmrFormula => _t('معادلة BMR', 'BMR Formula');
+  String get leanBodyMass => _t('الكتلة العضلية الصافية', 'Lean body mass');
+  String get bmrFormula => _t('معادلة BMR', 'BMR formula');
   String get mifflinAccuracy =>
       _t('الأدق لعامة الناس', 'Most accurate for general population');
   String get katchAccuracy => _t(
     'الأدق للرياضيين (تحتاج نسبة الدهون)',
     'Most accurate for athletes (needs body fat %)',
   );
-  String get activityLevel => _t('مستوى النشاط', 'Activity Level');
+  String get activityLevel => _t('مستوى النشاط', 'Activity level');
   List<String> get activityLabels => _t(
-    'خامل (مكتبي),نشاط خفيف (١-٣ أيام),نشاط متوسط (٣-٥ أيام),نشاط عالي (٦-٧ أيام),نشاط مكثف (تمرين + عمل بدني)',
-    'Sedentary (desk job),Light Activity (1-3 days),Moderate Activity (3-5 days),High Activity (6-7 days),Intense Activity (training + physical work)',
+    'خامل (مكتبي),نشاط خفيف (1-3 أيام),نشاط متوسط (3-5 أيام),نشاط عالي (6-7 أيام),نشاط مكثف (تمرين + عمل بدني)',
+    'Sedentary (desk job),Light activity (1-3 days),Moderate activity (3-5 days),High activity (6-7 days),Intense activity (training + physical work)',
   ).split(',');
   String get goal => _t('الهدف', 'Goal');
   Map<String, String> get goalLabels => {
-    'aggressive': _t('تنشيف قوي', 'Aggressive Cut'),
-    'cut': _t('خسارة دهون', 'Fat Loss'),
+    'aggressive': _t('تنشيف قوي', 'Aggressive cut'),
+    'cut': _t('خسارة دهون', 'Fat loss'),
     'maintain': _t('ثبات', 'Maintain'),
-    'lean': _t('بناء عضل', 'Lean Bulk'),
+    'lean': _t('بناء عضل', 'Lean bulk'),
   };
-  String get macroDistribution => _t('توزيع الماكروز', 'Macro Distribution');
   String get proteinPerKg => _t('البروتين (جم/كجم)', 'Protein (g/kg)');
   List<String> get proteinLabels => _t(
     'خامل (0.8-1.0),نشط (1.4-1.8),بناء عضل (1.6-2.2),تنشيف (2.0-2.4)',
-    'Sedentary (0.8-1.0),Active (1.4-1.8),Muscle Building (1.6-2.2),Cutting (2.0-2.4)',
+    'Sedentary (0.8-1.0),Active (1.4-1.8),Muscle building (1.6-2.2),Cutting (2.0-2.4)',
   ).split(',');
   String get fatPerKg => _t('الدهون (جم/كجم)', 'Fats (g/kg)');
   List<String> get fatLabels => _t(
     'تنشيف (0.7),خسارة دهون (0.85),متوازن (1.0),بناء عضل (1.2)',
-    'Cutting (0.7),Fat Loss (0.85),Balanced (1.0),Muscle Building (1.2)',
+    'Cutting (0.7),Fat loss (0.85),Balanced (1.0),Muscle building (1.2)',
   ).split(',');
   String get carbsNote => _t(
     'الكاربوهيدرات = باقي السعرات بعد البروتين والدهون',
     'Carbs = remaining calories after protein and fats',
   );
   String get calculate => _t('احسب', 'Calculate');
-  String get targetCalories => _t('السعرات المستهدفة', 'Target Calories');
-  String get caloriesPerDay => _t('سعرة / يوم', 'cal / day');
+  String get targetCalories => _t('السعرات المستهدفة', 'Target calories');
+  String get caloriesPerDay => _t('سعرة في اليوم', 'kcal a day');
   String get setAsDailyTargets =>
-      _t('تعيين كأهداف يومية', 'Set as Daily Targets');
+      _t('تعيين كأهداف يومية', 'Set as daily targets');
   String get macroTargetsUpdated =>
       _t('تم تحديث أهداف الماكروز', 'Macro targets updated');
-  String get grams => _t('جم', 'g');
 
   // ── BMI Calculator ──
-  String get bmiTitle => _t('حاسبة كتلة الجسم BMI', 'BMI Calculator');
-  String get bodyMassIndex => _t('مؤشر كتلة الجسم', 'Body Mass Index');
+  String get bmiTitle => _t('حاسبة كتلة الجسم BMI', 'BMI calculator');
+  String get bodyMassIndex => _t('مؤشر كتلة الجسم', 'Body mass index');
   String get categories => _t('التصنيفات', 'Categories');
   String get underweight => _t('نقص في الوزن', 'Underweight');
-  String get normalWeight => _t('وزن طبيعي', 'Normal Weight');
+  String get normalWeight => _t('وزن طبيعي', 'Normal weight');
   String get overweight => _t('وزن زائد', 'Overweight');
   String get obese => _t('سمنة', 'Obese');
   String get bmiDisclaimer => _t(
@@ -413,23 +726,22 @@ class AppLocalizations {
     'المصدر: منظمة الصحة العالمية (WHO) — تصنيف مؤشر كتلة الجسم',
     'Source: World Health Organization (WHO) — BMI Classification',
   );
-  String get sources => _t('المصادر العلمية', 'Scientific Sources');
+  String get sources => _t('المصادر العلمية', 'Scientific sources');
   String get medicalDisclaimer => _t(
     'هذه الأداة للأغراض التعليمية فقط وليست بديلاً عن الاستشارة الطبية. يُنصح بمراجعة طبيب مختص قبل اتخاذ أي قرارات صحية بناءً على هذه النتائج.',
     'This tool is for educational purposes only and is not a substitute for medical advice. Consult a healthcare professional before making health decisions based on these results.',
   );
-  String get dataSection => _t('البيانات', 'Data');
   String get cm => _t('سم', 'cm');
-  String get yearUnit => _t('سنة', 'year');
+  String get yearUnit => _t('سنة', 'years');
 
   // ── 1RM Calculator ──
-  String get oneRmTitle => _t('حاسبة أقصى رفعة 1RM', '1RM Calculator');
-  String get liftedWeight => _t('الوزن المرفوع', 'Lifted Weight');
+  String get oneRmTitle => _t('حاسبة أقصى رفعة 1RM', '1RM calculator');
+  String get liftedWeight => _t('الوزن المرفوع', 'Lifted weight');
   String get repsCount => _t('عدد التكرارات (1-12)', 'Reps (1-12)');
   String get estimatedMax => _t('أقصى رفعة مقدّرة', 'Estimated 1RM');
-  String get formulaBreakdown => _t('تفصيل المعادلات', 'Formula Breakdown');
+  String get formulaBreakdown => _t('تفصيل المعادلات', 'Formula breakdown');
   String get percentageTable =>
-      _t('جدول الأوزان حسب النسبة', 'Percentage Weight Table');
+      _t('جدول الأوزان حسب النسبة', 'Percentage weight table');
   String get rep => _t('تكرار', 'rep');
   String get oneRmDisclaimer => _t(
     'هذا تقدير فقط. لا تحاول رفع الوزن الأقصى بدون إحماء كافي ومساعد. الدقة تقل عند أكثر من 10 تكرارات.',
@@ -438,20 +750,19 @@ class AppLocalizations {
 
   // ── Ideal Weight Calculator ──
   String get idealWeightTitle =>
-      _t('حاسبة الوزن المثالي', 'Ideal Weight Calculator');
+      _t('حاسبة الوزن المثالي', 'Ideal weight calculator');
   String get estimatedIdealWeight =>
-      _t('الوزن المثالي المقدّر', 'Estimated Ideal Weight');
+      _t('الوزن المثالي المقدّر', 'Estimated ideal weight');
   String get healthyRange =>
-      _t('النطاق الصحي (BMI 18.5-24.9)', 'Healthy Range (BMI 18.5-24.9)');
+      _t('النطاق الصحي (BMI 18.5-24.9)', 'Healthy range (BMI 18.5-24.9)');
   String get wristCircumference =>
-      _t('محيط المعصم (اختياري)', 'Wrist Circumference (optional)');
+      _t('محيط المعصم (اختياري)', 'Wrist circumference (optional)');
   String get wristHint => _t(
     'محيط المعصم لتحديد حجم الهيكل العظمي وتعديل النتيجة',
     'Wrist circumference to determine frame size and adjust results',
   );
   String frameAdjusted(String size) =>
       _t('معدّل لهيكل $size', 'Adjusted for $size frame');
-  String get boneFrameSize => _t('حجم الهيكل العظمي', 'Bone Frame Size');
   Map<String, String> get frameSizeLabels => {
     'small': _t('صغير', 'Small'),
     'medium': _t('متوسط', 'Medium'),
@@ -467,20 +778,18 @@ class AppLocalizations {
   );
 
   // ── Body Fat Calculator ──
-  String get bodyFatTitle => _t('حاسبة نسبة الدهون', 'Body Fat Calculator');
+  String get bodyFatTitle => _t('حاسبة نسبة الدهون', 'Body fat calculator');
   String get estimatedBodyFat =>
-      _t('نسبة الدهون المقدّرة', 'Estimated Body Fat');
-  String get neckCircumference => _t('محيط الرقبة', 'Neck Circumference');
-  String get waistCircumference => _t('محيط الخصر', 'Waist Circumference');
-  String get hipCircumference => _t('محيط الأرداف', 'Hip Circumference');
-  String get essentialFat => _t('دهون أساسية', 'Essential Fat');
+      _t('نسبة الدهون المقدّرة', 'Estimated body fat');
+  String get neckCircumference => _t('محيط الرقبة', 'Neck circumference');
+  String get waistCircumference => _t('محيط الخصر', 'Waist circumference');
+  String get hipCircumference => _t('محيط الأرداف', 'Hip circumference');
+  String get essentialFat => _t('دهون أساسية', 'Essential fat');
   String get athlete => _t('رياضي', 'Athlete');
   String get athleteFemale => _t('رياضية', 'Athlete');
   String get fitnessCategory => _t('لياقة', 'Fitness');
   String get averageCategory => _t('متوسط', 'Average');
   String get obeseCategory => _t('سمنة', 'Obese');
-  String get measurementGuide =>
-      _t('طريقة القياس الصحيحة', 'Correct Measurement Method');
   String get neckMeasure =>
       _t('قس تحت تفاحة آدم مباشرة', 'Measure just below the Adam\'s apple');
   String get waistMeasureMale =>
@@ -505,28 +814,19 @@ class AppLocalizations {
   // ── Language ──
   String get language => _t('اللغة', 'Language');
   String get arabic => _t('العربية', 'Arabic');
-  String get english => _t('English', 'English');
-
-  // ── Nutrition abbreviations ──
-  String get proteinShort => _t('ب', 'P');
-  String get carbsShort => _t('ك', 'C');
-  String get fatsShort => _t('د', 'F');
 
   // ── Measurement body parts for guide ──
   String get neck => _t('الرقبة', 'Neck');
   String get waist => _t('الخصر', 'Waist');
-  String get hips => _t('الأرداف', 'Hips');
 
   // ── Tutorial ──
   String get tutorialSkip => _t('تخطّي', 'Skip');
   String get tutorialNext => _t('التالي', 'Next');
   String get tutorialDone => _t('تمام', 'Got it');
   String get tutorialReplayTitle => _t('إعادة عرض الشرح', 'Replay tutorial');
-  String get tutorialReplaySubtitle =>
-      _t('شاهد جولة المميزات من جديد', 'See the feature tour again');
   String get tutorialReplayConfirmSnack => _t(
-    'سيتم عرض الشرح عند زيارة كل قسم',
-    'Tutorial will show when you visit each tab',
+    'سيظهر الشرح من جديد عند فتح كل شاشة',
+    'The tour shows again as you open each screen',
   );
 
   // Habits tab
@@ -539,21 +839,16 @@ class AppLocalizations {
   String get tutorialHabitsTrackTitle =>
       _t('تتبّع تقدّمك', 'Track your progress');
   String get tutorialHabitsTrackBody => _t(
-    'اضغط على العادة لتعليمها كمُنجَزة، واسحبها لليسار لحذفها',
-    'Tap a habit to mark it done, swipe left to delete',
+    'اضغط على العادة عند إنجازها، واضغط مطوّلاً لترتيبها، ومن القلم تعدّلها أو تؤرشفها',
+    'Tap a habit when it is done, hold it to reorder, and use the pencil to edit or archive it',
   );
-  String get tutorialHabitsHistoryTitle => _t('شوف سجلّك', 'See your history');
+  String get tutorialHabitsHistoryTitle => _t('سجلّك', 'See your history');
   String get tutorialHabitsHistoryBody => _t(
-    'التقويم والإحصائيات توضّح لك تقدّمك عبر الوقت',
-    'Calendar and stats show your progress over time',
+    'المزاج والنوم، وتقويم الشهر بنسبة إنجازك',
+    'Mood and sleep, and a calendar of how each day went',
   );
 
   // Fitness tab
-  String get tutorialFitnessWeekTitle => _t('ابدأ أسبوعك', 'Start your week');
-  String get tutorialFitnessWeekBody => _t(
-    'أنشئ أسبوع تدريب لتسجيل تغذيتك ووزنك وقياساتك',
-    'Create a training week to log nutrition, weight, and measurements',
-  );
   String get tutorialFitnessOpenTitle =>
       _t('كل شيء في مكانه', 'Everything in one place');
   String get tutorialFitnessOpenBody => _t(
@@ -596,10 +891,12 @@ class AppLocalizations {
 
   // ── Profile ──
   String get profileTitle => _t('الملف الشخصي', 'Profile');
-  String get setupProfile => _t('إعداد الملف الشخصي', 'Set Up Your Profile');
-  String get welcomeTitle => _t('مرحبًا بك!', 'Welcome!');
-  String get welcomeSubtitle =>
-      _t('أدخل بياناتك لتجربة أفضل', 'Enter your info for a better experience');
+  String get setupProfile => _t('إعداد الملف الشخصي', 'Set up your profile');
+  String get welcomeTitle => _t('قليل عنك', 'A little about you');
+  String get welcomeSubtitle => _t(
+    'تُستخدم في الحاسبات وتبقى على جهازك',
+    'Used by the calculators, and kept on this phone',
+  );
   String get profileName => _t('الاسم', 'Name');
   String get profileAge => _t('العمر', 'Age');
   String get profileHeight => _t('الطول (سم)', 'Height (cm)');

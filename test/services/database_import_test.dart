@@ -1,9 +1,11 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:habit_game/models/food_entry.dart';
 import 'package:habit_game/models/habit.dart';
 import 'package:habit_game/models/user_profile.dart';
 import 'package:habit_game/models/weight_entry.dart';
+import 'package:habit_game/models/workout.dart';
 import 'package:habit_game/services/backup_codec.dart';
 import 'package:habit_game/services/database_service.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -40,7 +42,7 @@ void main() {
       ),
     );
     await db.toggleHabitEntry(habitId: 'h-extra', date: DateTime(2026, 10, 2));
-    final week = await db.createFitnessWeek(DateTime(2026, 9, 27));
+    final week = await db.ensureWeek(DateTime(2026, 9, 27));
     await db.upsertWeightEntry(
       WeightEntry(
         id: 'w-entry',
@@ -49,6 +51,37 @@ void main() {
         weight: 81.5,
       ),
     );
+    await db.addFood([
+      FoodEntry(
+        id: 'f',
+        date: DateTime(2026, 9, 28),
+        meal: 'lunch',
+        name: 'Kabsa',
+        calories: 700,
+        protein: 35,
+        carbs: 80,
+        fat: 25,
+        createdAt: DateTime(2026, 9, 28, 14),
+      ),
+    ]);
+    await db.saveWorkout(
+      Workout(
+        id: 'wo',
+        date: DateTime(2026, 9, 28),
+        startedAt: DateTime(2026, 9, 28, 18),
+      ),
+    );
+    await db.insertWorkoutSet(
+      WorkoutSet(
+        id: 's',
+        workoutId: 'wo',
+        exercise: 'squat',
+        weight: 80,
+        reps: 5,
+        createdAt: DateTime(2026, 9, 28, 18, 5),
+      ),
+    );
+    await db.setFastingDay('2026-09-28', 'missed');
     await db.updateWaterGoal(3200);
     await db.updateStepGoal(12345);
     await db.updateMacroTargets(
@@ -104,7 +137,7 @@ void main() {
 
       // Valid per the codec, but violates the UNIQUE(habit_id, date) index.
       final bad = Map<String, dynamic>.from(before);
-      final habitId = (before['habits'] as List).first['id'];
+      final habitId = 'h-extra';
       bad['habit_entries'] = [
         {'id': 'e1', 'habit_id': habitId, 'date': '2026-10-01', 'completed': 1},
         {'id': 'e2', 'habit_id': habitId, 'date': '2026-10-01', 'completed': 0},

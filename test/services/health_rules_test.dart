@@ -39,12 +39,12 @@ void main() {
     await db.updateSleep(day, 6.4);
     await db.updateSleep(DateTime(2026, 9, 29), 8);
 
-    final logs = await db.fetchDailyLogsForMonth(2026, 9);
-    expect(logs.map((l) => (l.mood, l.sleepHours)), [(5, 6.4), (3, 8.0)]);
+    final logs = await db.fetchDailyLogs();
+    expect(logs.map((l) => (l.mood, l.sleepHours)), [(5, 6.4), (0, 8.0)]);
   });
 
   test('health data never replaces what was typed', () async {
-    final week = (await db.createFitnessWeek(DateTime(2026, 9, 27))).id;
+    final week = (await db.ensureWeek(DateTime(2026, 9, 27))).id;
     await db.upsertNutritionEntry(food('m', week, 1800));
     await db.upsertNutritionEntry(food('h', week, 900), fromHealth: true);
     await db.upsertWeightEntry(weight('m', week, 81));
@@ -55,7 +55,7 @@ void main() {
   });
 
   test('health data updates itself, and typing replaces it', () async {
-    final week = (await db.createFitnessWeek(DateTime(2026, 9, 27))).id;
+    final week = (await db.ensureWeek(DateTime(2026, 9, 27))).id;
     await db.upsertWeightEntry(weight('h1', week, 80), fromHealth: true);
     await db.upsertWeightEntry(weight('h2', week, 80.5), fromHealth: true);
     expect((await db.fetchWeightsForWeek(week)).single.weight, 80.5);
@@ -75,6 +75,14 @@ void main() {
       path,
       version: 6,
       onCreate: (d, _) async {
+        await d.execute(
+          'CREATE TABLE habits (id TEXT PRIMARY KEY, name TEXT NOT NULL, '
+          'sort_order INTEGER NOT NULL, created_at TEXT NOT NULL)',
+        );
+        await d.execute(
+          'CREATE TABLE habit_entries (id TEXT PRIMARY KEY, habit_id TEXT NOT '
+          'NULL, date TEXT NOT NULL, completed INTEGER NOT NULL DEFAULT 0)',
+        );
         await d.execute(
           'CREATE TABLE fitness_weeks (id TEXT PRIMARY KEY, start_date TEXT '
           'NOT NULL, end_date TEXT NOT NULL, created_at TEXT NOT NULL)',

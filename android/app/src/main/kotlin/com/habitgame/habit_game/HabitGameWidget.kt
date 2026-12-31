@@ -30,10 +30,10 @@ class HabitGameWidget : AppWidgetProvider() {
             val isArabic = language != "en"
             val ml = if (isArabic) "مل" else "ml"
 
-            views.setTextViewText(R.id.habits_label, if (isArabic) "العادات ✅" else "Habits ✅")
-            views.setTextViewText(R.id.water_label, if (isArabic) "💧 الماء" else "💧 Water")
+            views.setTextViewText(R.id.habits_label, if (isArabic) "العادات" else "Habits")
+            views.setTextViewText(R.id.water_label, if (isArabic) "الماء" else "Water")
             views.setTextViewText(R.id.habits_progress, "$completed/$total")
-            views.setTextViewText(R.id.streak_text, if (streak > 0) "🔥 $streak" else "")
+            views.setTextViewText(R.id.streak_text, if (streak <= 0) "" else if (isArabic) "أطول سلسلة: $streak" else "Best streak: $streak")
             views.setTextViewText(R.id.water_progress, "$waterMl $ml")
             views.setTextViewText(R.id.water_goal_text, if (isArabic) "الهدف: $waterGoal $ml" else "Goal: $waterGoal $ml")
 

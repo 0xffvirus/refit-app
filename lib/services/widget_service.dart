@@ -17,11 +17,15 @@ class WidgetService {
     required String languageCode,
   }) async {
     final now = DateTime.now();
+    final today = habitProvider.today;
 
     // Habits
-    final totalHabits = habitProvider.habits.length;
-    final completedHabits = habitProvider.completedCountForDate(now);
-    final maxStreak = habitProvider.streaks.values.fold<int>(0, (a, b) => a > b ? a : b);
+    final totalHabits = habitProvider.habitsFor(today).length;
+    final completedHabits = habitProvider.completedCountForDate(today);
+    final maxStreak = habitProvider.streaks.values.fold<int>(
+      0,
+      (a, b) => a > b ? a : b,
+    );
 
     // Water
     final waterMl = waterProvider.totalMl;

@@ -6,6 +6,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
+import '../models/food_entry.dart';
 import '../models/habit.dart';
 import '../models/habit_entry.dart';
 import '../models/daily_log.dart';
@@ -17,17 +18,17 @@ import '../models/body_measurement.dart';
 import '../models/water_entry.dart';
 import '../models/step_entry.dart';
 import '../models/user_profile.dart';
+import '../models/workout.dart';
+import '../utils/dates.dart';
 import 'backup_codec.dart';
 import 'photo_store.dart';
 
 const _databaseName = 'habit_game.db';
-const _databaseVersion = 7;
+const _databaseVersion = 8;
 
 // Layout of a backup zip.
 const _backupJsonName = 'backup.json';
 const _backupPhotosPrefix = 'photos/';
-
-const _defaultHabits = ['Go to the gym', 'Read for 15 min'];
 
 class DatabaseService {
   static final DatabaseService _instance = DatabaseService._internal();
@@ -249,15 +250,71 @@ class DatabaseService {
     ''');
     await db.insert('user_profile', {'id': 1, 'onboarding_seen': 0});
 
-    // Seed default habits
-    for (int i = 0; i < _defaultHabits.length; i++) {
-      await db.insert('habits', {
-        'id': const Uuid().v4(),
-        'name': _defaultHabits[i],
-        'sort_order': i,
-        'created_at': DateTime.now().toIso8601String(),
-      });
+    await _addVersion8(db);
+  }
+
+  /// Habit schedules, the food diary, workouts and fasting days.
+  Future<void> _addVersion8(Database db) async {
+    for (final column in [
+      "icon TEXT NOT NULL DEFAULT ''",
+      'color INTEGER NOT NULL DEFAULT 0',
+      'weekdays INTEGER NOT NULL DEFAULT 127',
+      'weekly_target INTEGER NOT NULL DEFAULT 0',
+      'target INTEGER NOT NULL DEFAULT 1',
+      "unit TEXT NOT NULL DEFAULT ''",
+      'reminder_minutes INTEGER',
+      'archived INTEGER NOT NULL DEFAULT 0',
+    ]) {
+      await db.execute('ALTER TABLE habits ADD COLUMN $column');
     }
+    await db.execute(
+      'ALTER TABLE habit_entries ADD COLUMN amount INTEGER NOT NULL DEFAULT 0',
+    );
+    await db.execute('''
+      CREATE TABLE food_entries (
+        id TEXT PRIMARY KEY,
+        date TEXT NOT NULL,
+        meal TEXT NOT NULL,
+        name TEXT NOT NULL,
+        calories REAL NOT NULL DEFAULT 0,
+        protein REAL NOT NULL DEFAULT 0,
+        carbs REAL NOT NULL DEFAULT 0,
+        fat REAL NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX idx_food_entries_date ON food_entries (date)',
+    );
+    await db.execute('''
+      CREATE TABLE workouts (
+        id TEXT PRIMARY KEY,
+        date TEXT NOT NULL,
+        started_at TEXT NOT NULL,
+        finished_at TEXT
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE workout_sets (
+        id TEXT PRIMARY KEY,
+        workout_id TEXT NOT NULL,
+        exercise TEXT NOT NULL,
+        weight REAL NOT NULL DEFAULT 0,
+        reps INTEGER NOT NULL,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (workout_id) REFERENCES workouts (id) ON DELETE CASCADE
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX idx_workout_sets_exercise ON workout_sets (exercise)',
+    );
+    await db.execute('''
+      CREATE TABLE fasting_days (
+        id TEXT PRIMARY KEY,
+        date TEXT NOT NULL UNIQUE,
+        status TEXT NOT NULL
+      )
+    ''');
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -353,6 +410,7 @@ class DatabaseService {
         );
       }
     }
+    if (oldVersion < 8) await _addVersion8(db);
   }
 
   /// Writes [values] to the `id = 1` row of a singleton table, recreating the
@@ -491,22 +549,26 @@ class DatabaseService {
 
   // ── Habit Entries ──
 
-  Future<List<HabitEntry>> fetchHabitEntriesForMonth(
-    int year,
-    int month,
-  ) async {
+  Future<List<HabitEntry>> fetchHabitEntries() async {
     final db = await database;
-    final startDate = '$year-${month.toString().padLeft(2, '0')}-01';
-    final lastDay = DateTime(year, month + 1, 0).day;
-    final endDate =
-        '$year-${month.toString().padLeft(2, '0')}-${lastDay.toString().padLeft(2, '0')}';
-
-    final rows = await db.query(
-      'habit_entries',
-      where: 'date >= ? AND date <= ?',
-      whereArgs: [startDate, endDate],
-    );
+    final rows = await db.query('habit_entries');
     return rows.map((r) => HabitEntry.fromMap(r)).toList();
+  }
+
+  /// Saves progress on a habit that has a target, such as 20 pages.
+  Future<void> setHabitAmount(Habit habit, DateTime date, int amount) async {
+    final db = await database;
+    await db.insert(
+      'habit_entries',
+      HabitEntry(
+        id: _uuid.v4(),
+        habitId: habit.id,
+        date: date,
+        completed: amount >= habit.target,
+        amount: amount,
+      ).toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
   }
 
   Future<void> toggleHabitEntry({
@@ -514,7 +576,7 @@ class DatabaseService {
     required DateTime date,
   }) async {
     final db = await database;
-    final dateStr = _dateOnly(date);
+    final dateStr = dateKey(date);
 
     final existing = await db.query(
       'habit_entries',
@@ -542,18 +604,9 @@ class DatabaseService {
 
   // ── Daily Logs ──
 
-  Future<List<DailyLog>> fetchDailyLogsForMonth(int year, int month) async {
+  Future<List<DailyLog>> fetchDailyLogs() async {
     final db = await database;
-    final startDate = '$year-${month.toString().padLeft(2, '0')}-01';
-    final lastDay = DateTime(year, month + 1, 0).day;
-    final endDate =
-        '$year-${month.toString().padLeft(2, '0')}-${lastDay.toString().padLeft(2, '0')}';
-
-    final rows = await db.query(
-      'daily_logs',
-      where: 'date >= ? AND date <= ?',
-      whereArgs: [startDate, endDate],
-    );
+    final rows = await db.query('daily_logs', orderBy: 'date');
     return rows.map((r) => DailyLog.fromMap(r)).toList();
   }
 
@@ -574,7 +627,7 @@ class DatabaseService {
         'daily_logs',
         {'sleep_hours': sleepHours},
         where: 'date = ?',
-        whereArgs: [_dateOnly(date)],
+        whereArgs: [dateKey(date)],
       );
       if (updated > 0) return;
       await txn.insert(
@@ -582,7 +635,7 @@ class DatabaseService {
         DailyLog(
           id: _uuid.v4(),
           date: date,
-          mood: 3, // neutral until the user picks one
+          mood: 0, // not picked yet
           sleepHours: sleepHours,
         ).toMap(),
       );
@@ -597,29 +650,31 @@ class DatabaseService {
     return rows.map((r) => FitnessWeek.fromMap(r)).toList();
   }
 
-  Future<FitnessWeek> createFitnessWeek(DateTime startDate) async {
+  /// The week that [date] belongs to, created if it doesn't exist yet.
+  Future<FitnessWeek> ensureWeek(DateTime date) async {
     final db = await database;
-    final startStr =
-        '${startDate.year}-${startDate.month.toString().padLeft(2, '0')}-${startDate.day.toString().padLeft(2, '0')}';
+    return db.transaction((txn) => _ensureWeek(txn, date));
+  }
 
-    // Return existing week if one with the same start date exists
-    final existing = await db.query(
+  Future<FitnessWeek> _ensureWeek(Transaction txn, DateTime date) async {
+    final key = dateKey(date);
+    final existing = await txn.query(
       'fitness_weeks',
-      where: 'start_date = ?',
-      whereArgs: [startStr],
+      where: 'start_date <= ? AND end_date >= ?',
+      whereArgs: [key, key],
+      orderBy: 'start_date',
+      limit: 1,
     );
-    if (existing.isNotEmpty) {
-      return FitnessWeek.fromMap(existing.first);
-    }
+    if (existing.isNotEmpty) return FitnessWeek.fromMap(existing.first);
 
-    final endDate = startDate.add(const Duration(days: 6));
+    final start = sundayOf(date);
     final week = FitnessWeek(
       id: _uuid.v4(),
-      startDate: startDate,
-      endDate: endDate,
+      startDate: start,
+      endDate: addDays(start, 6),
       createdAt: DateTime.now(),
     );
-    await db.insert('fitness_weeks', week.toMap());
+    await txn.insert('fitness_weeks', week.toMap());
     return week;
   }
 
@@ -670,7 +725,230 @@ class DatabaseService {
     bool fromHealth = false,
   }) => _upsertDayEntry('nutrition_entries', entry.toMap(), fromHealth);
 
+  // ── Food diary ──
+
+  Future<List<FoodEntry>> fetchFood(DateTime date) async {
+    final db = await database;
+    final rows = await db.query(
+      'food_entries',
+      where: 'date = ?',
+      whereArgs: [dateKey(date)],
+      orderBy: 'created_at',
+    );
+    return rows.map(FoodEntry.fromMap).toList();
+  }
+
+  /// Adds foods and brings the day total in `nutrition_entries` up to date. A
+  /// total saved without any foods is kept as an entry with no name.
+  Future<void> addFood(List<FoodEntry> entries) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      for (final date in {for (final e in entries) dateKey(e.date)}) {
+        await _keepOldTotal(txn, date);
+      }
+      for (final e in entries) {
+        await txn.insert('food_entries', e.toMap());
+      }
+      for (final date in {for (final e in entries) dateKey(e.date)}) {
+        await _updateFoodTotal(txn, date);
+      }
+    });
+  }
+
+  Future<void> updateFood(FoodEntry entry) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.update(
+        'food_entries',
+        entry.toMap(),
+        where: 'id = ?',
+        whereArgs: [entry.id],
+      );
+      await _updateFoodTotal(txn, dateKey(entry.date));
+    });
+  }
+
+  Future<void> deleteFood(FoodEntry entry) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete('food_entries', where: 'id = ?', whereArgs: [entry.id]);
+      await _updateFoodTotal(txn, dateKey(entry.date));
+    });
+  }
+
+  Future<void> _keepOldTotal(Transaction txn, String date) async {
+    final foods = await txn.query(
+      'food_entries',
+      where: 'date = ?',
+      whereArgs: [date],
+      limit: 1,
+    );
+    if (foods.isNotEmpty) return;
+    final totals = await txn.query(
+      'nutrition_entries',
+      where: 'date = ?',
+      whereArgs: [date],
+    );
+    for (final t in totals) {
+      final macros = [t['calories'], t['protein'], t['carbs'], t['fat']];
+      if (macros.every((m) => m == 0)) continue;
+      await txn.insert('food_entries', {
+        'id': _uuid.v4(),
+        'date': date,
+        'meal': 'snack',
+        'name': '',
+        'calories': t['calories'],
+        'protein': t['protein'],
+        'carbs': t['carbs'],
+        'fat': t['fat'],
+        'created_at': date,
+      });
+    }
+  }
+
+  Future<void> _updateFoodTotal(Transaction txn, String date) async {
+    final sums = (await txn.rawQuery(
+      'SELECT COUNT(*) AS n, SUM(calories) AS calories, '
+      'SUM(protein) AS protein, SUM(carbs) AS carbs, SUM(fat) AS fat '
+      'FROM food_entries WHERE date = ?',
+      [date],
+    )).first;
+    await txn.delete('nutrition_entries', where: 'date = ?', whereArgs: [date]);
+    if (sums['n'] == 0) return;
+    final week = await _ensureWeek(txn, DateTime.parse(date));
+    await txn.insert('nutrition_entries', {
+      'id': _uuid.v4(),
+      'week_id': week.id,
+      'date': date,
+      'calories': sums['calories'],
+      'protein': sums['protein'],
+      'carbs': sums['carbs'],
+      'fat': sums['fat'],
+    });
+  }
+
+  /// Foods eaten before, most often eaten first among the latest ones.
+  Future<List<Food>> fetchKnownFoods({
+    String query = '',
+    int limit = 30,
+  }) async {
+    final db = await database;
+    final like = query.replaceAllMapped(RegExp(r'[\\%_]'), (m) => '\\${m[0]}');
+    final rows = await db.rawQuery(
+      // SQLite takes the other columns from the row that holds MAX().
+      'SELECT name, calories, protein, carbs, fat, COUNT(*) AS n, '
+      'MAX(created_at) AS last FROM food_entries '
+      "WHERE name != '' AND name LIKE ? ESCAPE '\\' "
+      'GROUP BY name ORDER BY n DESC, last DESC LIMIT ?',
+      ['%$like%', limit],
+    );
+    return [
+      for (final r in rows)
+        Food(
+          name: r['name'] as String,
+          calories: (r['calories'] as num).toDouble(),
+          protein: (r['protein'] as num).toDouble(),
+          carbs: (r['carbs'] as num).toDouble(),
+          fat: (r['fat'] as num).toDouble(),
+        ),
+    ];
+  }
+
+  // ── Workouts ──
+
+  Future<void> saveWorkout(Workout workout) async {
+    final db = await database;
+    // Not a replace: that would delete the workout's sets.
+    final updated = await db.update(
+      'workouts',
+      workout.toMap(),
+      where: 'id = ?',
+      whereArgs: [workout.id],
+    );
+    if (updated == 0) await db.insert('workouts', workout.toMap());
+  }
+
+  Future<void> deleteWorkout(String id) async {
+    final db = await database;
+    await db.delete('workouts', where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<List<Workout>> fetchWorkouts() async {
+    final db = await database;
+    final rows = await db.query('workouts', orderBy: 'started_at DESC');
+    return rows.map(Workout.fromMap).toList();
+  }
+
+  Future<List<WorkoutSet>> fetchWorkoutSets() async {
+    final db = await database;
+    final rows = await db.query('workout_sets', orderBy: 'created_at');
+    return rows.map(WorkoutSet.fromMap).toList();
+  }
+
+  Future<void> insertWorkoutSet(WorkoutSet set) async {
+    final db = await database;
+    await db.insert('workout_sets', set.toMap());
+  }
+
+  Future<void> deleteWorkoutSet(String id) async {
+    final db = await database;
+    await db.delete('workout_sets', where: 'id = ?', whereArgs: [id]);
+  }
+
+  // ── Fasting ──
+
+  /// Fasting days by [dateKey]: `fasted`, `missed`, or `made_up` for a missed
+  /// day that was fasted later.
+  Future<Map<String, String>> fetchFastingDays() async {
+    final db = await database;
+    final rows = await db.query('fasting_days', orderBy: 'date');
+    return {for (final r in rows) r['date'] as String: r['status'] as String};
+  }
+
+  Future<void> setFastingDay(String date, String? status) async {
+    final db = await database;
+    if (status == null) {
+      await db.delete('fasting_days', where: 'date = ?', whereArgs: [date]);
+      return;
+    }
+    await db.insert('fasting_days', {
+      'id': _uuid.v4(),
+      'date': date,
+      'status': status,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  // ── Progress ──
+
+  /// Every row of [table] between two days, oldest first.
+  Future<Map<String, double>> fetchDailyValues(
+    String table,
+    String column,
+    DateTime from,
+    DateTime to,
+  ) async {
+    final db = await database;
+    final rows = await db.rawQuery(
+      'SELECT date, SUM($column) AS value FROM $table '
+      'WHERE date >= ? AND date <= ? GROUP BY date ORDER BY date',
+      [dateKey(from), dateKey(to)],
+    );
+    return {
+      for (final r in rows) r['date'] as String: (r['value'] as num).toDouble(),
+    };
+  }
+
   // ── Weight Entries ──
+
+  Future<WeightEntry?> fetchLatestWeight() async {
+    final db = await database;
+    final rows = await db.query(
+      'weight_entries',
+      orderBy: 'date DESC',
+      limit: 1,
+    );
+    return rows.isEmpty ? null : WeightEntry.fromMap(rows.first);
+  }
 
   Future<List<WeightEntry>> fetchWeightsForWeek(String weekId) async {
     final db = await database;
@@ -742,43 +1020,6 @@ class DatabaseService {
     return rows.map((r) => BodyMeasurement.fromMap(r)).toList();
   }
 
-  // ── Gamification helpers ──
-
-  Future<int> fetchCurrentStreak(String habitId) async {
-    final db = await database;
-    final rows = await db.query(
-      'habit_entries',
-      where: 'habit_id = ? AND completed = 1',
-      whereArgs: [habitId],
-      orderBy: 'date DESC',
-    );
-
-    if (rows.isEmpty) return 0;
-
-    int streak = 0;
-    DateTime checkDate = DateTime.now();
-    final dateStr = _dateOnly(checkDate);
-
-    // Check if today is completed; if not, start from yesterday
-    final todayEntry = rows.where((r) => r['date'] == dateStr).toList();
-    if (todayEntry.isEmpty) {
-      checkDate = checkDate.subtract(const Duration(days: 1));
-    }
-
-    final completedDates = rows.map((r) => r['date'] as String).toSet();
-
-    while (completedDates.contains(_dateOnly(checkDate))) {
-      streak++;
-      checkDate = checkDate.subtract(const Duration(days: 1));
-    }
-
-    return streak;
-  }
-
-  String _dateOnly(DateTime dt) {
-    return '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
-  }
-
   // ── Step Entries ──
 
   Future<List<StepEntry>> fetchStepsForWeek(String weekId) async {
@@ -816,7 +1057,7 @@ class DatabaseService {
 
   Future<List<WaterEntry>> fetchWaterEntriesForDate(DateTime date) async {
     final db = await database;
-    final dateStr = _dateOnly(date);
+    final dateStr = dateKey(date);
     final rows = await db.query(
       'water_entries',
       where: 'date = ?',
