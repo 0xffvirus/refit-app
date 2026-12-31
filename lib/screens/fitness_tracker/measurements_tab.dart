@@ -1,13 +1,13 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 import '../../models/fitness_week.dart';
 import '../../providers/fitness_provider.dart';
+import '../../services/photo_store.dart';
 import '../../l10n/app_localizations.dart';
 import '../../utils/app_theme.dart';
+import '../../utils/number_input.dart';
 
 class MeasurementsTab extends StatefulWidget {
   final FitnessWeek week;
@@ -27,7 +27,16 @@ class _MeasurementsTabState extends State<MeasurementsTab> {
   final _thighCtrl = TextEditingController();
   String? _frontPhotoPath;
   String? _backPhotoPath;
+  Directory? _photosDir;
   bool _loaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    PhotoStore.directory().then((dir) {
+      if (mounted) setState(() => _photosDir = dir);
+    });
+  }
 
   @override
   void didChangeDependencies() {
@@ -106,15 +115,19 @@ class _MeasurementsTabState extends State<MeasurementsTab> {
   Widget _buildMeasurementField(TextEditingController ctrl, String label) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: TextField(
+      child: TextFormField(
         controller: ctrl,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         decoration: InputDecoration(labelText: label),
+        autovalidateMode: AutovalidateMode.onUnfocus,
+        validator: optionalNumberValidator(AppLocalizations.of(context)),
       ),
     );
   }
 
-  Widget _buildPhotoCard(String label, String? photoPath, {required bool isfront}) {
+  Widget _buildPhotoCard(String label, String? stored, {required bool isfront}) {
+    final dir = _photosDir;
+    final photo = dir == null || stored == null ? null : PhotoStore.resolve(dir, stored);
     return GestureDetector(
       onTap: () => _pickPhoto(isfront),
       child: Container(
@@ -125,11 +138,11 @@ class _MeasurementsTabState extends State<MeasurementsTab> {
           border: Border.all(color: AppColors.border, width: 0.5),
         ),
         clipBehavior: Clip.antiAlias,
-        child: photoPath != null && File(photoPath).existsSync()
+        child: photo != null && photo.existsSync()
             ? Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.file(File(photoPath), fit: BoxFit.cover),
+                  Image.file(photo, fit: BoxFit.cover),
                   Positioned(
                     bottom: 0,
                     left: 0,
@@ -172,39 +185,55 @@ class _MeasurementsTabState extends State<MeasurementsTab> {
     final image = await picker.pickImage(source: ImageSource.gallery, maxWidth: 1200);
     if (image == null) return;
 
-    final appDir = await getApplicationDocumentsDirectory();
-    final photosDir = Directory(p.join(appDir.path, 'body_photos'));
-    if (!photosDir.existsSync()) {
-      photosDir.createSync(recursive: true);
-    }
-
     final fileName = '${widget.week.id}_${isFront ? 'front' : 'back'}.jpg';
-    final savedPath = p.join(photosDir.path, fileName);
-    await File(image.path).copy(savedPath);
+    final photo = PhotoStore.resolve(await PhotoStore.directory(), fileName);
+    await File(image.path).copy(photo.path);
+    // A new photo reuses the file name, so drop the old picture from the cache.
+    await FileImage(photo).evict();
+    if (!mounted) return;
 
     setState(() {
       if (isFront) {
-        _frontPhotoPath = savedPath;
+        _frontPhotoPath = fileName;
       } else {
-        _backPhotoPath = savedPath;
+        _backPhotoPath = fileName;
       }
     });
   }
 
   void _saveMeasurements() {
+    final l = AppLocalizations.of(context);
+    double? read(TextEditingController ctrl) =>
+        ctrl.text.trim().isEmpty ? 0 : parseNumber(ctrl.text);
+
+    final chest = read(_chestCtrl);
+    final calves = read(_calvesCtrl);
+    final waist = read(_waistCtrl);
+    final glutes = read(_glutesCtrl);
+    final arm = read(_armCtrl);
+    final thigh = read(_thighCtrl);
+    if (chest == null ||
+        calves == null ||
+        waist == null ||
+        glutes == null ||
+        arm == null ||
+        thigh == null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.invalidNumber)));
+      return;
+    }
+
     context.read<FitnessProvider>().saveMeasurement(
       weekId: widget.week.id,
-      chest: double.tryParse(_chestCtrl.text) ?? 0,
-      calves: double.tryParse(_calvesCtrl.text) ?? 0,
-      waist: double.tryParse(_waistCtrl.text) ?? 0,
-      glutes: double.tryParse(_glutesCtrl.text) ?? 0,
-      arm: double.tryParse(_armCtrl.text) ?? 0,
-      thigh: double.tryParse(_thighCtrl.text) ?? 0,
+      chest: chest,
+      calves: calves,
+      waist: waist,
+      glutes: glutes,
+      arm: arm,
+      thigh: thigh,
       frontPhotoPath: _frontPhotoPath,
       backPhotoPath: _backPhotoPath,
     );
 
-    final l = AppLocalizations.of(context);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(l.measurementsSaved), duration: const Duration(seconds: 2)),
     );

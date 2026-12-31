@@ -6,6 +6,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/fitness_week.dart';
 import '../../providers/fitness_provider.dart';
 import '../../utils/app_theme.dart';
+import '../../utils/number_input.dart';
 
 class WeightTab extends StatelessWidget {
   final FitnessWeek week;
@@ -208,12 +209,16 @@ class WeightTab extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final ctrl = TextEditingController(text: entry?.weight.toStringAsFixed(1) ?? '');
 
+    final fieldKey = GlobalKey<FormFieldState<String>>();
+
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(l.weightDate(DateFormat('d/M').format(date))),
-        content: TextField(
+        content: TextFormField(
+          key: fieldKey,
           controller: ctrl,
+          validator: positiveNumberValidator(l),
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           autofocus: true,
           decoration: InputDecoration(hintText: l.weightHint),
@@ -225,11 +230,9 @@ class WeightTab extends StatelessWidget {
           ),
           FilledButton(
             onPressed: () {
-              final weight = double.tryParse(ctrl.text);
-              if (weight != null && weight > 0) {
-                provider.saveWeightEntry(weekId: week.id, date: date, weight: weight);
-                Navigator.pop(ctx);
-              }
+              if (!fieldKey.currentState!.validate()) return;
+              provider.saveWeightEntry(weekId: week.id, date: date, weight: parseNumber(ctrl.text)!);
+              Navigator.pop(ctx);
             },
             child: Text(l.save),
           ),

@@ -27,9 +27,9 @@ flutter test test/services/backup_codec_test.dart  # Run a single test file
 
 Async loads that can race (month/week/date switching) use `RequestSequencer` (`lib/utils/request_sequencer.dart`) so stale results are dropped.
 
-**Data layer:** Single `DatabaseService` singleton using sqflite. Entity tables use UUID primary keys; singleton tables (`macro_targets`, `water_goal`, `step_goal`, `user_profile`) use a fixed `id = 1` row and are written via upsert. Database is at schema version 6 — bump `_databaseVersion` and add an `_onUpgrade` step for schema changes. Models use `toMap()`/`fromMap()` for serialization.
+**Data layer:** Single `DatabaseService` singleton using sqflite. Entity tables use UUID primary keys; singleton tables (`macro_targets`, `water_goal`, `step_goal`, `user_profile`) use a fixed `id = 1` row and are written via upsert. Database is at schema version 7 — bump `_databaseVersion` and add an `_onUpgrade` step for schema changes. Models use `toMap()`/`fromMap()` for serialization.
 
-**Backup/restore:** JSON export/import. `lib/services/backup_codec.dart` is the source of truth for backed-up tables, column types, and singleton defaults; it validates a backup fully (version, tables, columns, types, references) before `importFromJson` replaces data in a single transaction. Keep it in sync with the schema when adding tables or columns.
+**Backup/restore:** Export is a zip (`backup.json` + `photos/`); import also accepts the older plain JSON. `lib/services/backup_codec.dart` is the source of truth for backed-up tables, column types, and singleton defaults; it validates a backup fully (version, tables, columns, types, references) before `importFromJson` replaces data in a single transaction. Keep it in sync with the schema when adding tables or columns.
 
 **Key tables:** `habits`, `habit_entries`, `daily_logs`, `fitness_weeks`, `nutrition_entries`, `weight_entries`, `weekly_assessments`, `body_measurements`, `macro_targets`, `water_goal`, `water_entries`, `step_entries`, `step_goal`, `user_profile`
 
@@ -37,11 +37,18 @@ Async loads that can race (month/week/date switching) use `RequestSequencer` (`l
 
 **Fitness tracking** is organized around weekly cycles (`FitnessWeek` with start/end dates). Each week can have daily nutrition, weight, and step entries, a weekly assessment, and body measurements with optional photos.
 
+**Progress photos** live in `<documents>/body_photos`; the database stores file names only. Always go through `PhotoStore`.
+
+**Health sync** never overwrites entries typed by hand: `nutrition_entries` and `weight_entries` have a `from_health` flag, and sleep sync leaves mood alone.
+
+**App lock:** `AppLockGate` wraps the whole app in `MaterialApp.builder`; `AppLockService` holds the setting.
+
 **Health sync** (`HealthService`) is iOS-only (Apple HealthKit). Android Health Connect is not implemented; `HealthService.isSupported` is false there and the UI hides the toggle.
 
 ## Conventions
 
 - User-facing strings live in `lib/l10n/app_localizations.dart` with Arabic and English variants (`_t(ar, en)`).
+- Parse typed numbers with `parseNumber`/`parseWholeNumber` (`lib/utils/number_input.dart`), never `double.tryParse`: people type Arabic digits. Show an error for bad input, never save 0.
 - Dates stored as ISO 8601 strings (`YYYY-MM-DD`) in the database.
 - Database upserts use `ConflictAlgorithm.replace`.
 - Models are immutable with `copyWith` methods.

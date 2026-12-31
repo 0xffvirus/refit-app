@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/water_provider.dart';
 import '../../utils/app_theme.dart';
+import '../../utils/number_input.dart';
 import '../../services/tutorial_service.dart';
 import '../../widgets/tutorial/tutorial_steps.dart';
 
@@ -387,12 +388,15 @@ class _WaterTrackingScreenState extends State<WaterTrackingScreen>
     final controller = TextEditingController(
       text: provider.dailyGoalMl.toString(),
     );
+    final fieldKey = GlobalKey<FormFieldState<String>>();
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(l.dailyGoal),
-        content: TextField(
+        content: TextFormField(
+          key: fieldKey,
           controller: controller,
+          validator: positiveNumberValidator(l, whole: true),
           autofocus: true,
           keyboardType: TextInputType.number,
           decoration: InputDecoration(
@@ -407,11 +411,9 @@ class _WaterTrackingScreenState extends State<WaterTrackingScreen>
           ),
           FilledButton(
             onPressed: () {
-              final value = int.tryParse(controller.text.trim());
-              if (value != null && value > 0) {
-                provider.setGoal(value);
-                Navigator.pop(ctx);
-              }
+              if (!fieldKey.currentState!.validate()) return;
+              provider.setGoal(parseWholeNumber(controller.text)!);
+              Navigator.pop(ctx);
             },
             child: Text(l.save),
           ),
@@ -423,12 +425,15 @@ class _WaterTrackingScreenState extends State<WaterTrackingScreen>
   void _showCustomAmountDialog(BuildContext context, WaterProvider provider) {
     final l = AppLocalizations.of(context);
     final controller = TextEditingController();
+    final fieldKey = GlobalKey<FormFieldState<String>>();
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(l.customAmount),
-        content: TextField(
+        content: TextFormField(
+          key: fieldKey,
           controller: controller,
+          validator: positiveNumberValidator(l, whole: true),
           autofocus: true,
           keyboardType: TextInputType.number,
           decoration: InputDecoration(
@@ -443,11 +448,9 @@ class _WaterTrackingScreenState extends State<WaterTrackingScreen>
           ),
           FilledButton(
             onPressed: () {
-              final value = int.tryParse(controller.text.trim());
-              if (value != null && value > 0) {
-                _onAddWater(value);
-                Navigator.pop(ctx);
-              }
+              if (!fieldKey.currentState!.validate()) return;
+              _onAddWater(parseWholeNumber(controller.text)!);
+              Navigator.pop(ctx);
             },
             child: Text(l.add),
           ),

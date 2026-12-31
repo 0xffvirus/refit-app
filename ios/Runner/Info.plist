@@ -28,6 +28,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>This app needs camera access to take body measurement photos.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>This app uses Face ID to unlock your data when App Lock is on.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>This app needs access to your health data to sync nutrition, weight, sleep, and steps.</string>
 	<key>NSHealthUpdateUsageDescription</key>

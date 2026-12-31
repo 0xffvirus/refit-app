@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../l10n/app_localizations.dart';
 import '../models/user_profile.dart';
 import '../utils/app_theme.dart';
+import '../utils/number_input.dart';
 
 class ProfileForm extends StatefulWidget {
   final UserProfile? initial;
@@ -53,9 +53,9 @@ class _ProfileFormState extends State<ProfileForm> {
     final profile = UserProfile(
       name: _nameController.text.trim().isEmpty ? null : _nameController.text.trim(),
       gender: _gender,
-      age: int.tryParse(_ageController.text),
-      heightCm: double.tryParse(_heightController.text),
-      weightKg: double.tryParse(_weightController.text),
+      age: parseWholeNumber(_ageController.text),
+      heightCm: parseNumber(_heightController.text),
+      weightKg: parseNumber(_weightController.text),
       onboardingSeen: true,
     );
     widget.onSave(profile);
@@ -140,7 +140,7 @@ class _ProfileFormState extends State<ProfileForm> {
           controller: _ageController,
           decoration: InputDecoration(labelText: l.profileAge),
           keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          inputFormatters: [numberInputFormatter],
           textInputAction: TextInputAction.next,
         ),
         const SizedBox(height: 16),
@@ -150,7 +150,7 @@ class _ProfileFormState extends State<ProfileForm> {
           controller: _heightController,
           decoration: InputDecoration(labelText: l.profileHeight),
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
+          inputFormatters: [numberInputFormatter],
           textInputAction: TextInputAction.next,
         ),
         const SizedBox(height: 16),
@@ -160,7 +160,7 @@ class _ProfileFormState extends State<ProfileForm> {
           controller: _weightController,
           decoration: InputDecoration(labelText: l.profileWeight),
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
+          inputFormatters: [numberInputFormatter],
           textInputAction: TextInputAction.done,
         ),
         const SizedBox(height: 24),

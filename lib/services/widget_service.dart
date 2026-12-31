@@ -14,6 +14,7 @@ class WidgetService {
   static Future<void> updateWidgetData({
     required HabitProvider habitProvider,
     required WaterProvider waterProvider,
+    required String languageCode,
   }) async {
     final now = DateTime.now();
 
@@ -27,6 +28,7 @@ class WidgetService {
     final waterGoal = waterProvider.dailyGoalMl;
 
     await Future.wait([
+      HomeWidget.saveWidgetData('language', languageCode),
       HomeWidget.saveWidgetData('completed_habits', completedHabits),
       HomeWidget.saveWidgetData('total_habits', totalHabits),
       HomeWidget.saveWidgetData('max_streak', maxStreak),

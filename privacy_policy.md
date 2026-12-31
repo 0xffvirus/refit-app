@@ -51,7 +51,7 @@ Refit may request access to your device's camera and photo library to capture an
 
 ## Data Backup and Restore
 
-Refit provides a backup and restore feature that exports your data as a file stored on your device. You control where this file is saved and shared. We have no access to your backup files.
+Refit provides a backup and restore feature that exports your data and progress photos as a file stored on your device. You control where this file is saved and shared. We have no access to your backup files.
 
 ## Children's Privacy
 

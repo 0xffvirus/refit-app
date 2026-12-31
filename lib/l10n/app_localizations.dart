@@ -46,6 +46,7 @@ class AppLocalizations {
     'Are you sure you want to delete "$name"?',
   );
   String get delete => _t('حذف', 'Delete');
+  String get invalidNumber => _t('أدخل رقماً صحيحاً', 'Enter a valid number');
 
   // ── Weekday names ──
   List<String> get weekdays => _t(
@@ -268,14 +269,29 @@ class AppLocalizations {
   String get healthPermissionDenied =>
       _t('لم يتم منح صلاحيات صحة Apple', 'Apple Health permissions denied');
 
+  // ── App lock ──
+  String get privacy => _t('الخصوصية', 'Privacy');
+  String get appLock => _t('قفل التطبيق', 'App Lock');
+  String get appLockDesc => _t(
+    'افتح Refit ببصمتك أو وجهك أو رمز الجهاز',
+    'Open Refit with your face, fingerprint or passcode',
+  );
+  String get appLockUnavailable => _t(
+    'فعّل قفل الشاشة في إعدادات جهازك أولاً',
+    'Set up a screen lock in your phone settings first',
+  );
+  String get appLocked => _t('التطبيق مقفل', 'Refit is locked');
+  String get unlock => _t('فتح القفل', 'Unlock');
+  String get unlockReason => _t('افتح القفل لعرض بياناتك', 'Unlock to see your data');
+
   // ── Backup ──
   String get backup => _t('النسخ الاحتياطي', 'Backup');
   String get exportBackup => _t('تصدير النسخة الاحتياطية', 'Export Backup');
   String get exportBackupDesc =>
-      _t('حفظ جميع البيانات كملف JSON', 'Save all data as JSON file');
+      _t('حفظ جميع البيانات والصور في ملف واحد', 'Save all data and photos in one file');
   String get importBackup => _t('استيراد نسخة احتياطية', 'Import Backup');
   String get importBackupDesc =>
-      _t('استعادة البيانات من ملف JSON', 'Restore data from JSON file');
+      _t('استعادة البيانات من ملف محفوظ', 'Restore data from a saved file');
   String get backupNote => _t(
     'احفظ النسخة الاحتياطية في مكان آمن (iCloud, Google Drive) حتى تقدر تسترجع بياناتك لو حذفت التطبيق.',
     'Save your backup in a safe place (iCloud, Google Drive) so you can restore your data if you delete the app.',

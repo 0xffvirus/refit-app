@@ -8,6 +8,7 @@ import '../../providers/habit_provider.dart';
 import '../../providers/fitness_provider.dart';
 import '../../providers/water_provider.dart';
 import '../../providers/locale_provider.dart';
+import '../../services/app_lock_service.dart';
 import '../../services/backup_codec.dart';
 import '../../services/database_service.dart';
 import '../../services/health_service.dart';
@@ -15,6 +16,7 @@ import '../../services/notification_service.dart';
 import '../../services/tutorial_service.dart';
 import '../../widgets/tutorial/tutorial_steps.dart';
 import '../../utils/app_theme.dart';
+import '../../utils/number_input.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/user_profile.dart';
 import 'one_rep_max_screen.dart';
@@ -219,12 +221,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
               const SizedBox(height: 10),
-              Container(
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.border, width: 0.5),
-                ),
+              _SettingsCard(
                 child: ListTile(
                   leading: Container(
                     padding: const EdgeInsets.all(8),
@@ -265,12 +262,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              Container(
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.border, width: 0.5),
-                ),
+              _SettingsCard(
                 child: ListTile(
                   leading: Container(
                     padding: const EdgeInsets.all(8),
@@ -311,12 +303,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              Container(
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.border, width: 0.5),
-                ),
+              _SettingsCard(
                 child: ListTile(
                   leading: Container(
                     padding: const EdgeInsets.all(8),
@@ -357,12 +344,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              Container(
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.border, width: 0.5),
-                ),
+              _SettingsCard(
                 child: ListTile(
                   leading: Container(
                     padding: const EdgeInsets.all(8),
@@ -401,12 +383,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              Container(
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.border, width: 0.5),
-                ),
+              _SettingsCard(
                 child: ListTile(
                   leading: Container(
                     padding: const EdgeInsets.all(8),
@@ -445,12 +422,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              Container(
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.border, width: 0.5),
-                ),
+              _SettingsCard(
                 child: ListTile(
                   leading: Container(
                     padding: const EdgeInsets.all(8),
@@ -537,12 +509,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           const SizedBox(height: 10),
-          Container(
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.border, width: 0.5),
-            ),
+          _SettingsCard(
             child: Consumer<LocaleProvider>(
               builder: (context, localeProvider, _) {
                 return Column(
@@ -569,6 +536,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 24),
           Text(
+            l.privacy,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 10),
+          _AppLockTile(),
+          const SizedBox(height: 24),
+          Text(
             l.backup,
             style: const TextStyle(
               fontSize: 14,
@@ -577,13 +555,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           const SizedBox(height: 10),
-          Container(
+          _SettingsCard(
             key: _backupKey,
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.border, width: 0.5),
-            ),
             child: Column(
               children: [
                 ListTile(
@@ -686,12 +659,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           const SizedBox(height: 10),
-          Container(
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.border, width: 0.5),
-            ),
+          _SettingsCard(
             child: ListTile(
               leading: Container(
                 padding: const EdgeInsets.all(8),
@@ -794,7 +762,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
-        allowedExtensions: ['json'],
+        allowedExtensions: ['zip', 'json'],
       );
 
       if (result == null || result.files.single.path == null) return;
@@ -806,6 +774,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final file = File(result.files.single.path!);
       final db = DatabaseService();
       await db.importFromFile(file);
+      // Restored photos can reuse the names of ones already shown.
+      PaintingBinding.instance.imageCache.clear();
 
       if (context.mounted) {
         Navigator.pop(context);
@@ -930,7 +900,7 @@ class _WaterIntakeCalculatorScreenState
   }
 
   void _calculate() {
-    final weight = double.tryParse(_weightController.text.trim());
+    final weight = parseNumber(_weightController.text);
     if (weight == null || weight <= 0) return;
     setState(() {
       _resultMl = (weight * _multiplier).round();
@@ -1244,7 +1214,7 @@ class _MacroCalculatorScreenState extends State<MacroCalculatorScreen> {
   }
 
   void _calculate() {
-    final weight = double.tryParse(_weightController.text.trim());
+    final weight = parseNumber(_weightController.text);
     if (weight == null || weight <= 0) {
       setState(() {
         _bmr = null;
@@ -1255,7 +1225,7 @@ class _MacroCalculatorScreenState extends State<MacroCalculatorScreen> {
     double bmr;
 
     if (_formula == _FormulaType.katchMcArdle) {
-      final lbm = double.tryParse(_lbmController.text.trim());
+      final lbm = parseNumber(_lbmController.text);
       if (lbm == null || lbm <= 0) {
         setState(() {
           _bmr = null;
@@ -1264,8 +1234,8 @@ class _MacroCalculatorScreenState extends State<MacroCalculatorScreen> {
       }
       bmr = 370 + (21.6 * lbm);
     } else {
-      final height = double.tryParse(_heightController.text.trim());
-      final age = int.tryParse(_ageController.text.trim());
+      final height = parseNumber(_heightController.text);
+      final age = parseWholeNumber(_ageController.text);
       if (height == null || height <= 0 || age == null || age <= 0) {
         setState(() {
           _bmr = null;
@@ -1959,8 +1929,8 @@ class _BmiCalculatorScreenState extends State<BmiCalculatorScreen> {
   }
 
   void _calculate() {
-    final weight = double.tryParse(_weightController.text.trim());
-    final heightCm = double.tryParse(_heightController.text.trim());
+    final weight = parseNumber(_weightController.text);
+    final heightCm = parseNumber(_heightController.text);
     if (weight == null || weight <= 0 || heightCm == null || heightCm <= 0) {
       setState(() => _bmi = null);
       return;
@@ -2399,6 +2369,27 @@ class _BmiCalculatorScreenState extends State<BmiCalculatorScreen> {
   }
 }
 
+/// A [Material] rather than a coloured [Container], so that the ripples of the
+/// tiles inside stay visible.
+class _SettingsCard extends StatelessWidget {
+  final Widget child;
+
+  const _SettingsCard({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: AppColors.border, width: 0.5),
+      ),
+      child: child,
+    );
+  }
+}
+
 class _HealthSyncTile extends StatefulWidget {
   @override
   State<_HealthSyncTile> createState() => _HealthSyncTileState();
@@ -2453,12 +2444,7 @@ class _HealthSyncTileState extends State<_HealthSyncTile> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border, width: 0.5),
-      ),
+    return _SettingsCard(
       child: ListTile(
         leading: Container(
           padding: const EdgeInsets.all(8),
@@ -2521,12 +2507,7 @@ class _WaterReminderTileState extends State<_WaterReminderTile> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border, width: 0.5),
-      ),
+    return _SettingsCard(
       child: ListTile(
         leading: Container(
           padding: const EdgeInsets.all(8),
@@ -2555,6 +2536,60 @@ class _WaterReminderTileState extends State<_WaterReminderTile> {
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
             : Switch(value: _enabled, onChanged: _toggle),
+      ),
+    );
+  }
+}
+
+class _AppLockTile extends StatefulWidget {
+  @override
+  State<_AppLockTile> createState() => _AppLockTileState();
+}
+
+class _AppLockTileState extends State<_AppLockTile> {
+  final _lock = AppLockService.instance;
+
+  Future<void> _toggle(bool value) async {
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    if (!await _lock.canAuthenticate()) {
+      if (value) {
+        messenger.showSnackBar(SnackBar(content: Text(l.appLockUnavailable)));
+        return;
+      }
+    } else if (!await _lock.authenticate(l.unlockReason)) {
+      return;
+    }
+    await _lock.setEnabled(value);
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return _SettingsCard(
+      child: ListTile(
+        leading: Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: AppColors.accent.withValues(alpha: 0.15),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: const Icon(
+            Icons.lock_rounded,
+            size: 20,
+            color: AppColors.accent,
+          ),
+        ),
+        title: Text(
+          l.appLock,
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+        ),
+        subtitle: Text(
+          l.appLockDesc,
+          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+        ),
+        trailing: Switch(value: _lock.isEnabled, onChanged: _toggle),
       ),
     );
   }

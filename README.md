@@ -48,8 +48,8 @@ Refit is an offline-first habit tracking and fitness app built with Flutter. It 
 - Full Arabic and English support with RTL/LTR layouts
 - Dark theme only, with a neon-green accent
 - Local notifications and home-screen widgets
-- JSON backup and restore
-- Biometric app lock
+- Backup and restore to one file, progress photos included
+- Optional app lock (face, fingerprint or device passcode)
 - Onboarding and interactive tutorials
 
 ## Screenshots
@@ -70,16 +70,16 @@ Refit is an offline-first habit tracking and fitness app built with Flutter. It 
 | Notifications | `flutter_local_notifications` + `timezone` |
 | Home widgets | `home_widget` |
 | Auth | `local_auth` |
-| Backup files | `share_plus`, `file_picker` |
+| Backup files | `archive`, `share_plus`, `file_picker` |
 | Media | `image_picker` |
 | Onboarding | `tutorial_coach_mark` |
-| Fonts | `google_fonts` |
+| Fonts | `google_fonts`, bundled in `assets/google_fonts/` (never downloaded) |
 
 ## Architecture
 
 - **State:** Four global `ChangeNotifier` providers in `lib/providers/` — `HabitProvider` (habits, entries, daily logs, streaks), `FitnessProvider` (fitness weeks, nutrition, weight, steps, measurements, assessments, macro targets), `WaterProvider`, and `LocaleProvider`.
-- **Data:** A single `DatabaseService` singleton backed by sqflite. All tables use UUID primary keys, dates are stored as ISO 8601 strings, and inserts use `ConflictAlgorithm.replace`. The database is currently at schema version 6.
-- **Backup:** JSON export/import. Backups are validated in full (`lib/services/backup_codec.dart`) before anything is replaced, and restored in a single transaction, so an invalid file never touches existing data. Backups from older app versions are accepted.
+- **Data:** A single `DatabaseService` singleton backed by sqflite. All tables use UUID primary keys, dates are stored as ISO 8601 strings, and inserts use `ConflictAlgorithm.replace`. The database is currently at schema version 7.
+- **Backup:** a zip holding `backup.json` and the progress photos. Plain JSON backups from older versions still import. Backups are validated in full (`lib/services/backup_codec.dart`) before anything is replaced, and restored in a single transaction, so an invalid file never touches existing data. Backups from older app versions are accepted.
 - **UI:** RTL/LTR is driven by `LocaleProvider` via a `Directionality` wrapper. The theme lives in `lib/utils/app_theme.dart`.
 
 ## Project Structure

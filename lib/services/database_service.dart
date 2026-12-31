@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:archive/archive_io.dart';
 import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart' as p;
@@ -17,9 +18,14 @@ import '../models/water_entry.dart';
 import '../models/step_entry.dart';
 import '../models/user_profile.dart';
 import 'backup_codec.dart';
+import 'photo_store.dart';
 
 const _databaseName = 'habit_game.db';
-const _databaseVersion = 6;
+const _databaseVersion = 7;
+
+// Layout of a backup zip.
+const _backupJsonName = 'backup.json';
+const _backupPhotosPrefix = 'photos/';
 
 const _defaultHabits = ['Go to the gym', 'Read for 15 min'];
 
@@ -112,6 +118,7 @@ class DatabaseService {
         protein REAL NOT NULL DEFAULT 0,
         carbs REAL NOT NULL DEFAULT 0,
         fat REAL NOT NULL DEFAULT 0,
+        from_health INTEGER NOT NULL DEFAULT 0,
         FOREIGN KEY (week_id) REFERENCES fitness_weeks (id) ON DELETE CASCADE
       )
     ''');
@@ -126,6 +133,7 @@ class DatabaseService {
         week_id TEXT NOT NULL,
         date TEXT NOT NULL,
         weight REAL NOT NULL,
+        from_health INTEGER NOT NULL DEFAULT 0,
         FOREIGN KEY (week_id) REFERENCES fitness_weeks (id) ON DELETE CASCADE
       )
     ''');
@@ -335,6 +343,15 @@ class DatabaseService {
       ''');
       // Existing user upgrading — skip onboarding
       await db.insert('user_profile', {'id': 1, 'onboarding_seen': 1});
+    }
+    if (oldVersion < 7) {
+      // Where older rows came from is unknown. The default of 0 treats them as
+      // typed by hand, so health sync never overwrites them.
+      for (final table in ['nutrition_entries', 'weight_entries']) {
+        await db.execute(
+          'ALTER TABLE $table ADD COLUMN from_health INTEGER NOT NULL DEFAULT 0',
+        );
+      }
     }
   }
 
@@ -549,6 +566,29 @@ class DatabaseService {
     );
   }
 
+  /// Saves sleep from the health app without touching the user's mood.
+  Future<void> updateSleep(DateTime date, double sleepHours) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      final updated = await txn.update(
+        'daily_logs',
+        {'sleep_hours': sleepHours},
+        where: 'date = ?',
+        whereArgs: [_dateOnly(date)],
+      );
+      if (updated > 0) return;
+      await txn.insert(
+        'daily_logs',
+        DailyLog(
+          id: _uuid.v4(),
+          date: date,
+          mood: 3, // neutral until the user picks one
+          sleepHours: sleepHours,
+        ).toMap(),
+      );
+    });
+  }
+
   // ── Fitness Weeks ──
 
   Future<List<FitnessWeek>> fetchAllFitnessWeeks() async {
@@ -588,6 +628,30 @@ class DatabaseService {
     await db.delete('fitness_weeks', where: 'id = ?', whereArgs: [weekId]);
   }
 
+  /// Writes one entry per week and date. An entry typed by hand is never
+  /// replaced by one from the health app.
+  Future<void> _upsertDayEntry(
+    String table,
+    Map<String, Object?> row,
+    bool fromHealth,
+  ) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      if (fromHealth) {
+        final manual = await txn.query(
+          table,
+          where: 'week_id = ? AND date = ? AND from_health = 0',
+          whereArgs: [row['week_id'], row['date']],
+        );
+        if (manual.isNotEmpty) return;
+      }
+      await txn.insert(table, {
+        ...row,
+        'from_health': fromHealth ? 1 : 0,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+    });
+  }
+
   // ── Nutrition Entries ──
 
   Future<List<NutritionEntry>> fetchNutritionForWeek(String weekId) async {
@@ -601,14 +665,10 @@ class DatabaseService {
     return rows.map((r) => NutritionEntry.fromMap(r)).toList();
   }
 
-  Future<void> upsertNutritionEntry(NutritionEntry entry) async {
-    final db = await database;
-    await db.insert(
-      'nutrition_entries',
-      entry.toMap(),
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
-  }
+  Future<void> upsertNutritionEntry(
+    NutritionEntry entry, {
+    bool fromHealth = false,
+  }) => _upsertDayEntry('nutrition_entries', entry.toMap(), fromHealth);
 
   // ── Weight Entries ──
 
@@ -623,14 +683,10 @@ class DatabaseService {
     return rows.map((r) => WeightEntry.fromMap(r)).toList();
   }
 
-  Future<void> upsertWeightEntry(WeightEntry entry) async {
-    final db = await database;
-    await db.insert(
-      'weight_entries',
-      entry.toMap(),
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
-  }
+  Future<void> upsertWeightEntry(
+    WeightEntry entry, {
+    bool fromHealth = false,
+  }) => _upsertDayEntry('weight_entries', entry.toMap(), fromHealth);
 
   // ── Weekly Assessment ──
 
@@ -797,24 +853,45 @@ class DatabaseService {
     return jsonEncode(backup);
   }
 
+  /// Writes a zip with all data and the progress photos it refers to.
   Future<File> exportToFile() async {
     final jsonStr = await exportToJson();
-    final dir = await getApplicationDocumentsDirectory();
+    final photosDir = await PhotoStore.directory();
+    final photos = {
+      for (final m in await fetchAllMeasurements())
+        for (final stored in [m.frontPhotoPath, m.backPhotoPath])
+          if (stored != null) p.basename(stored),
+    };
+    final dir = await getTemporaryDirectory();
     final timestamp = DateTime.now()
         .toIso8601String()
         .replaceAll(':', '-')
         .split('.')
         .first;
-    final file = File(p.join(dir.path, 'habit_game_backup_$timestamp.json'));
-    await file.writeAsString(jsonStr);
+    final file = File(p.join(dir.path, 'habit_game_backup_$timestamp.zip'));
+
+    final zip = ZipFileEncoder()..create(file.path);
+    try {
+      zip.addArchiveFile(ArchiveFile.string(_backupJsonName, jsonStr));
+      for (final name in photos) {
+        final photo = PhotoStore.resolve(photosDir, name);
+        if (photo.existsSync()) {
+          await zip.addFile(photo, '$_backupPhotosPrefix$name');
+        }
+      }
+    } finally {
+      await zip.close();
+    }
     return file;
   }
 
   /// Replaces all data with the contents of a backup. The backup is fully
   /// validated first ([BackupFormatException] on failure) and restored in a
   /// single transaction, so a bad file leaves existing data untouched.
-  Future<void> importFromJson(String jsonStr) async {
-    final backup = parseBackup(jsonStr, currentVersion: _databaseVersion);
+  Future<void> importFromJson(String jsonStr) async =>
+      _restore(parseBackup(jsonStr, currentVersion: _databaseVersion));
+
+  Future<void> _restore(ParsedBackup backup) async {
     final db = await database;
 
     await db.transaction((txn) async {
@@ -850,8 +927,58 @@ class DatabaseService {
     });
   }
 
+  /// Accepts a zip from [exportToFile], or the plain JSON older versions made.
   Future<void> importFromFile(File file) async {
-    final jsonStr = await file.readAsString();
-    await importFromJson(jsonStr);
+    if (!await _isZip(file)) {
+      return importFromJson(await file.readAsString());
+    }
+
+    final input = InputFileStream(file.path);
+    Directory? staging;
+    try {
+      final archive = ZipDecoder().decodeStream(input);
+      final json = archive.findFile(_backupJsonName);
+      if (json == null) {
+        throw const BackupFormatException('Not a Refit backup');
+      }
+      final backup = parseBackup(
+        utf8.decode(json.content),
+        currentVersion: _databaseVersion,
+      );
+
+      // Unpack next to the current photos and only swap them in once the data
+      // is restored, so a bad file leaves everything as it was.
+      staging = await (await getTemporaryDirectory()).createTemp('restore');
+      for (final row in backup.tables['body_measurements']!) {
+        for (final column in ['front_photo_path', 'back_photo_path']) {
+          final stored = row[column] as String?;
+          if (stored == null) continue;
+          final name = p.basename(stored);
+          final photo = archive.findFile('$_backupPhotosPrefix$name');
+          if (photo == null) continue;
+          await PhotoStore.resolve(staging, name).writeAsBytes(photo.content);
+        }
+      }
+
+      await _restore(backup);
+
+      final photosDir = await PhotoStore.directory();
+      for (final photo in staging.listSync().whereType<File>()) {
+        await photo.copy(PhotoStore.resolve(photosDir, photo.path).path);
+      }
+    } finally {
+      await input.close();
+      await staging?.delete(recursive: true);
+    }
+  }
+
+  Future<bool> _isZip(File file) async {
+    final reader = await file.open();
+    try {
+      final head = await reader.read(2);
+      return head.length == 2 && head[0] == 0x50 && head[1] == 0x4B; // "PK"
+    } finally {
+      await reader.close();
+    }
   }
 }

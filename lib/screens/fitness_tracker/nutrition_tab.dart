@@ -5,6 +5,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/fitness_week.dart';
 import '../../providers/fitness_provider.dart';
 import '../../utils/app_theme.dart';
+import '../../utils/number_input.dart';
 
 class NutritionTab extends StatelessWidget {
   final FitnessWeek week;
@@ -283,27 +284,32 @@ class NutritionTab extends StatelessWidget {
     final carbsCtrl = TextEditingController(text: targets['carbs']! > 0 ? targets['carbs']!.toStringAsFixed(0) : '');
     final fatCtrl = TextEditingController(text: targets['fat']! > 0 ? targets['fat']!.toStringAsFixed(0) : '');
 
+    final formKey = GlobalKey<FormState>();
+
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(l.dailyMacroTargets),
         content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                l.macroTargetsNote,
-                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
-              ),
-              const SizedBox(height: 14),
-              _numberField(caloriesCtrl, l.caloriesField),
-              const SizedBox(height: 10),
-              _numberField(proteinCtrl, l.proteinGrams),
-              const SizedBox(height: 10),
-              _numberField(carbsCtrl, l.carbsGrams),
-              const SizedBox(height: 10),
-              _numberField(fatCtrl, l.fatsGrams),
-            ],
+          child: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  l.macroTargetsNote,
+                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                ),
+                const SizedBox(height: 14),
+                _numberField(caloriesCtrl, l.caloriesField),
+                const SizedBox(height: 10),
+                _numberField(proteinCtrl, l.proteinGrams),
+                const SizedBox(height: 10),
+                _numberField(carbsCtrl, l.carbsGrams),
+                const SizedBox(height: 10),
+                _numberField(fatCtrl, l.fatsGrams),
+              ],
+            ),
           ),
         ),
         actions: [
@@ -313,11 +319,12 @@ class NutritionTab extends StatelessWidget {
           ),
           FilledButton(
             onPressed: () {
+              if (!formKey.currentState!.validate()) return;
               provider.updateMacroTargets(
-                calories: double.tryParse(caloriesCtrl.text) ?? 0,
-                protein: double.tryParse(proteinCtrl.text) ?? 0,
-                carbs: double.tryParse(carbsCtrl.text) ?? 0,
-                fat: double.tryParse(fatCtrl.text) ?? 0,
+                calories: parseNumber(caloriesCtrl.text) ?? 0,
+                protein: parseNumber(proteinCtrl.text) ?? 0,
+                carbs: parseNumber(carbsCtrl.text) ?? 0,
+                fat: parseNumber(fatCtrl.text) ?? 0,
               );
               Navigator.pop(ctx);
             },
@@ -335,22 +342,27 @@ class NutritionTab extends StatelessWidget {
     final carbsCtrl = TextEditingController(text: entry?.carbs.toStringAsFixed(0) ?? '');
     final fatCtrl = TextEditingController(text: entry?.fat.toStringAsFixed(0) ?? '');
 
+    final formKey = GlobalKey<FormState>();
+
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(l.nutritionDate(DateFormat('d/M').format(date))),
         content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _numberField(caloriesCtrl, l.caloriesField),
-              const SizedBox(height: 10),
-              _numberField(proteinCtrl, l.proteinGrams),
-              const SizedBox(height: 10),
-              _numberField(carbsCtrl, l.carbsGrams),
-              const SizedBox(height: 10),
-              _numberField(fatCtrl, l.fatsGrams),
-            ],
+          child: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _numberField(caloriesCtrl, l.caloriesField),
+                const SizedBox(height: 10),
+                _numberField(proteinCtrl, l.proteinGrams),
+                const SizedBox(height: 10),
+                _numberField(carbsCtrl, l.carbsGrams),
+                const SizedBox(height: 10),
+                _numberField(fatCtrl, l.fatsGrams),
+              ],
+            ),
           ),
         ),
         actions: [
@@ -360,13 +372,14 @@ class NutritionTab extends StatelessWidget {
           ),
           FilledButton(
             onPressed: () {
+              if (!formKey.currentState!.validate()) return;
               provider.saveNutritionEntry(
                 weekId: week.id,
                 date: date,
-                calories: double.tryParse(caloriesCtrl.text) ?? 0,
-                protein: double.tryParse(proteinCtrl.text) ?? 0,
-                carbs: double.tryParse(carbsCtrl.text) ?? 0,
-                fat: double.tryParse(fatCtrl.text) ?? 0,
+                calories: parseNumber(caloriesCtrl.text) ?? 0,
+                protein: parseNumber(proteinCtrl.text) ?? 0,
+                carbs: parseNumber(carbsCtrl.text) ?? 0,
+                fat: parseNumber(fatCtrl.text) ?? 0,
               );
               Navigator.pop(ctx);
             },
@@ -378,10 +391,13 @@ class NutritionTab extends StatelessWidget {
   }
 
   Widget _numberField(TextEditingController controller, String label) {
-    return TextField(
-      controller: controller,
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      decoration: InputDecoration(labelText: label),
+    return Builder(
+      builder: (context) => TextFormField(
+        controller: controller,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        decoration: InputDecoration(labelText: label),
+        validator: optionalNumberValidator(AppLocalizations.of(context)),
+      ),
     );
   }
 

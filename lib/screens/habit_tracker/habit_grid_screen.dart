@@ -11,14 +11,19 @@ import 'mood_sleep_screen.dart';
 import 'habit_calendar_screen.dart';
 
 class HabitGridScreen extends StatefulWidget {
-  const HabitGridScreen({super.key});
+  final DateTime Function() clock;
+
+  const HabitGridScreen({super.key, this.clock = DateTime.now});
 
   @override
   State<HabitGridScreen> createState() => _HabitGridScreenState();
 }
 
-class _HabitGridScreenState extends State<HabitGridScreen> {
-  DateTime _selectedDate = DateTime.now();
+class _HabitGridScreenState extends State<HabitGridScreen>
+    with WidgetsBindingObserver {
+  late DateTime _selectedDate = widget.clock();
+  // The day the screen last treated as today.
+  late DateTime _knownToday = _selectedDate;
 
   final _fabKey = GlobalKey();
   final _actionsKey = GlobalKey();
@@ -32,6 +37,7 @@ class _HabitGridScreenState extends State<HabitGridScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     Future.microtask(() {
       if (!mounted) return;
       context.read<HabitProvider>().initialize();
@@ -46,8 +52,26 @@ class _HabitGridScreenState extends State<HabitGridScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     TutorialService.instance.pendingTab.removeListener(_onPendingTab);
     super.dispose();
+  }
+
+  /// The app may come back on a later day than it left.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final now = widget.clock();
+    if (state != AppLifecycleState.resumed || _isSameDay(_knownToday, now)) {
+      return;
+    }
+    final followsToday = _isSameDay(_selectedDate, _knownToday);
+    final provider = context.read<HabitProvider>();
+    setState(() {
+      _knownToday = now;
+      if (followsToday) _selectedDate = now;
+    });
+    _syncProviderMonth(provider);
+    provider.initialize(); // Streaks are counted back from today.
   }
 
   void _onPendingTab() {
@@ -176,7 +200,7 @@ class _HabitGridScreenState extends State<HabitGridScreen> {
 
   Widget _buildDateStrip(HabitProvider provider, ThemeData theme) {
     final l = AppLocalizations.of(context);
-    final today = DateTime.now();
+    final today = widget.clock();
     final startOfWeek = _selectedDate.subtract(Duration(days: _selectedDate.weekday % 7));
 
     return Container(
@@ -414,7 +438,7 @@ class _HabitGridScreenState extends State<HabitGridScreen> {
     return ReorderableListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       itemCount: habits.length,
-      onReorder: (oldIndex, newIndex) {
+      onReorderItem: (oldIndex, newIndex) {
         provider.reorderHabits(oldIndex, newIndex);
       },
       itemBuilder: (ctx, i) {
@@ -512,7 +536,7 @@ class _HabitGridScreenState extends State<HabitGridScreen> {
     return '$dayName ${date.day}/${date.month}';
   }
 
-  bool _isToday(DateTime date) => _isSameDay(date, DateTime.now());
+  bool _isToday(DateTime date) => _isSameDay(date, widget.clock());
 
   bool _isSameDay(DateTime a, DateTime b) {
     return a.year == b.year && a.month == b.month && a.day == b.day;

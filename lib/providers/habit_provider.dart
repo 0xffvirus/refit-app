@@ -138,7 +138,6 @@ class HabitProvider extends ChangeNotifier {
   }
 
   Future<void> reorderHabits(int oldIndex, int newIndex) async {
-    if (newIndex > oldIndex) newIndex--;
     final habit = _habits.removeAt(oldIndex);
     _habits.insert(newIndex, habit);
     await _db.reorderHabits(_habits);

@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../../utils/app_theme.dart';
+import '../../utils/number_input.dart';
 
 const _percentageTable = [
   (percent: 100, reps: '1'),
@@ -38,8 +39,8 @@ class _OneRepMaxScreenState extends State<OneRepMaxScreen> {
   }
 
   void _calculate() {
-    final weight = double.tryParse(_weightController.text.trim());
-    final reps = int.tryParse(_repsController.text.trim());
+    final weight = parseNumber(_weightController.text);
+    final reps = parseWholeNumber(_repsController.text);
     if (weight == null || weight <= 0 || reps == null || reps < 1) {
       setState(() => _average = null);
       return;

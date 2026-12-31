@@ -5,6 +5,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/user_profile.dart';
 import '../../services/database_service.dart';
 import '../../utils/app_theme.dart';
+import '../../utils/number_input.dart';
 
 enum _BfGender { male, female }
 
@@ -55,9 +56,9 @@ class _BodyFatScreenState extends State<BodyFatScreen> {
   }
 
   void _calculate() {
-    final height = double.tryParse(_heightController.text.trim());
-    final neck = double.tryParse(_neckController.text.trim());
-    final waist = double.tryParse(_waistController.text.trim());
+    final height = parseNumber(_heightController.text);
+    final neck = parseNumber(_neckController.text);
+    final waist = parseNumber(_waistController.text);
 
     if (height == null ||
         height <= 0 ||
@@ -83,7 +84,7 @@ class _BodyFatScreenState extends State<BodyFatScreen> {
                   0.15456 * log(height) / ln10) -
           450;
     } else {
-      final hip = double.tryParse(_hipController.text.trim());
+      final hip = parseNumber(_hipController.text);
       if (hip == null || hip <= 0) {
         setState(() => _bodyFat = null);
         return;

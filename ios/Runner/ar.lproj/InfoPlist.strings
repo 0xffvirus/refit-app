@@ -2,3 +2,4 @@
 "NSHealthUpdateUsageDescription" = "يحتاج التطبيق لحفظ بيانات التغذية والوزن والنوم والخطوات في تطبيق الصحة";
 "NSPhotoLibraryUsageDescription" = "يحتاج التطبيق الوصول للصور لحفظ صور قياسات الجسم";
 "NSCameraUsageDescription" = "يحتاج التطبيق للكاميرا لالتقاط صور قياسات الجسم";
+"NSFaceIDUsageDescription" = "يستخدم التطبيق بصمة الوجه لفتح بياناتك عند تفعيل قفل التطبيق";

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
 import 'l10n/app_localizations.dart';
@@ -14,20 +15,25 @@ import 'screens/water_tracker/water_tracking_screen.dart';
 import 'screens/settings/settings_screen.dart';
 import 'models/user_profile.dart';
 import 'screens/onboarding/onboarding_screen.dart';
+import 'services/app_lock_service.dart';
 import 'services/database_service.dart';
 import 'services/widget_service.dart';
 import 'services/health_service.dart';
 import 'services/notification_service.dart';
 import 'services/tutorial_service.dart';
 import 'utils/app_theme.dart';
+import 'widgets/app_lock_gate.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Fonts ship in assets/google_fonts. The app must never go online for them.
+  GoogleFonts.config.allowRuntimeFetching = false;
   await initializeDateFormatting('ar');
   await initializeDateFormatting('en');
   await WidgetService.initialize();
   await NotificationService.instance.initialize();
   await TutorialService.instance.reload();
+  await AppLockService.instance.initialize();
   final savedLocale = await LocaleProvider.getSavedLocale();
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
@@ -73,7 +79,7 @@ class HabitGameApp extends StatelessWidget {
             builder: (context, child) {
               return Directionality(
                 textDirection: localeProvider.textDirection,
-                child: child!,
+                child: AppLockGate(child: child!),
               );
             },
             home: const _StartupGate(),
@@ -195,6 +201,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       // The day may have rolled over while the app was in the background.
       context.read<WaterProvider>().refreshForToday();
+      NotificationService.instance.refresh();
       _syncHealthOnStart();
     }
   }
@@ -205,6 +212,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     WidgetService.updateWidgetData(
       habitProvider: habitProvider,
       waterProvider: waterProvider,
+      languageCode: context.read<LocaleProvider>().locale.languageCode,
     );
   }
 

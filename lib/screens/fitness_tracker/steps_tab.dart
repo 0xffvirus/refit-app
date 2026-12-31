@@ -6,6 +6,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/fitness_week.dart';
 import '../../providers/fitness_provider.dart';
 import '../../utils/app_theme.dart';
+import '../../utils/number_input.dart';
 
 class StepsTab extends StatelessWidget {
   final FitnessWeek week;
@@ -95,13 +96,17 @@ class StepsTab extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final controller = TextEditingController(text: currentGoal.toString());
 
+    final fieldKey = GlobalKey<FormFieldState<String>>();
+
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
         title: Text(l.setStepGoal, style: const TextStyle(fontSize: 16)),
-        content: TextField(
+        content: TextFormField(
+          key: fieldKey,
           controller: controller,
+          validator: positiveNumberValidator(l, whole: true),
           keyboardType: TextInputType.number,
           autofocus: true,
           decoration: InputDecoration(
@@ -116,10 +121,8 @@ class StepsTab extends StatelessWidget {
           ),
           TextButton(
             onPressed: () {
-              final goal = int.tryParse(controller.text);
-              if (goal != null && goal > 0) {
-                context.read<FitnessProvider>().updateStepGoal(goal);
-              }
+              if (!fieldKey.currentState!.validate()) return;
+              context.read<FitnessProvider>().updateStepGoal(parseWholeNumber(controller.text)!);
               Navigator.pop(ctx);
             },
             child: Text(l.save, style: const TextStyle(color: AppColors.accent)),

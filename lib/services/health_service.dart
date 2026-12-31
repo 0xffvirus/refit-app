@@ -4,7 +4,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 import '../models/nutrition_entry.dart';
 import '../models/weight_entry.dart';
-import '../models/daily_log.dart';
 import '../models/step_entry.dart';
 import '../models/fitness_week.dart';
 import 'database_service.dart';
@@ -174,6 +173,7 @@ class HealthService {
             carbs: carbs,
             fat: fat,
           ),
+          fromHealth: true,
         );
       }
     } catch (_) {}
@@ -204,6 +204,7 @@ class HealthService {
               date: date,
               weight: value,
             ),
+            fromHealth: true,
           );
         }
       }
@@ -229,14 +230,7 @@ class HealthService {
         }
         final hours = totalMinutes / 60;
         if (hours > 0) {
-          await _db.upsertDailyLog(
-            DailyLog(
-              id: _uuid.v4(),
-              date: date,
-              mood: 3, // neutral default
-              sleepHours: double.parse(hours.toStringAsFixed(1)),
-            ),
-          );
+          await _db.updateSleep(date, double.parse(hours.toStringAsFixed(1)));
         }
       }
     } catch (_) {}
@@ -249,13 +243,10 @@ class HealthService {
     DateTime end,
   ) async {
     try {
-      final data = await Health().getHealthDataFromTypes(
-        startTime: start,
-        endTime: end,
-        types: [HealthDataType.STEPS],
-      );
-
-      final totalSteps = _sumNumericValues(data).toInt();
+      // The system total counts a step once even if both a phone and a watch
+      // recorded it. Adding up raw samples counts it twice.
+      final totalSteps =
+          await Health().getTotalStepsInInterval(start, end) ?? 0;
       if (totalSteps > 0) {
         await _db.upsertStepEntry(
           StepEntry(

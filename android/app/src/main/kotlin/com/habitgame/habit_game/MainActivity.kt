@@ -1,5 +1,6 @@
 package com.habitgame.habit_game
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity : FlutterActivity()
+// The app lock's system prompt needs a FragmentActivity.
+class MainActivity : FlutterFragmentActivity()

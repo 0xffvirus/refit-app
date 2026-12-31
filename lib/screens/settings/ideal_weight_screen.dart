@@ -4,6 +4,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/user_profile.dart';
 import '../../services/database_service.dart';
 import '../../utils/app_theme.dart';
+import '../../utils/number_input.dart';
 
 enum _IwGender { male, female }
 
@@ -60,7 +61,7 @@ class _IdealWeightScreenState extends State<IdealWeightScreen> {
   }
 
   void _calculate() {
-    final heightCm = double.tryParse(_heightController.text.trim());
+    final heightCm = parseNumber(_heightController.text);
     if (heightCm == null || heightCm <= 0) {
       setState(() => _average = null);
       return;
@@ -90,7 +91,7 @@ class _IdealWeightScreenState extends State<IdealWeightScreen> {
 
     // Frame size
     _FrameSize? frame;
-    final wrist = double.tryParse(_wristController.text.trim());
+    final wrist = parseNumber(_wristController.text);
     if (wrist != null && wrist > 0) {
       if (_gender == _IwGender.male) {
         if (wrist < 16.5) {
