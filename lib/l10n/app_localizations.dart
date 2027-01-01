@@ -603,7 +603,7 @@ class AppLocalizations {
   String get hoursShort => _t('س', 'h');
   String get stepsUnit => _t('خطوة', 'steps');
   String get aiHint => _t(
-    'قول لي وش سوّيت اليوم…',
+    'قل لي وش سوّيت اليوم…',
     'Tell me what you did today…',
   );
   String get aiEmptyTitle => _t(

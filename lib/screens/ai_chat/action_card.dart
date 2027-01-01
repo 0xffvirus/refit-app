@@ -144,7 +144,11 @@ class ActionCard extends StatelessWidget {
     );
   }
 
-  Widget _progress(double pct, {bool reached = false}) {
+  Widget _progress(
+    double pct, {
+    bool reached = false,
+    Color color = AppColors.accent,
+  }) {
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: pct.clamp(0.0, 1.0)),
       duration: const Duration(milliseconds: 380),
@@ -155,9 +159,7 @@ class ActionCard extends StatelessWidget {
           value: value,
           minHeight: 6,
           backgroundColor: AppColors.border,
-          valueColor: AlwaysStoppedAnimation(
-            reached ? AppColors.accent : AppColors.accentDim,
-          ),
+          valueColor: AlwaysStoppedAnimation(color),
         ),
       ),
     );
@@ -294,7 +296,7 @@ class ActionCard extends StatelessWidget {
           color: AppColors.water,
         ),
         const SizedBox(height: 8),
-        _progress(total / goal, reached: reached),
+        _progress(total / goal, reached: reached, color: AppColors.water),
         const SizedBox(height: 4),
         Text(
           '$total / $goal ${l.ml}${reached ? ' · ${l.completed}' : ''}',

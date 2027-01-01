@@ -494,10 +494,13 @@ class _ShimmerLinesState extends State<_ShimmerLines>
     vsync: this,
     duration: const Duration(milliseconds: 1200),
   );
+  bool _started = false;
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
     if (!MediaQuery.of(context).disableAnimations) _controller.repeat();
   }
 

@@ -53,9 +53,11 @@ class _EmberBurstState extends State<EmberBurst>
             animation: _controller,
             builder: (context, _) {
               if (_controller.value == 0) return const SizedBox.shrink();
+              // Zero-size canvas: particles paint outside its bounds
+              // (CustomPaint doesn't clip) without inflating the layout.
               return CustomPaint(
                 painter: _EmberPainter(progress: _controller.value),
-                child: const SizedBox(width: 120, height: 120),
+                child: const SizedBox.shrink(),
               );
             },
           ),

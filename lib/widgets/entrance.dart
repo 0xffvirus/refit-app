@@ -19,10 +19,14 @@ class _EntranceState extends State<Entrance>
     vsync: this,
     duration: const Duration(milliseconds: 380),
   );
+  bool _started = false;
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // MediaQuery is only legal here, never in initState.
+    if (_started) return;
+    _started = true;
     if (MediaQuery.of(context).disableAnimations) {
       _controller.value = 1.0;
       return;
