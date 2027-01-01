@@ -83,8 +83,8 @@ class TrendChart extends StatelessWidget {
           SizedBox(
             height: height,
             child: LineChart(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeOutCubic,
+              // Morphing between ranges pairs up unrelated days and tangles the line.
+              duration: Duration.zero,
               LineChartData(
                 minY: bottom,
                 maxY: top,
