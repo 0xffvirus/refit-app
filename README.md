@@ -44,6 +44,12 @@ Refit is an offline-first habit tracking and fitness app built with Flutter. It 
 - Profile-aware pre-fill so calculators use your saved data
 - Apple Health sync toggle (iOS only)
 
+### AI
+
+- **Built-in assistant** (center tab): tell it what you did — "gym done, 500ml water, 82.5kg" — and it logs everything at once, showing each action as an inline card. Runs on your own Anthropic key (BYOK); requests go straight from your device to Anthropic.
+- **Embedded MCP server** for external agents: link Claude Code, Codex, or any MCP client to the app and it gains full control — every habit, water entry, macro, measurement, goal, and backup. Off by default, protected by a pairing token. See [docs/mcp.md](docs/mcp.md).
+- One shared action registry powers both, so the assistant and external agents behave identically.
+
 ### App
 - Full Arabic and English support with RTL/LTR layouts
 - Dark theme only, with a neon-green accent
