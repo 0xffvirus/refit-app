@@ -60,7 +60,7 @@ Refit is an offline-first habit tracking and fitness app built with Flutter. Hab
 - Optional app lock (face, fingerprint or device passcode)
 - A pet, Dibs, who can be renamed, made small or turned off
 - A first run of about a minute, with no account
-- Refit Plus, optional: meal estimates and a weekly summary by AI
+- Refit Plus, optional: say or type what you did and watch it land in the right places, meal estimates, and a letter about your week, by AI
 
 ## Screenshots
 
@@ -82,6 +82,7 @@ Refit is an offline-first habit tracking and fitness app built with Flutter. Hab
 | Auth | `local_auth` |
 | Backup files | `archive`, `share_plus`, `file_picker` |
 | Media | `image_picker` |
+| Speech | `speech_to_text` |
 | Barcodes | `mobile_scanner` |
 | Purchases | `purchases_flutter` (RevenueCat), only in builds with keys |
 | AI server | Supabase Edge Function and Claude (`supabase/`) |
@@ -114,6 +115,7 @@ lib/
 │   ├── fasting/           # Fasting mode
 │   ├── progress/          # Lifts, weight, habits, steps, the week, body
 │   ├── plus/              # Refit Plus and consent
+│   ├── tell/              # Say or type what you did
 │   ├── water_tracker/     # Water intake
 │   ├── settings/          # Settings, pet, reminders, backup, calculators, profile
 │   └── onboarding/        # First-run onboarding
@@ -167,7 +169,7 @@ For a local release build you don't intend to distribute (e.g. `flutter run --re
 
 ## Refit Plus
 
-Everything that runs on the phone is free. Refit Plus only pays for features with a running cost: estimating a meal from a photo or a sentence, and writing a summary of the week. Builds without the keys below show nothing about payments.
+Everything that runs on the phone is free. Refit Plus only pays for features with a running cost: turning a sentence you say or type into log entries, estimating a meal from a photo or a sentence, and writing a letter about your week. Builds without the keys below show nothing about payments.
 
 1. **App Store Connect:** a yearly auto-renewing subscription `refit_plus_yearly`, and a non-consumable `refit_supporter`.
 2. **RevenueCat:** an entitlement `plus` attached to the subscription only. In the current offering, the annual package holds the subscription and a custom package `supporter` holds the other product.
@@ -178,7 +180,7 @@ Everything that runs on the phone is free. Refit Plus only pays for features wit
    supabase secrets set ANTHROPIC_API_KEY=... REVENUECAT_SECRET_KEY=...   # a secret key that works with RevenueCat API v1
    supabase functions deploy refit-ai
    ```
-   Also set a monthly spending limit in the Claude Console. `PLUS_MONTHLY` (50), `FREE_MONTHLY` (5) and `FREE_DAILY_TOTAL` (100, for everyone together) can be changed as secrets; the first two are also written in the app (`plusLimits`).
+   Also set a monthly spending limit in the Claude Console. `PLUS_MONTHLY` (50), `FREE_MONTHLY` (5) and `FREE_DAILY_TOTAL` (100, for everyone together) can be changed as secrets; the first two are also written in the app (`plus_screen.dart`).
 4. **App:**
    ```bash
    flutter build ipa \
@@ -187,19 +189,19 @@ Everything that runs on the phone is free. Refit Plus only pays for features wit
    ```
    Android uses `REVENUECAT_ANDROID_KEY`.
 
-Before releasing it, update the App Store privacy answers and store text (purchases, and photos, text and weekly averages sent for app functionality), and test a sandbox purchase, a restore and an expired subscription.
+Before releasing it, update the App Store privacy answers and store text (purchases, and photos, sentences, the names of habits and exercises, and weekly averages sent for app functionality; speech recognition by Apple or Google), and test a sandbox purchase, a restore and an expired subscription.
 
 Server tests: `cd supabase/functions/refit-ai && deno test`.
 
 ## Platform Notes
 
-- **iOS:** Health sync (nutrition, weight, sleep, steps read; water write) uses Apple HealthKit. Usage descriptions are declared in `ios/Runner/Info.plist`; enable the HealthKit capability in Xcode before building. The camera and photo library are used for barcodes, progress photos and meal estimates.
+- **iOS:** Health sync (nutrition, weight, sleep, steps read; water write) uses Apple HealthKit. Usage descriptions are declared in `ios/Runner/Info.plist`; enable the HealthKit capability in Xcode before building. The camera and photo library are used for barcodes, progress photos and meal estimates, and the microphone and speech recognition for telling the app what you did.
 - **Android:** Health sync is not available — Health Connect is not integrated, so the Apple Health section is hidden and all fitness data is entered manually. Water reminders request the notification permission (Android 13+) and use inexact scheduling, so no exact-alarm permission is needed; they are restored after a reboot.
 - **Storage:** Everything is stored locally with sqflite. Only product search and Refit Plus use the internet.
 
 ## Privacy
 
-Your data stays on your device and no account is needed. Two things use the internet, only when you ask: product search sends the words or barcode to Open Food Facts, and Refit Plus sends the meal or weekly averages you choose. See [privacy_policy.md](privacy_policy.md) for details.
+Your data stays on your device and no account is needed. Two things use the internet, only when you ask: product search sends the words or barcode to Open Food Facts, and Refit Plus sends the sentence, meal or weekly averages you choose. See [privacy_policy.md](privacy_policy.md) for details.
 
 ## Contributing
 

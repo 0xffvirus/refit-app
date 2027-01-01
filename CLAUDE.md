@@ -50,7 +50,7 @@ Async loads that can race (month/week/date switching) use `RequestSequencer` (`l
 
 **Workout** (`lib/screens/workout`): start or carry on a workout only through `openWorkout`. `nextSet` in `lib/models/program.dart` decides what comes next. `LiveScreen` shows one set; leaving it with no sets throws the workout away, and the last planned set finishes it. `lib/figure` draws the athlete: one pose function per exercise in `lifts.dart`, driven by a 0–1 position, so a finger can move it. Exercise keys are stored in the database: add to `lib/utils/exercises.dart`, never rename.
 
-**Progress** (`lib/screens/progress`): `progress_screen.dart` turns between four stories (lifts, weight, habits, steps), each a `Story` with its words, drawing and buttons. `hill.dart` draws weight, `week_columns.dart` seven days. Weight is always logged through `logWeight` in `weight_sheet.dart`. `week_screen.dart` has averages and the weekly answers, `body_screen.dart` measures and photos. Say that a number went up or down, never that it is good or bad.
+**Progress** (`lib/screens/progress`): `progress_screen.dart` turns between four stories (lifts, weight, habits, steps), each a `Story` with its words, drawing and buttons. `hill.dart` draws weight, `week_columns.dart` seven days. Weight is always logged through `logWeight` in `weight_sheet.dart`. `week_screen.dart` has averages and the weekly answers, `letter_screen.dart` the AI's letter about them, `body_screen.dart` measures and photos. Say that a number went up or down, never that it is good or bad.
 
 **Fasting** (`lib/screens/fasting`): `sky.dart` draws the day from fajr to fajr, and a finger moves it. `FastingService` works out which days are fasted (Ramadan by the calculated lunar month plus `moonShift`, weekdays, the white days, never Eid) and keeps only the days that are not as planned in the database. Change its settings through `change`. After a change call `followFasting`, because water and food follow the fasting day.
 
@@ -65,6 +65,10 @@ Async loads that can race (month/week/date switching) use `RequestSequencer` (`l
 **Health sync** never overwrites entries typed by hand: `nutrition_entries` and `weight_entries` have a `from_health` flag, and so has `daily_logs`: sleep sync leaves mood, and a night set by hand, alone.
 
 **Refit Plus:** `lib/screens/plus`, `lib/services/plus_service.dart`, `lib/services/refit_ai.dart` and the server in `supabase/`. Setup is in the README. Only features with a running cost may be paid; never move a free feature behind it. Nothing is sent before `agreedToSend`. The app is not trusted: the server checks the entitlement and the quota.
+
+**Tell him** (`lib/screens/tell`): a sentence becomes log entries. `Ears` (`lib/services/ears.dart`) turns speech into words on the phone, `RefitAi.understand` sends them with the names of habits and exercises, `cleanTold` on the server checks what comes back, and `Landing` logs each part for today and gives its Undo. A new kind needs all three: the `Tell` schema, `SaidKind` and `Landing`. The sample sentences only fill the field, because they are not true.
+
+**Words on coloured patches** are `MarkedText` (`lib/widgets/marked_text.dart`), never a `WidgetSpan`: two of those on one line change places in Arabic.
 
 **App lock:** `AppLockGate` wraps the whole app in `MaterialApp.builder`; `AppLockService` holds the setting.
 

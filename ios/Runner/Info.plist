@@ -34,8 +34,12 @@
 	<string>This app needs access to your health data to sync nutrition, weight, sleep, and steps.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>This app needs to save nutrition, weight, sleep, and steps data to the Health app.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Refit listens only while you tell it what you did, after you tap the microphone.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Refit lets you choose photos of your progress and your meals.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Your speech is turned into text so that Refit can log what you say.</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>

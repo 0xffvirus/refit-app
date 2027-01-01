@@ -10,6 +10,46 @@ export const Meal = z.object({
 });
 export const Week = z.object({ summary: z.string() });
 
+/** Everything one sentence said. */
+export const Tell = z.object({
+  items: z.array(z.object({
+    kind: z.enum([
+      "water",
+      "food",
+      "habit",
+      "set",
+      "weight",
+      "steps",
+      "sleep",
+      "mood",
+    ]),
+    quote: z.string().describe(
+      "the few words of the sentence that say it, copied exactly",
+    ),
+    amount: z.number().describe(
+      "water: ml. food: kcal. habit: how much in its unit, or 0 when only that it was done. set: kg, or 0. weight: kg. steps: steps. sleep: hours. mood: 1 (hard) to 5 (great)",
+    ),
+    which: z.string().describe(
+      "habit or set: the name copied exactly from the list. food: a short name for it, with how many. Otherwise empty",
+    ),
+    reps: z.number().describe("set: repetitions, or seconds held. Otherwise 0"),
+    sets: z.number().describe("set: how many of them. Otherwise 0"),
+    protein: z.number().describe("food: grams. Otherwise 0"),
+    carbs: z.number().describe("food: grams. Otherwise 0"),
+    fat: z.number().describe("food: grams. Otherwise 0"),
+  })),
+  question: z.object({
+    text: z.string().describe("a short question, at most eight words"),
+    options: z.array(z.object({
+      label: z.string().describe("one to three words"),
+      say: z.string().describe("the whole sentence that answers it"),
+    })).describe("two or three likely answers"),
+  }).nullable(),
+  answer: z.enum(["none", "day", "week"]),
+  missed: z.string().describe("the words that were left out, or empty"),
+});
+export type Told = z.infer<typeof Tell>;
+
 const MAX_BODY = 4_000_000; // an app photo is about 1 MB
 const language = z.enum(["ar", "en"]);
 
@@ -30,6 +70,14 @@ export const AiRequestSchema = z.discriminatedUnion("kind", [
     language,
     numbers: z.record(z.string().max(40), z.string().max(80))
       .refine((n) => Object.keys(n).length <= 20),
+  }),
+  z.object({
+    kind: z.literal("tell"),
+    user,
+    language,
+    text: z.string().trim().min(1).max(300),
+    habits: z.array(z.string().max(120)).max(40),
+    exercises: z.array(z.string().max(60)).max(80),
   }),
 ]);
 export type AiRequest = z.infer<typeof AiRequestSchema>;
@@ -70,7 +118,13 @@ export async function handle(
     taken = true;
 
     const answer = await deps.ask(request);
-    if (answer) return Response.json(answer);
+    if (answer) {
+      // A sentence nothing came out of is not one of the month's uses.
+      if (request.kind === "tell" && isEmpty(answer as Told)) {
+        await deps.giveBack(request.user);
+      }
+      return Response.json(answer);
+    }
   } catch (e) {
     // The message only: never what someone ate or weighs.
     console.error(e instanceof Error ? `${e.name}: ${e.message}` : "error");
@@ -106,5 +160,66 @@ export function cleanMeal(meal: z.infer<typeof Meal>) {
     protein: amount(meal.protein, 1000),
     carbs: amount(meal.carbs, 1000),
     fat: amount(meal.fat, 1000),
+  };
+}
+
+const isEmpty = (told: Told) =>
+  told.items.length === 0 && !told.question && told.answer === "none";
+
+/** What each kind may be: from, to, and how many decimals it keeps. */
+const RANGE = {
+  water: [20, 5000, 0],
+  food: [0, 10000, 0],
+  habit: [0, 100000, 0],
+  set: [0, 400, 2],
+  weight: [20, 300, 1],
+  steps: [1, 100000, 0],
+  sleep: [0.5, 16, 2],
+  mood: [1, 5, 0],
+} as const;
+
+/** Keeps only what can be logged as it stands. */
+export function cleanTold(
+  told: Told,
+  { habits, exercises }: { habits: string[]; exercises: string[] },
+): Told {
+  const whole = (n: number, max: number) =>
+    Math.round(Math.min(Math.max(n, 0), max));
+  const items = told.items.flatMap((item) => {
+    const [min, max, decimals] = RANGE[item.kind];
+    const amount = Number(item.amount.toFixed(decimals));
+    const which = item.which.trim().slice(0, 120);
+    const known = item.kind === "habit"
+      ? habits.includes(which)
+      : item.kind === "set"
+      ? exercises.includes(which) && item.reps >= 1
+      : item.kind !== "food" || which !== "";
+    if (!known || amount < min || amount > max) return [];
+    return [{
+      ...item,
+      amount,
+      which,
+      quote: item.quote.trim().slice(0, 300),
+      reps: whole(item.reps, 600),
+      sets: Math.max(whole(item.sets, 10), 1),
+      protein: whole(item.protein, 1000),
+      carbs: whole(item.carbs, 1000),
+      fat: whole(item.fat, 1000),
+    }];
+  }).slice(0, 8);
+  const options = (told.question?.options ?? [])
+    .map((o) => ({
+      label: o.label.trim().slice(0, 40),
+      say: o.say.trim().slice(0, 300),
+    }))
+    .filter((o) => o.label && o.say)
+    .slice(0, 3);
+  return {
+    items,
+    question: told.question && options.length > 0
+      ? { text: told.question.text.trim().slice(0, 120), options }
+      : null,
+    answer: told.answer,
+    missed: told.missed.trim().slice(0, 300),
   };
 }

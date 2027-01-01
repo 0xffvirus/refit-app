@@ -42,7 +42,12 @@ Future<FoodEntry> logFood(BuildContext context, Food food, String meal) async {
 /// logs it.
 Future<void> describeMeal(BuildContext context, {required String meal}) async {
   final l = AppLocalizations.of(context);
-  final guess = await showSheet<Food>(context, const DescribeMealSheet());
+  final guess = await showSheet<Food>(
+    context,
+    const DescribeMealSheet(),
+    title: l.describeMeal,
+    world: World.food,
+  );
   if (guess == null || !context.mounted) return;
   final food = await showSheet<Food>(
     context,

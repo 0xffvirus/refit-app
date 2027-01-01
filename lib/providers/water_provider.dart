@@ -107,7 +107,7 @@ class WaterProvider extends ChangeNotifier {
     if (_loads.isCurrent(token)) _entries = entries;
   }
 
-  Future<void> addWater(int amountMl) async {
+  Future<WaterEntry> addWater(int amountMl) async {
     _rollToTodayIfNeeded();
     final entry = WaterEntry(
       id: _uuid.v4(),
@@ -121,6 +121,7 @@ class WaterProvider extends ChangeNotifier {
     _notifications.rescheduleAfterLog();
     await _loadEntries();
     notifyListeners();
+    return entry;
   }
 
   /// Puts back an entry that was just removed.

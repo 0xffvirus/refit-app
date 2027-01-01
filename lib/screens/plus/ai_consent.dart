@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/plus_service.dart';
 import '../../services/refit_ai.dart';
+import '../../utils/world.dart';
 import '../../widgets/ui.dart';
 import 'plus_screen.dart';
 
@@ -16,22 +17,31 @@ Future<bool> agreedToSend(
   if (prefs.getBool('ai_consent_$what') ?? false) return true;
   if (!context.mounted) return false;
   final l = AppLocalizations.of(context);
-  final agreed = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(l.aiConsentTitle),
-      content: Text(explanation),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, false),
-          child: Text(l.cancel),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(ctx, true),
-          child: Text(l.agree),
-        ),
-      ],
+  final agreed = await showSheet<bool>(
+    context,
+    Builder(
+      builder: (sheet) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 20),
+            child: Text(
+              explanation,
+              style: const TextStyle(fontSize: 19, height: 1.35),
+            ),
+          ),
+          BigButton(l.agree, onPressed: () => Navigator.pop(sheet, true)),
+          const SizedBox(height: 6),
+          BigButton(
+            l.cancel,
+            quiet: true,
+            onPressed: () => Navigator.pop(sheet, false),
+          ),
+        ],
+      ),
     ),
+    title: l.aiConsentTitle,
+    world: World.calm,
   );
   if (agreed == true) await prefs.setBool('ai_consent_$what', true);
   return agreed == true;

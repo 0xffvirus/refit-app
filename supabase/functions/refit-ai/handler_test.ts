@@ -1,8 +1,41 @@
 import { assertEquals } from "@std/assert";
-import { cleanMeal, type Dependencies, handle, hasPlus } from "./handler.ts";
+import {
+  cleanMeal,
+  cleanTold,
+  type Dependencies,
+  handle,
+  hasPlus,
+  type Told,
+} from "./handler.ts";
 
 const user = `$RCAnonymousID:${"a".repeat(32)}`;
 const meal = { kind: "meal", user, language: "ar", text: "كبسة" };
+
+const tell = {
+  kind: "tell",
+  user,
+  language: "en",
+  text: "I drank a glass",
+  habits: ["Read"],
+  exercises: ["squat"],
+};
+const told = (items: Partial<Told["items"][0]>[] = []): Told => ({
+  items: items.map((item) => ({
+    kind: "water",
+    quote: "",
+    amount: 200,
+    which: "",
+    reps: 0,
+    sets: 0,
+    protein: 0,
+    carbs: 0,
+    fat: 0,
+    ...item,
+  })),
+  question: null,
+  answer: "none",
+  missed: "",
+});
 
 async function send(body: unknown, deps: Partial<Dependencies> = {}) {
   const calls: string[] = [];
@@ -48,6 +81,9 @@ Deno.test("spends nothing on bad requests", async () => {
       { ...meal, image: "<svg>" },
       { ...meal, language: "fr" },
       { kind: "week", user, language: "en", numbers: { a: "x".repeat(81) } },
+      { ...tell, text: "" },
+      { ...tell, habits: Array(41).fill("Read") },
+      { ...tell, exercises: undefined },
     ]
   ) {
     const { status, calls } = await send(bad);
@@ -117,4 +153,48 @@ Deno.test("keeps estimates believable", () => {
       fat: 20,
     },
   );
+});
+
+Deno.test("a sentence nothing came out of is not counted", async () => {
+  const say = async (answer: Told) => {
+    const { status, calls } = await send(tell, {
+      ask: () => Promise.resolve(answer),
+    });
+    return [status, calls];
+  };
+  assertEquals(await say(told([{}])), [200, ["take free"]]);
+  assertEquals(await say({ ...told(), answer: "week" }), [200, ["take free"]]);
+  assertEquals(await say(told()), [200, ["take free", "give back"]]);
+});
+
+Deno.test("keeps only what can be logged", () => {
+  const kept = (...items: Partial<Told["items"][0]>[]) =>
+    cleanTold(told(items), tell).items.map((i) => [i.kind, i.amount]);
+  assertEquals(
+    kept(
+      { amount: 200.4 },
+      { amount: 90000 },
+      { kind: "habit", which: "Read", amount: 0 },
+      { kind: "habit", which: "Something else" },
+      { kind: "set", which: "squat", amount: 82.5, reps: 5 },
+      { kind: "set", which: "squat", amount: 80, reps: 0 },
+      { kind: "set", which: "flying", amount: 80, reps: 5 },
+      { kind: "food", which: " ", amount: 300 },
+      { kind: "weight", amount: 8 },
+      { kind: "sleep", amount: 7.5 },
+      { kind: "mood", amount: 6 },
+    ),
+    [["water", 200], ["habit", 0], ["set", 82.5], ["sleep", 7.5]],
+  );
+  assertEquals(kept(...Array(12).fill({})).length, 8);
+});
+
+Deno.test("a question without answers is no question", () => {
+  const ask = (options: { label: string; say: string }[]) =>
+    cleanTold({ ...told(), question: { text: "How much?", options } }, tell)
+      .question;
+  assertEquals(ask([{ label: "", say: "x" }]), null);
+  assertEquals(ask([{ label: "A glass", say: "I drank a glass" }])?.options, [
+    { label: "A glass", say: "I drank a glass" },
+  ]);
 });

@@ -138,21 +138,29 @@ void main() {
   testWidgets('subscribing shows the price, failures and the result', (
     tester,
   ) async {
+    tester.view
+      ..physicalSize = const Size(393, 852)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(refit(const PlusScreen()));
     await settle(tester);
-    expect(find.text(r'$20 a year'), findsOneWidget);
+    expect(find.text(r'Plus, $20 a year'), findsOneWidget);
 
     plus.fails = true;
-    await tester.tap(find.text('Subscribe'));
+    await tester.tap(find.text(r'Plus, $20 a year'));
     await settle(tester);
     expect(find.textContaining('That did not finish'), findsOneWidget);
-    expect(find.text('Subscribe'), findsOneWidget);
+    expect(find.text(r'Plus, $20 a year'), findsOneWidget);
 
     plus.fails = false;
-    await tester.tap(find.text('Subscribe'));
+    // The message lies over the button.
+    await tester.drag(find.byType(ListView), const Offset(0, -250));
+    await tester.pump();
+    await tester.tap(find.text(r'Plus, $20 a year'));
     await settle(tester);
-    expect(find.text('Subscribe'), findsNothing);
-    expect(find.text('Your subscription is active'), findsWidgets);
+    expect(find.text(r'Plus, $20 a year'), findsNothing);
+    expect(find.text('Your subscription is active'), findsOneWidget);
+    expect(find.text('Thank you. You keep it running.'), findsOneWidget);
   });
 
   testWidgets('a meal is only sent after agreeing', (tester) async {

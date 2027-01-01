@@ -1158,36 +1158,36 @@ class AppLocalizations {
 
   // ── Refit Plus ──
   String get plus => 'Refit Plus';
+  String get plusShort => _t('بلس', 'Plus');
+  String get free => _t('مجاني', 'Free');
   String get plusTitle => _t(
-    'صوّر وجبتك أو صفها، وRefit يقدّر سعراتها',
-    'Photograph or describe a meal and Refit estimates it',
+    'التطبيق مجاني. بلس يدفع تكلفة الذكاء الاصطناعي.',
+    'The app is free. Plus pays for the AI.',
   );
-  List<String> get plusPoints => [
-    _t(
-      'تقدير الوجبات من صورة أو جملة',
-      'Meal estimates from a photo or a sentence',
-    ),
-    _t('ملخص أسبوعي مكتوب لأرقامك', 'A written summary of your week'),
-  ];
+  String get plusMine =>
+      _t('شكراً. أنت تبقيه يعمل.', 'Thank you. You keep it running.');
+  String get usesAMonth => _t(
+    'جملة أو صورة أو رسالة كل شهر',
+    'sentences, photos or letters a month',
+  );
+  String plusForYear(String price) =>
+      _t('بلس، \u2068$price\u2069 في السنة', 'Plus, $price a year');
+  String get justThanks => _t('اشكرنا فقط', 'Just say thanks');
+  String get justThanksNote => _t(
+    'مرة واحدة. لا تضيف شيئاً، لكنها تساعد.',
+    'Once. It adds nothing, it just helps.',
+  );
+  String giveOnce(String price) => _t('ادفع \u2068$price\u2069', 'Give $price');
   String get plusFree => _t(
     'كل ما هو مجاني اليوم يبقى مجانياً، وبلا إعلانات.',
     'Everything that is free today stays free, with no ads.',
   );
-  String perYear(String price) =>
-      _t('\u2068$price\u2069 في السنة', '$price a year');
-  String get subscribe => _t('اشترك', 'Subscribe');
   String get renewNote => _t(
     'يتجدد كل سنة إلى أن تلغيه من إعدادات حسابك في المتجر.',
     'Renews every year until you cancel in your store account settings.',
   );
-  String get plusLimits => _t(
-    'حتى 50 مرة في الشهر. وبدون اشتراك 5 مرات في الشهر مجاناً.',
-    'Up to 50 times a month. Without a subscription, 5 a month are free.',
-  );
   String get tryAgain => _t('حاول مرة أخرى', 'Try again');
   String get supporter => _t('ادعم التطبيق مرة واحدة', 'Support the app once');
-  String supporterPrice(String price) =>
-      _t('\u2068$price\u2069، بلا اشتراك', '$price, no subscription');
   String get thanksForSupport =>
       _t('شكراً لدعمك', 'Thank you for your support');
   String get restorePurchases => _t('استعادة المشتريات', 'Restore purchases');
@@ -1236,7 +1236,14 @@ class AppLocalizations {
     "That didn't work. Please try again.",
   );
   String get writing => _t('يُكتب الآن…', 'Writing…');
-  String get writeSummary => _t('اكتب ملخصاً لأسبوعي', 'Summarise my week');
+  String get writeLetter => _t('أسبوعك في رسالة', 'Your week as a letter');
+  String get readLetter => _t('اقرأ الرسالة', 'Read the letter');
+  String get writeAgain => _t('اكتبها من جديد', 'Write it again');
+  String get weekInWords => _t('أسبوعك في كلمات', 'Your week, in a few words');
+  String get letterNote => _t(
+    'الكلمات كتبها الذكاء الاصطناعي، والأرقام أرقامك. وليست نصيحة طبية.',
+    'The words are written by AI. The numbers are yours. It is not medical advice.',
+  );
 
   // ── Navigation ──
   String get habits => _t('العادات', 'Habits');
@@ -1270,6 +1277,10 @@ class AppLocalizations {
     'Sun,Mon,Tue,Wed,Thu,Fri,Sat',
   ).split(',');
 
+  /// Where only one letter fits.
+  List<String> get weekdayLetters =>
+      _t('ح,ن,ث,ر,خ,ج,س', 'S,M,T,W,T,F,S').split(',');
+
   // ── Month names ──
   List<String> get months => _t(
     'يناير,فبراير,مارس,أبريل,مايو,يونيو,يوليو,أغسطس,سبتمبر,أكتوبر,نوفمبر,ديسمبر',
@@ -1277,6 +1288,57 @@ class AppLocalizations {
   ).split(',');
 
   // ── Statistics ──
+
+  // ── Tell him ──
+  List<String> get thingsToSay => [
+    _t(
+      'شربت 500 مل وأكلت شاورما دجاج',
+      'I drank 500 ml and had a chicken shawarma',
+    ),
+    _t('قرأت 15 دقيقة، بنش 80 في 8', 'Read 15 minutes, bench 80 for 8'),
+    _t('كيف أسبوعي؟', 'How is my week going?'),
+  ];
+  String get orTypeIt => _t('أو اكتبه', 'Or type it');
+  String get speak => _t('تكلّم', 'Speak');
+  String get sendIt => _t('أرسل', 'Send');
+  String get hearingYou => _t('أسمعك', 'Listening');
+  String get oneMoment => _t('لحظة', 'One moment');
+  String get cantHear => _t(
+    'لا أستطيع السماع. اسمح بالميكروفون والتعرّف على الكلام من إعدادات هاتفك، أو اكتبه.',
+    'I can’t hear you. Allow the microphone and speech recognition in your phone’s settings, or type it.',
+  );
+  String get ofWater => _t('ماء', 'of water');
+  String get moodToday => _t('مزاج اليوم', 'mood today');
+  String get doneAlready => _t('مسجّلة من قبل', 'Done already');
+  String thingsLogged(int n) => switch (n) {
+    0 => _t('لا جديد.', 'Nothing new.'),
+    1 => _t('سجّلتها.', 'Logged.'),
+    2 => _t('سجّلت الاثنين.', 'Both logged.'),
+    3 => _t('سجّلت الثلاثة.', 'All three logged.'),
+    4 => _t('سجّلت الأربعة.', 'All four logged.'),
+    _ => _t('سجّلتها كلها.', 'All $n logged.'),
+  };
+  String leftOut(String words) => _t('تركت «$words».', 'I left out “$words”.');
+  String get takenBack => _t('تراجعت عنها.', 'Taken back.');
+  String get didntGetThat => _t('لم أفهم هذه.', 'I didn’t get that.');
+  String get nothingLoggedPick =>
+      _t('لم أسجّل شيئاً. اختر ما كان:', 'Nothing logged. Tap what it was:');
+  String get didntWork => _t('لم ينجح.', 'That didn’t work.');
+  String get keptYourWords => _t(
+    'احتفظت بكلامك. قد يكون الاتصال.',
+    'I kept your words. It may be the connection.',
+  );
+  String get byHand => _t('سجّل باليد', 'Log by hand');
+  String get allUsed => _t('انتهت مرات هذا الشهر.', 'All used this month.');
+  String get busyToday => _t('مشغول اليوم.', 'Full for today.');
+  String get byHandIsFree =>
+      _t('التسجيل باليد مجاني دائماً:', 'By hand is always free:');
+  String get yourDaySoFar => _t('يومك حتى الآن.', 'Your day so far.');
+  String get yourWeekButton => _t('أسبوعك', 'Your week');
+  String get aiConsentTellBody => _t(
+    'يحوّل هاتفك كلامك إلى نص، وقد تفعل ذلك Apple أو Google على خوادمهما. ثم نرسل الجملة مع أسماء عاداتك وتمارينك إلى خادمنا، ومنه إلى Anthropic. لا نرسل اسمك ولا بقية بياناتك، وقد تحتفظ بها Anthropic حتى 30 يوماً.',
+    'Your phone turns speech into text, and Apple or Google may do that on their servers. The sentence, with the names of your habits and exercises, then goes to our server and on to Anthropic. Your name and other data are not sent. Anthropic may keep it for up to 30 days.',
+  );
 
   // ── Mood & Sleep ──
   String get moodAndSleep => _t('المزاج والنوم', 'Mood & sleep');

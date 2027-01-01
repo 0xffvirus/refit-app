@@ -1,6 +1,6 @@
 # Privacy Policy — Refit
 
-**Last Updated: January 1, 2027**
+**Last Updated: January 2, 2027**
 
 ## Introduction
 
@@ -22,11 +22,12 @@ The app does not:
 
 **Purchases (Refit Plus and the supporter purchase).** Payments are handled by Apple or Google. We use RevenueCat to check purchases. It receives a random ID for this installation, your purchase history in this app, and basic device information. We never see your payment details.
 
-**Meal estimates and the weekly summary.** These are optional and ask for your permission first.
+**Telling the app what you did, meal estimates and the weekly letter.** These are optional and ask for your permission first.
+- When you tell the app what you did, the sentence is sent with the names of your habits and exercises, so that it can be matched to them. If you speak, your phone's own speech recognition turns your voice into text; depending on your phone and its settings, Apple or Google may do that on their servers. We never receive the recording.
 - For a meal estimate, the photo (without its location or date) and the text you typed are sent.
-- For a weekly summary, your daily averages of this week and last week are sent: habits done, sleep, steps, water and calories. If Apple Health sync is on, these can include numbers from Apple Health.
+- For a weekly letter, your daily averages of this week and last week are sent: habits done, sleep, steps, water and calories. If Apple Health sync is on, these can include numbers from Apple Health.
 - They go to our server (hosted by Supabase) and then to Anthropic, whose AI writes the answer. Your name is not sent. They are used only to answer you, not for advertising.
-- Our server does not store the photo, the text, the averages or the answer. It keeps the random installation ID and how many times it was used this month, and removes old counts as new months begin.
+- Our server does not store the sentence, the names, the photo, the text, the averages or the answer. It keeps the random installation ID and how many times it was used this month, and removes old counts as new months begin.
 - Anthropic may keep requests for up to 30 days.
 
 ## Data Stored on Your Device
@@ -52,7 +53,7 @@ Refit may request access to Apple HealthKit to read and write health data includ
 - Only accessed with your explicit permission
 - Used to sync information between Refit and the Health app on your device
 - Never used for advertising or sold
-- Sent elsewhere only as part of the weekly averages described above, if you agree to that and ask for a summary
+- Sent elsewhere only as part of the weekly averages described above, if you agree to that and ask for a weekly letter
 
 You can revoke HealthKit access at any time through your device's Settings > Health > Data Access.
 
@@ -63,6 +64,10 @@ Refit may request access to your device's camera and photo library to scan barco
 - Stored locally on your device
 - Never uploaded, transmitted, or shared
 - Fully under your control — you can delete them at any time
+
+## Microphone
+
+Refit uses the microphone only while you are telling it what you did, and only after you tap the microphone button. Nothing is recorded or kept. You can always type instead.
 
 ## Data Backup and Restore
 

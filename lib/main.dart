@@ -18,6 +18,7 @@ import 'screens/food/food_diary_screen.dart';
 import 'screens/workout/live_screen.dart';
 import 'screens/habit_tracker/habit_grid_screen.dart';
 import 'screens/progress/progress_screen.dart';
+import 'screens/tell/tell_screen.dart';
 import 'screens/today/today_screen.dart';
 import 'screens/water_tracker/water_tracking_screen.dart';
 import 'models/user_profile.dart';
@@ -299,7 +300,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       case Drop.food:
         open(context, const AddFoodScreen());
       case Drop.tell:
-        await describeMeal(context, meal: _food.suggestedMeal);
+        open(context, const TellScreen());
       case Drop.habit:
         open(context, const HabitGridScreen());
       case Drop.workout:

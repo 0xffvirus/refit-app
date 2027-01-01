@@ -2,9 +2,10 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../art/drawing.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/refit_ai.dart';
-import '../../utils/app_theme.dart';
+import '../../utils/world.dart';
 import '../../widgets/ui.dart';
 import '../plus/ai_consent.dart';
 
@@ -103,51 +104,74 @@ class _DescribeMealSheetState extends State<DescribeMealSheet> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final world = World.of(context);
     final photo = _photo;
     final empty = photo == null && _text.text.trim().isEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(l.describeMeal, style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 16),
-        TextField(
-          controller: _text,
-          enabled: !_busy,
-          minLines: 2,
-          maxLines: 4,
-          maxLength: 500,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(
-            hintText: l.describeMealHint,
-            hintMaxLines: 2,
-            counterText: '',
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          decoration: BoxDecoration(
+            color: world.raised,
+            borderRadius: BorderRadius.circular(26),
           ),
-          onChanged: (_) => setState(() {}),
+          child: TextField(
+            controller: _text,
+            enabled: !_busy,
+            minLines: 2,
+            maxLines: 4,
+            maxLength: 500,
+            textCapitalization: TextCapitalization.sentences,
+            style: TextStyle(fontSize: 22, height: 1.3, color: world.ink),
+            cursorColor: world.ink,
+            decoration: InputDecoration(
+              hintText: l.describeMealHint,
+              hintMaxLines: 3,
+              hintStyle: TextStyle(color: world.quiet),
+              counterText: '',
+              filled: false,
+              isCollapsed: true,
+              contentPadding: EdgeInsets.zero,
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              disabledBorder: InputBorder.none,
+            ),
+            onChanged: (_) => setState(() {}),
+          ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 3),
         if (photo != null)
           Stack(
             alignment: AlignmentDirectional.topEnd,
             children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(26),
                 child: Image.memory(
                   photo,
-                  height: 200,
+                  height: 220,
                   width: double.infinity,
                   fit: BoxFit.cover,
                 ),
               ),
               Padding(
                 padding: const EdgeInsets.all(8),
-                child: IconButton.filled(
-                  style: IconButton.styleFrom(
-                    backgroundColor: AppColors.background,
-                    foregroundColor: AppColors.textPrimary,
+                child: Pressable(
+                  label: l.delete,
+                  radius: 18,
+                  onTap: _busy ? null : () => setState(() => _photo = null),
+                  child: Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: world.ink,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Center(
+                      child: AppIcon('close', size: 24, color: world.field),
+                    ),
                   ),
-                  icon: const Icon(Icons.close, size: 20),
-                  tooltip: l.delete,
-                  onPressed: _busy ? null : () => setState(() => _photo = null),
                 ),
               ),
             ],
@@ -155,41 +179,41 @@ class _DescribeMealSheetState extends State<DescribeMealSheet> {
         else
           Row(
             children: [
-              Expanded(
-                child: SoftButton(
-                  l.takePhoto,
-                  icon: Icons.photo_camera_outlined,
-                  onPressed: _busy ? null : () => _pick(ImageSource.camera),
+              for (final (i, (label, source)) in [
+                (l.takePhoto, ImageSource.camera),
+                (l.choosePhoto, ImageSource.gallery),
+              ].indexed) ...[
+                if (i > 0) const SizedBox(width: 3),
+                Expanded(
+                  child: BigButton(
+                    label,
+                    small: true,
+                    quiet: true,
+                    onPressed: _busy ? null : () => _pick(source),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: SoftButton(
-                  l.choosePhoto,
-                  icon: Icons.photo_outlined,
-                  onPressed: _busy ? null : () => _pick(ImageSource.gallery),
-                ),
-              ),
+              ],
             ],
           ),
         if (_problem != null)
           Padding(
-            padding: const EdgeInsets.only(top: 16),
-            child: Text(
-              _problem!,
-              style: const TextStyle(color: AppColors.textSecondary),
+            padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                _problem!,
+                style: const TextStyle(fontSize: 18, height: 1.3),
+              ),
             ),
           ),
-        const SizedBox(height: 16),
-        SizedBox(
-          height: 8,
-          child: _busy
-              ? const Center(child: LinearProgressIndicator(minHeight: 2))
-              : null,
-        ),
-        FilledButton(
-          onPressed: _busy || empty ? null : _estimate,
-          child: Text(l.estimate),
+        const SizedBox(height: 20),
+        AnimatedOpacity(
+          opacity: empty ? 0.45 : 1,
+          duration: const Duration(milliseconds: 160),
+          child: BigButton(
+            _busy ? l.oneMoment : l.estimate,
+            onPressed: _busy || empty ? null : _estimate,
+          ),
         ),
       ],
     );

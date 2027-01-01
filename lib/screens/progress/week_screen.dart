@@ -8,7 +8,6 @@ import '../../providers/food_provider.dart';
 import '../../providers/habit_provider.dart';
 import '../../providers/water_provider.dart';
 import '../../services/plus_service.dart';
-import '../../services/refit_ai.dart';
 import '../../utils/dates.dart';
 import '../../utils/number_input.dart';
 import '../../utils/progress.dart';
@@ -23,6 +22,7 @@ import '../recipes/recipe_bits.dart';
 import '../workout/workout_bits.dart';
 import 'body_screen.dart';
 import 'days.dart';
+import 'letter_screen.dart';
 import 'steps_story.dart';
 import 'week_columns.dart';
 
@@ -53,8 +53,7 @@ class _WeekScreenState extends State<WeekScreen> {
   /// How many weeks back.
   int _back = 0;
   Days? _days;
-  String? _summary;
-  bool _writing = false;
+  String? _letter;
 
   /// Null until something is answered.
   ({Set<String> kept, String progress, String fatigue})? _said;
@@ -103,7 +102,7 @@ class _WeekScreenState extends State<WeekScreen> {
     HapticFeedback.selectionClick();
     setState(() {
       _back = back;
-      _summary = null;
+      _letter = null;
     });
     _load();
   }
@@ -131,30 +130,33 @@ class _WeekScreenState extends State<WeekScreen> {
     );
   }
 
-  Future<void> _summarize(Map<String, String> numbers) async {
+  Future<void> _write(
+    Map<String, String> numbers,
+    Map<String, World> worlds,
+  ) async {
     final l = AppLocalizations.of(context);
-    if (!await agreedToSend(
-      context,
-      what: 'week',
-      explanation: l.aiConsentWeekBody,
-    )) {
+    if (_letter == null &&
+        !await agreedToSend(
+          context,
+          what: 'week',
+          explanation: l.aiConsentWeekBody,
+        )) {
       return;
     }
     if (!mounted) return;
     final back = _back;
-    setState(() => _writing = true);
-    try {
-      final summary = await RefitAi().summarizeWeek(
-        numbers,
-        arabic: l.isArabic,
-      );
-      // Another week may be open by now.
-      if (mounted && back == _back) setState(() => _summary = summary);
-    } on AiException catch (e) {
-      if (mounted) showAiProblem(context, e.problem);
-    } finally {
-      if (mounted) setState(() => _writing = false);
-    }
+    open(
+      context,
+      LetterScreen(
+        numbers: numbers,
+        worlds: worlds,
+        letter: _letter,
+        onWritten: (letter) {
+          // Another week may be open by now.
+          if (mounted && back == _back) setState(() => _letter = letter);
+        },
+      ),
+    );
   }
 
   String _hours(AppLocalizations l, double hours) =>
@@ -342,7 +344,6 @@ class _WeekScreenState extends State<WeekScreen> {
 
   List<Widget> _numbers(AppLocalizations l, Days days) {
     final metrics = _metrics(l, days);
-    final summary = _summary;
     return [
       const SizedBox(height: 8),
       for (final (i, metric) in metrics.indexed) ...[
@@ -359,23 +360,27 @@ class _WeekScreenState extends State<WeekScreen> {
       if (context.watch<PlusService>().hasAi &&
           metrics.any((m) => _both(m.days).$1 != null)) ...[
         const SizedBox(height: 16),
-        if (summary != null)
-          Panel(child: Text(summary))
-        else
-          BigButton(
-            _writing ? l.writing : l.writeSummary,
-            quiet: true,
-            onPressed: _writing
-                ? null
-                : () => _summarize({
-                    for (final m in metrics) ...{
-                      if (_both(m.days).$1 case final now?)
-                        '${m.name} (${l.thisWeek})': m.show(now),
-                      if (_both(m.days).$2 case final before?)
-                        '${m.name} (${l.lastWeek})': m.show(before),
-                    },
-                  }),
-          ),
+        BigButton(
+          _letter == null ? l.writeLetter : l.readLetter,
+          quiet: true,
+          color: World.calm.field,
+          ink: World.calm.ink,
+          onPressed: () {
+            final numbers = <String, String>{}, worlds = <String, World>{};
+            for (final m in metrics) {
+              final (now, before) = _both(m.days);
+              for (final (week, value) in [
+                (l.thisWeek, now),
+                (l.lastWeek, before),
+              ]) {
+                if (value == null) continue;
+                final shown = numbers['${m.name} ($week)'] = m.show(value);
+                worlds.putIfAbsent(shown, () => m.world);
+              }
+            }
+            _write(numbers, worlds);
+          },
+        ),
       ],
       if (_back == 0) ...[
         SectionLabel(l.whatWeNoticed),
