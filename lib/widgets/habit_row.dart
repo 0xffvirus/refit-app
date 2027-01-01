@@ -14,16 +14,11 @@ import 'ui.dart';
 class HabitRow extends StatelessWidget {
   final Habit habit;
   final DateTime date;
-  final VoidCallback? onEdit;
 
-  const HabitRow({
-    super.key,
-    required this.habit,
-    required this.date,
-    this.onEdit,
-  });
+  const HabitRow({super.key, required this.habit, required this.date});
 
   Future<void> _tap(BuildContext context, int amount) async {
+    final l = AppLocalizations.of(context);
     final provider = context.read<HabitProvider>();
     if (habit.target <= 1) {
       HapticFeedback.selectionClick();
@@ -32,7 +27,7 @@ class HabitRow extends StatelessWidget {
     final entered = await askNumber(
       context,
       title: habit.name,
-      unit: habit.unit,
+      unit: l.unitWord(habit.target, habit.unit),
       initial: amount > 0 ? amount : null,
       whole: true,
       allowZero: true,
@@ -51,7 +46,7 @@ class HabitRow extends StatelessWidget {
     final streak = provider.streaks[habit.id] ?? 0;
     final counted = habit.target > 1;
     final detail = [
-      if (counted) '${l.doneOf(amount, habit.target)} ${habit.unit}'.trim(),
+      if (counted) l.amountOf(amount, habit.target, habit.unit),
       if (habit.isWeekly)
         l.timesThisWeek(
           provider.timesInWeek(habit.id, date),
@@ -69,24 +64,9 @@ class HabitRow extends StatelessWidget {
           title: habit.name,
           subtitle: detail.isEmpty ? null : detail,
           onTap: () => _tap(context, amount),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (onEdit != null)
-                IconButton(
-                  icon: const Icon(Icons.edit_outlined, size: 20),
-                  color: AppColors.textTertiary,
-                  tooltip: l.edit,
-                  onPressed: onEdit,
-                ),
-              _Tick(
-                done: done,
-                progress: counted ? amount / habit.target : 0,
-                color: habit.color == 0
-                    ? AppColors.accent
-                    : habitColor(habit.color),
-              ),
-            ],
+          trailing: _Tick(
+            done: done,
+            progress: counted ? amount / habit.target : 0,
           ),
         ),
       ),
@@ -97,13 +77,8 @@ class HabitRow extends StatelessWidget {
 class _Tick extends StatelessWidget {
   final bool done;
   final double progress;
-  final Color color;
 
-  const _Tick({
-    required this.done,
-    required this.progress,
-    required this.color,
-  });
+  const _Tick({required this.done, required this.progress});
 
   @override
   Widget build(BuildContext context) => SizedBox.square(
@@ -114,7 +89,7 @@ class _Tick extends StatelessWidget {
         CircularProgressIndicator(
           value: progress.clamp(0, 1),
           strokeWidth: 4,
-          color: color,
+          color: AppColors.accent,
           backgroundColor: AppColors.borderLight,
         ),
         AnimatedScale(
@@ -122,7 +97,10 @@ class _Tick extends StatelessWidget {
           duration: const Duration(milliseconds: 180),
           curve: Curves.easeOutCubic,
           child: DecoratedBox(
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            decoration: const BoxDecoration(
+              color: AppColors.accent,
+              shape: BoxShape.circle,
+            ),
             child: const Center(
               child: AppIcon('check', size: 22, color: AppColors.background),
             ),
@@ -131,33 +109,4 @@ class _Tick extends StatelessWidget {
       ],
     ),
   );
-}
-
-/// Ready-made habits to start from.
-class HabitIdeas extends StatelessWidget {
-  final VoidCallback onOwn;
-  final VoidCallback? onPicked;
-
-  const HabitIdeas({super.key, required this.onOwn, this.onPicked});
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    const plus = AppIcon('plus', color: AppColors.textSecondary);
-    return Panel.rows(
-      children: [
-        for (final (icon, name) in l.habitIdeas)
-          ItemRow(
-            art: habitArt(icon, name),
-            title: name,
-            trailing: plus,
-            onTap: () {
-              context.read<HabitProvider>().addHabit(name, icon: icon);
-              onPicked?.call();
-            },
-          ),
-        ItemRow(art: 'pen', title: l.ownHabit, onTap: onOwn),
-      ],
-    );
-  }
 }

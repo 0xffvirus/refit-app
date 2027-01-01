@@ -46,10 +46,6 @@ class AppLocalizations {
   String get close => _t('إغلاق', 'Close');
   String get previousDay => _t('اليوم السابق', 'Previous day');
   String get nextDay => _t('اليوم التالي', 'Next day');
-  String get previousWeek => _t('الأسبوع السابق', 'Previous week');
-  String get previousMonth => _t('الشهر السابق', 'Previous month');
-  String get nextMonth => _t('الشهر التالي', 'Next month');
-  String get followingWeek => _t('الأسبوع التالي', 'Next week');
   String removed(String what) => _t('حُذف: $what', 'Removed $what');
   String get kcal => _t('سعرة', 'kcal');
   String get gram => _t('جم', 'g');
@@ -66,35 +62,188 @@ class AppLocalizations {
     ].join(' ');
   }
 
-  // ── Habit editor ──
+  // ── Habits ──
   String get newHabit => _t('عادة جديدة', 'New habit');
-  String get editHabit => _t('تعديل العادة', 'Edit habit');
-  String get pickToStart =>
-      _t('اختر ما تريد أن تبدأ به', 'Pick something to start with');
-  String get ownHabit => _t('عادة من عندك', 'Your own habit');
-  String get icon => _t('الأيقونة', 'Icon');
-  String get color => _t('اللون', 'Colour');
-  String colorNumber(int n) => _t('اللون $n', 'Colour $n');
-  String get howOften => _t('كم مرة', 'How often');
-  String get onDays => _t('في أيام محددة', 'On chosen days');
+  String get editHabit => _t('عدّل العادة', 'Change this habit');
+  String get firstHabit => _t('عادتك الأولى', 'Your first habit');
+  String get whatHabit => _t('ما العادة؟', 'What’s the habit?');
+  String get whatIsIt => _t('ما هي؟', 'What is it?');
+  String get inAFewWords => _t('بكلمات قليلة', 'In a few words');
+  String get ownHabitHint => _t('تعلّم العود', 'Learn the oud');
+  String get ownHabit => _t('أكتب عادتي', 'Write my own');
+  String get useThis => _t('استخدمها', 'Use this');
+  String get saveNow => _t('احفظ الآن', 'Save now');
+  String get saveHabit => _t('احفظ العادة', 'Save habit');
+  String get saveChanges => _t('احفظ التعديل', 'Save changes');
+  String get likeThis => _t('هكذا؟', 'Like this?');
+  String get itsYours => _t('صارت عادتك.', 'It’s yours.');
+  String get changed => _t('تم التعديل.', 'Changed.');
+  String presetName(String icon) => switch (icon) {
+    'book' => _t('القراءة', 'Read'),
+    'walk' => _t('المشي', 'Walk'),
+    'gym' => _t('النادي', 'Gym'),
+    'quran' => _t('الورد', 'Quran'),
+    'stretch' => _t('الإطالة', 'Stretch'),
+    'sleep' => _t('النوم مبكراً', 'Sleep early'),
+    'write' => _t('الكتابة', 'Write'),
+    'mat' => _t('صلاة الضحى', 'Duha prayer'),
+    'pill' => _t('الفيتامينات', 'Vitamins'),
+    'toothbrush' => _t('الأسنان', 'Teeth'),
+    'plant' => _t('الزرع', 'Plants'),
+    'money' => _t('الادخار', 'Save money'),
+    'call' => _t('صلة الرحم', 'Call family'),
+    _ => _t('الطبخ في البيت', 'Cook at home'),
+  };
+  String howMuch(String unit) => switch (unit) {
+    '' => _t('هل لها كمية؟', 'Count it?'),
+    'min' => _t('كم دقيقة؟', 'How long?'),
+    'page' => _t('كم صفحة؟', 'How many pages?'),
+    'time' => _t('كم مرة؟', 'How many times?'),
+    _ => _t('كم الكمية؟', 'How much?'),
+  };
+  String get amountLabel => _t('الكمية', 'How much');
+  String unitName(String unit) => switch (unit) {
+    '' => _t('بلا كمية', 'Just do it'),
+    'min' => _t('دقائق', 'Minutes'),
+    'page' => _t('صفحات', 'Pages'),
+    'time' => _t('مرات', 'Times'),
+    'rial' => _t('ريالات', 'Riyals'),
+    _ => unit,
+  };
+
+  /// The word after a number. A unit someone typed stays as it is.
+  String unitWord(int n, String unit) {
+    final few = n > 2 && n < 11;
+    final one = n == 1;
+    return switch (unit) {
+      'min' => _t(few ? 'دقائق' : 'دقيقة', 'min'),
+      'page' => _t(few ? 'صفحات' : 'صفحة', one ? 'page' : 'pages'),
+      'time' => _t(few ? 'مرات' : 'مرة', one ? 'time' : 'times'),
+      'rial' => _t(few ? 'ريالات' : 'ريالاً', one ? 'riyal' : 'riyals'),
+      'day' => _t(few || n == 0 ? 'أيام' : 'يوماً', one ? 'day' : 'days'),
+      'week' => _t(
+        few || n == 0 ? 'أسابيع' : 'أسبوعاً',
+        one ? 'week' : 'weeks',
+      ),
+      _ => unit,
+    };
+  }
+
+  /// `15 min`. Arabic has words of its own for one and two.
+  String amount(int n, String unit) {
+    if (isArabic && (n == 1 || n == 2)) {
+      final word = switch (unit) {
+        'min' => ('دقيقة واحدة', 'دقيقتان'),
+        'page' => ('صفحة واحدة', 'صفحتان'),
+        'time' => ('مرة واحدة', 'مرتان'),
+        'rial' => ('ريال واحد', 'ريالان'),
+        'day' => ('يوم واحد', 'يومان'),
+        'week' => ('أسبوع واحد', 'أسبوعان'),
+        _ => null,
+      };
+      if (word != null) return n == 1 ? word.$1 : word.$2;
+    }
+    return '${formatNumber(n)} ${unitWord(n, unit)}'.trim();
+  }
+
+  /// `3 of 15 min`
+  String amountOf(int done, int total, String unit) => _t(
+    '${formatNumber(done)} من ${amount(total, unit)}',
+    '${formatNumber(done)} of ${amount(total, unit)}',
+  );
+  String get whichDays => _t('أي أيام؟', 'Which days?');
+  String get everyDay => _t('كل يوم', 'Every day');
+  String get workDays => _t('أيام الدوام', 'Work days');
   String get timesAWeek => _t('مرات في الأسبوع', 'Times a week');
-  String nTimesAWeek(int n) => _t('$n في الأسبوع', '$n a week');
-  String get dailyAmount => _t('الهدف في اليوم', 'Amount a day');
-  String get amountHint =>
-      _t('اتركه 1 إن كانت العادة تُنجز مرة', 'Leave at 1 for a simple tick');
-  String get unit => _t('الوحدة', 'Unit');
-  String get unitHint => _t('صفحة، دقيقة…', 'pages, minutes…');
-  String get reminder => _t('التذكير', 'Reminder');
+  String nTimesAWeek(int n) => _t(
+    '${amount(n, 'time')} في الأسبوع',
+    n == 1
+        ? 'Once a week'
+        : n == 2
+        ? 'Twice a week'
+        : '$n times a week',
+  );
+
+  /// `Every Mon and Thu`. [weekdays] are bits with Sunday first.
+  String habitDays(int weekdays, int weeklyTarget) {
+    if (weeklyTarget > 0) return nTimesAWeek(weeklyTarget);
+    if (weekdays == 127) return everyDay;
+    if (weekdays == 31) return workDays;
+    final names = [
+      for (var d = 0; d < 7; d++)
+        if (weekdays & (1 << d) != 0) weekdaysShort[d],
+    ];
+    if (names.length > 3) {
+      return _t(
+        '${amount(names.length, 'day')} في الأسبوع',
+        '${names.length} days a week',
+      );
+    }
+    if (names.length == 1) return _t('كل ${names[0]}', 'Every ${names[0]}');
+    return _t(
+      'كل ${names.join(' و')}',
+      'Every ${names.take(names.length - 1).join(', ')} and ${names.last}',
+    );
+  }
+
+  String get whatTime => _t('في أي وقت؟', 'What time?');
+  String get anyTime => _t('أي وقت', 'Any time');
+  String partOfDay(int hour) => switch (hour) {
+    < 6 => _t('باكراً', 'early'),
+    < 11 => _t('صباحاً', 'in the morning'),
+    < 14 => _t('ظهراً', 'around noon'),
+    < 17 => _t('عصراً', 'in the afternoon'),
+    < 21 => _t('مساءً', 'in the evening'),
+    _ => _t('قبل النوم', 'before bed'),
+  };
+  String get picture => _t('الصورة', 'Picture');
+  String get color => _t('اللون', 'Colour');
+  String colorName(int color) => switch (color) {
+    1 => _t('أزرق', 'Blue'),
+    3 => _t('كريمي', 'Cream'),
+    4 => _t('برتقالي', 'Orange'),
+    5 => _t('وردي', 'Pink'),
+    _ => _t('عنابي', 'Wine'),
+  };
+  String get month => _t('الشهر', 'Month');
+  String notToday(int n) => _t('ليست اليوم: $n', 'Not today: $n');
+  String get others => _t('غيرها', 'Others');
+  String get otherHabits => _t('ليست اليوم', 'Not today');
+  String get allForToday =>
+      _t('كل عاداتك لليوم.', 'All your habits are for today.');
+  String get tapWhenDone => _t('اضغط إذا تمت', 'Tap when it’s done');
+  String get dragForPart =>
+      _t('اسحب لتسجيل جزء', 'Tap when done, drag for part');
+  String itsMonth(String name) => _t('شهر $name', '$name, its month');
+  String notDone(String name) => _t('لم تتم: $name', '$name, not done');
+  String habitSoFar(String name, String amount) =>
+      _t('$name: $amount', '$name, $amount');
+  String get newWord => _t('جديدة', 'New');
+  String doneOfLast(int done, int of) =>
+      _t('$done من آخر $of', '$done of the last $of');
+  String ofTheLast(int n) => _t('من آخر $n', 'of the last $n');
+  String get earlier => _t('الأقدم', 'Earlier');
+  String get laterDays => _t('الأحدث', 'Later');
+  String fromTo(String from, String to) => _t('$from إلى $to', '$from to $to');
+  String get forgotADay =>
+      _t('نسيت تسجيل يوم؟ اضغط عليه.', 'Forgot to tick a day? Tap it.');
+  String get freeDay => _t('يوم حر', 'free day');
+  String get notDoneShort => _t('لم تتم', 'Not done');
+  String get notDoneWord => _t('لم تتم', 'not done');
+  String get inARowNow => _t('على التوالي الآن', 'in a row now');
+  String get longestYet => _t('أطول مدة حتى الآن', 'the longest yet');
+  String get remindMe => _t('ذكّرني', 'Remind me');
   String get noReminder => _t('بدون تذكير', 'No reminder');
+  String get didItToday => _t('أنجزتها اليوم', 'I did it today');
+  String get doneToday => _t('تمت اليوم', 'Done today');
   String get archive => _t('أرشفة', 'Archive');
   String get archived => _t('المؤرشفة', 'Archived');
-  String get restore => _t('استعادة', 'Restore');
-  String get archiveNote =>
-      _t('تختفي من يومك ويبقى سجلّها', 'Leaves your day but keeps its history');
+  String get restore => _t('أعِدها', 'Bring back');
   String habitArchived(String name) => _t('أُرشفت: $name', 'Archived $name');
   String get deleteHabitNote => _t(
-    'سيُحذف كل سجلّها. الأرشفة تحفظه.',
-    'This erases its whole history. Archiving keeps it.',
+    'يُحذف كل سجلّها. الأرشفة تحفظه، وتستطيع إعادتها متى شئت.',
+    'This erases its whole history. Archiving keeps it, and you can bring it '
+        'back whenever you like.',
   );
   String streakDays(int n) => _t(
     n == 2
@@ -114,16 +263,6 @@ class AppLocalizations {
   );
   String timesThisWeek(int done, int target) =>
       _t('$done من $target هذا الأسبوع', '$done of $target this week');
-  List<(String icon, String name)> get habitIdeas => [
-    ('gym', _t('الذهاب للنادي', 'Go to the gym')),
-    ('walk', _t('المشي', 'Walk')),
-    ('book', _t('القراءة', 'Read')),
-    ('quran', _t('ورد القرآن', 'Read Quran')),
-    ('sleep', _t('النوم مبكراً', 'Sleep early')),
-    ('calm', _t('عشر دقائق هدوء', 'Ten quiet minutes')),
-    ('study', _t('الدراسة', 'Study')),
-    ('nosugar', _t('بدون سكر', 'No sugar')),
-  ];
   List<(String icon, String name)> get ramadanHabits => [
     ('quran', _t('ورد القرآن', 'Read Quran')),
     ('mosque', _t('التراويح', 'Taraweeh')),
@@ -187,6 +326,17 @@ class AppLocalizations {
       'أخذت عشر دقائق هدوء؟',
       'Ten quiet minutes?',
     ),
+    ('النادي', 'Gym', 'ذهبت إلى النادي؟', 'Gym today?'),
+    ('الورد', 'Quran', 'قرأت وردك اليوم؟', 'Quran today?'),
+    ('الإطالة', 'Stretch', 'مدّدت عضلاتك؟', 'Stretched today?'),
+    ('الكتابة', 'Write', 'كتبت اليوم؟', 'Written today?'),
+    ('صلاة الضحى', 'Duha prayer', 'صلّيت الضحى؟', 'Prayed Duha?'),
+    ('الفيتامينات', 'Vitamins', 'أخذت الفيتامينات؟', 'Had your vitamins?'),
+    ('الأسنان', 'Teeth', 'فرّشت أسنانك؟', 'Brushed your teeth?'),
+    ('الزرع', 'Plants', 'سقيت الزرع؟', 'Watered the plants?'),
+    ('الادخار', 'Save money', 'ادّخرت اليوم؟', 'Saved today?'),
+    ('صلة الرحم', 'Call family', 'كلّمت أهلك؟', 'Called your family?'),
+    ('الطبخ في البيت', 'Cook at home', 'طبخت اليوم؟', 'Cooked today?'),
     ('الدراسة', 'Study', 'درست اليوم؟', 'Studied today?'),
     ('بدون سكر', 'No sugar', 'يوم بلا سكر؟', 'No sugar today?'),
     ('التراويح', 'Taraweeh', 'صلّيت التراويح؟', 'Prayed Taraweeh?'),
@@ -672,10 +822,8 @@ class AppLocalizations {
   String get tools => _t('الأدوات', 'Tools');
 
   // ── Habit Tracker ──
-  String get habitTracking => _t('العادات', 'Habits');
   String get today => _t('اليوم', 'Today');
   String get completed => _t('مكتمل', 'Completed');
-  String get habitName => _t('اسم العادة', 'Habit name');
   String get cancel => _t('إلغاء', 'Cancel');
   String get retry => _t('إعادة المحاولة', 'Retry');
   String get startupLoadFailed =>
@@ -707,12 +855,9 @@ class AppLocalizations {
   ).split(',');
 
   // ── Calendar ──
-  String get completionRate => _t('نسبة الإنجاز', 'Completion rate');
 
   // ── Statistics ──
-  String get statistics => _t('الإحصائيات', 'Statistics');
   String get remaining => _t('متبقي', 'Remaining');
-  String get habitRanking => _t('ترتيب العادات', 'Habit ranking');
 
   // ── Mood & Sleep ──
   String get moodAndSleep => _t('المزاج والنوم', 'Mood & sleep');
@@ -1098,23 +1243,6 @@ class AppLocalizations {
   );
 
   // Habits tab
-  String get tutorialHabitsAddTitle =>
-      _t('أضف أول عادة', 'Add your first habit');
-  String get tutorialHabitsAddBody => _t(
-    'اضغط هنا لإنشاء عادة يومية تريد متابعتها',
-    'Tap here to create a daily habit you want to track',
-  );
-  String get tutorialHabitsTrackTitle =>
-      _t('تتبّع تقدّمك', 'Track your progress');
-  String get tutorialHabitsTrackBody => _t(
-    'اضغط على العادة عند إنجازها، واضغط مطوّلاً لترتيبها، ومن القلم تعدّلها أو تؤرشفها',
-    'Tap a habit when it is done, hold it to reorder, and use the pencil to edit or archive it',
-  );
-  String get tutorialHabitsHistoryTitle => _t('سجلّك', 'See your history');
-  String get tutorialHabitsHistoryBody => _t(
-    'المزاج والنوم، وتقويم الشهر بنسبة إنجازك',
-    'Mood and sleep, and a calendar of how each day went',
-  );
 
   // Fitness tab
   String get tutorialFitnessOpenTitle =>

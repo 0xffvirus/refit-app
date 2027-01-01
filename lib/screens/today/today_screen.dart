@@ -21,7 +21,6 @@ import '../../utils/number_input.dart';
 import '../../utils/world.dart';
 import '../../widgets/day_bar.dart';
 import '../../widgets/dock.dart';
-import '../../widgets/habit_row.dart';
 import '../../widgets/ui.dart';
 import '../fasting/fasting_screen.dart';
 import '../food/add_food_screen.dart';
@@ -226,21 +225,13 @@ class _TodayScreenState extends State<TodayScreen> {
         final provider = context.read<HabitProvider>();
         final streak = provider.streaks[habit.id] ?? 0;
         final amount = provider.amountOn(habit.id, today);
-        final icon = habit.icon;
         final sacred = isPrayer(habit.icon, habit.name);
-        final (world, deed) = switch (icon) {
-          _ when sacred => (World.calm, Deed.cheer),
-          'gym' => (World.move, Deed.gym),
-          'walk' => (World.wine, Deed.run),
-          'run' => (World.move, Deed.run),
-          'book' || 'study' => (World.calm, Deed.read),
-          _ => (World.calm, Deed.cheer),
-        };
+        final art = habitArt(habit.icon, habit.name);
         return AskFace(
-          world: world,
+          world: habitWorld(habit),
           question: l.askHabit(habit.name),
           note: [
-            if (amount > 0) '${l.doneOf(amount, habit.target)} ${habit.unit}',
+            if (amount > 0) l.amountOf(amount, habit.target, habit.unit),
             if (habit.isWeekly)
               l.timesThisWeek(
                 provider.timesInWeek(habit.id, today),
@@ -250,19 +241,16 @@ class _TodayScreenState extends State<TodayScreen> {
               l.streakDays(streak),
           ].join(' · '),
           yes: habit.target > 1
-              ? l.yes('${formatNumber(habit.target)} ${habit.unit}'.trim())
+              ? l.yes(l.amount(habit.target, habit.unit))
               : l.yesDone,
           later: l.later,
-          options: [
-            (
-              art: habitArt(habit.icon, habit.name),
-              size: 1,
-              name: '',
-              note: '',
-              yes: '',
-            ),
-          ],
-          deed: deed,
+          options: [(art: art, size: 1, name: '', note: '', yes: '')],
+          deed: switch (art) {
+            'dumbbell' => Deed.gym,
+            'shoes' => Deed.run,
+            'bookOpen' || 'book' => Deed.read,
+            _ => Deed.cheer,
+          },
           sacred: sacred,
         );
     }
@@ -281,18 +269,9 @@ class _TodayScreenState extends State<TodayScreen> {
         );
         return null;
       case AskKind.start:
-        await showSheet<void>(
+        await Navigator.push<void>(
           context,
-          Builder(
-            builder: (sheet) => HabitIdeas(
-              onPicked: () => Navigator.pop(sheet),
-              onOwn: () {
-                Navigator.pop(sheet);
-                open(context, const HabitEditorScreen());
-              },
-            ),
-          ),
-          title: l.pickToStart,
+          MaterialPageRoute(builder: (_) => const HabitEditorScreen()),
         );
         return null;
       case AskKind.water:

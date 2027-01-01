@@ -16,7 +16,7 @@ import '../../utils/progress.dart';
 import '../../utils/request_sequencer.dart';
 import '../../widgets/trend_chart.dart';
 import '../../widgets/ui.dart';
-import '../habit_tracker/habit_stats_screen.dart';
+import '../habit_tracker/habit_grid_screen.dart';
 import '../plus/ai_consent.dart';
 import '../settings/settings_screen.dart';
 import 'photo_compare_screen.dart';
@@ -142,7 +142,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
                     ItemRow(
                       icon: Icons.calendar_month_outlined,
                       title: l.habitsByMonth,
-                      onTap: () => open(context, const HabitStatsScreen()),
+                      onTap: () =>
+                          open(context, const HabitGridScreen(month: true)),
                     ),
                     ItemRow(
                       icon: Icons.compare_outlined,

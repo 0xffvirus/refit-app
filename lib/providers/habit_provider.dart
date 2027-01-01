@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 import '../models/habit.dart';
@@ -28,9 +29,6 @@ class HabitProvider extends ChangeNotifier {
   Map<String, DailyLog> _logs = {};
   Map<String, int> _streaks = {};
 
-  int _selectedYear = DateTime.now().year;
-  int _selectedMonth = DateTime.now().month;
-
   List<Habit> get habits => [
     for (final h in _allHabits)
       if (!h.archived) h,
@@ -40,19 +38,9 @@ class HabitProvider extends ChangeNotifier {
       if (h.archived) h,
   ];
   Map<String, int> get streaks => _streaks;
-  int get selectedYear => _selectedYear;
-  int get selectedMonth => _selectedMonth;
-  int get daysInMonth => DateTime(_selectedYear, _selectedMonth + 1, 0).day;
 
   /// Every mood and sleep log, by [dateKey].
   Map<String, DailyLog> get allLogs => _logs;
-
-  /// The selected month's logs.
-  List<DailyLog> get dailyLogs => [
-    for (final log in _logs.values)
-      if (log.date.year == _selectedYear && log.date.month == _selectedMonth)
-        log,
-  ];
 
   /// The day being lived, which in fasting mode lasts until dawn.
   DateTime get today => FastingService.instance.dayOf(_clock());
@@ -95,12 +83,6 @@ class HabitProvider extends ChangeNotifier {
     if (!_disposed) super.notifyListeners();
   }
 
-  Future<void> setMonth(int year, int month) async {
-    _selectedYear = year;
-    _selectedMonth = month;
-    notifyListeners();
-  }
-
   // ── Completion ──
 
   Set<String> _doneDates(String habitId) => {
@@ -113,6 +95,41 @@ class HabitProvider extends ChangeNotifier {
 
   int amountOn(String habitId, DateTime date) =>
       _entries[habitId]?[dateKey(date)]?.amount ?? 0;
+
+  /// How much was done on [date]. Nothing counts beyond what was planned.
+  int progressOn(Habit habit, DateTime date) =>
+      isHabitCompletedOnDate(habit.id, date)
+      ? habit.target
+      : min(amountOn(habit.id, date), habit.target);
+
+  int longestStreakOf(Habit habit) =>
+      longestStreak(habit, _doneDates(habit.id), today);
+
+  /// How often it was done in the last 30 days, out of how often it was
+  /// planned. Today only counts once it is done.
+  ({int done, int of}) lastMonth(Habit habit) {
+    final done = _doneDates(habit.id);
+    final began = [
+      dateKey(habit.createdAt),
+      ...done,
+    ].reduce((a, b) => a.compareTo(b) < 0 ? a : b);
+    var days = 0, planned = 0, times = 0;
+    for (var back = 0; back < 30; back++) {
+      final date = addDays(today, -back);
+      final key = dateKey(date);
+      if (key.compareTo(began) < 0) break;
+      final isDone = done.contains(key);
+      days++;
+      if (isDone) times++;
+      if (isDone || back > 0 && habit.isDueOn(date)) planned++;
+    }
+    return (
+      done: times,
+      of: habit.isWeekly
+          ? max(times, (days * habit.weeklyTarget / 7).floor())
+          : planned,
+    );
+  }
 
   /// The habits planned for [date], plus any done on it anyway.
   List<Habit> habitsFor(DateTime date) => [
@@ -172,14 +189,6 @@ class HabitProvider extends ChangeNotifier {
     await initialize();
   }
 
-  Future<void> reorderHabits(int oldIndex, int newIndex) async {
-    final active = habits;
-    active.insert(newIndex, active.removeAt(oldIndex));
-    _allHabits = [...active, ...archivedHabits];
-    notifyListeners();
-    await _db.reorderHabits(_allHabits);
-  }
-
   // ── Mood and sleep ──
 
   DailyLog? getDailyLogForDate(DateTime date) => _logs[dateKey(date)];
@@ -200,57 +209,5 @@ class HabitProvider extends ChangeNotifier {
       ),
     );
     await initialize();
-  }
-
-  // ── Statistics for the selected month ──
-
-  // The last day of the month that has happened, or 0 for a future month.
-  int get _lastDay {
-    final now = today;
-    final month = DateTime(_selectedYear, _selectedMonth);
-    if (month.isAfter(now)) return 0;
-    return now.year == _selectedYear && now.month == _selectedMonth
-        ? now.day
-        : daysInMonth;
-  }
-
-  /// The share of planned days that were done, or null if there were none.
-  double? habitCompletionRate(Habit habit) {
-    final done = _doneDates(habit.id);
-    final began = [
-      dateKey(habit.createdAt),
-      ...done,
-    ].reduce((a, b) => a.compareTo(b) < 0 ? a : b);
-    var planned = 0;
-    var completed = 0;
-    for (var d = 1; d <= _lastDay; d++) {
-      final date = DateTime(_selectedYear, _selectedMonth, d);
-      final key = dateKey(date);
-      if (key.compareTo(began) < 0) continue;
-      final isDone = done.contains(key);
-      if (habit.isDueOn(date) || isDone) planned++;
-      if (isDone) completed++;
-    }
-    if (planned == 0) return null;
-    if (!habit.isWeekly) return completed / planned;
-    return (completed / (planned / 7 * habit.weeklyTarget)).clamp(0, 1);
-  }
-
-  double overallCompletionRate() {
-    final rates = habits.map(habitCompletionRate).nonNulls;
-    if (rates.isEmpty) return 0;
-    return rates.reduce((a, b) => a + b) / rates.length;
-  }
-
-  List<MapEntry<Habit, double>> habitRanking() => [
-    for (final h in habits)
-      if (habitCompletionRate(h) case final rate?) MapEntry(h, rate),
-  ]..sort((a, b) => b.value.compareTo(a.value));
-
-  double dailyCompletionRate(int day) {
-    final date = DateTime(_selectedYear, _selectedMonth, day);
-    final planned = habitsFor(date);
-    if (planned.isEmpty) return 0;
-    return completedCountForDate(date) / planned.length;
   }
 }

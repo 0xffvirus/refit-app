@@ -21,7 +21,7 @@ flutter test test/services/backup_codec_test.dart  # Run a single test file
 ## Architecture
 
 **State management:** Provider (`ChangeNotifierProvider`) — global providers registered in `main.dart`:
-- `HabitProvider` — habits, habit entries, daily logs (mood/sleep), streaks, month navigation
+- `HabitProvider` — habits, habit entries, daily logs (mood/sleep), streaks
 - `FitnessProvider` — fitness weeks, nutrition, weight, steps, weekly assessments, body measurements, macro targets, step goal, health sync
 - `WaterProvider` — daily water entries and goal; follows "today" across midnight/resume
 - `FoodProvider` — food diary of the open day; day totals are kept in `nutrition_entries`
@@ -43,6 +43,8 @@ Async loads that can race (month/week/date switching) use `RequestSequencer` (`l
 **UI:** Direction set via a `Directionality` wrapper in `MaterialApp.builder`, driven by `LocaleProvider`. `MainShell` uses `IndexedStack` for tab persistence, with `Dock` (`lib/widgets/dock.dart`) over it: leave `Dock.spaceOf(context)` free at the bottom of a tab. Theme defined in `utils/app_theme.dart` with `AppColors` constants and `AppTheme.dark`; a coloured screen or sheet is wrapped in `InWorld` (`utils/world.dart`) and takes its colours from `World.of(context)`.
 
 **Home** (`lib/screens/today`): `planDay` in `ask.dart` decides what to ask and when, without any Flutter in it. Cards, resting screen and day sheet only show its plan.
+
+**Habits** (`lib/screens/habit_tracker`): `habit_grid_screen.dart` is the day as bands that are filled, and the month; `habit_screen.dart` is one habit and its past days; `habit_editor_screen.dart` asks one question per page for a new habit, and opens on its last page to change one. Log through `logHabit`, which gives the message with Undo. Icon and colour keys are stored in the database: add to `lib/utils/habit_icons.dart`, never rename. A habit's time is only its reminder.
 
 **Recipes** (`lib/screens/recipes`): the ones that come with the app are in `lib/utils/recipes.dart`, and their numbers are added up from `lib/utils/pantry.dart`, never typed. They are always drawn; only a person's own recipe shows photos, and only their own photos. Recipes stay on the phone.
 

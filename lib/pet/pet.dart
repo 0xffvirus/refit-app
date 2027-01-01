@@ -45,10 +45,21 @@ typedef Pose = Map<Joint, double>;
 typedef Frame = (int ms, Pose pose, VoidCallback? also);
 
 /// What he keeps doing.
-enum Habitually { idle, sit, hold, read, sleep, run, cheer }
+enum Habitually {
+  idle,
+  sit,
+  hold,
+  read,
+  write,
+  sleep,
+  run,
+  cheer,
+  think,
+  listen,
+}
 
 /// What he does once.
-enum PetAct { drink, eat, gym, hop, cheer, yawn, nod, poke, wave }
+enum PetAct { drink, eat, gym, stretch, hop, cheer, yawn, nod, poke, wave }
 
 /// The pet: his pose, his springs and what he is busy with. `PetView` moves
 /// and draws him.
@@ -74,7 +85,7 @@ class Pet extends ChangeNotifier {
 
   /// The object that stands here when he is small or off. Null when the scene
   /// already shows one.
-  final String? instead;
+  String? instead;
   final double insteadSize;
 
   PetMode mode = PetMode.full;
@@ -126,6 +137,9 @@ class Pet extends ChangeNotifier {
   /// What he holds, and its scale.
   (String, double)? item;
 
+  /// What his near hand holds by itself: a pen, or a phone at his ear.
+  (String, double)? tool;
+
   /// What stands there in his place right now.
   late String? thing = instead;
   double thingTime = 1;
@@ -164,7 +178,13 @@ class Pet extends ChangeNotifier {
     _over = const {};
     this.item = switch (what) {
       Habitually.read => (item ?? 'bookOpen', 0.86),
+      Habitually.write => ('pad', 0.72),
       Habitually.hold => (item!, size),
+      _ => null,
+    };
+    tool = switch (what) {
+      Habitually.write => ('pen', 0.5),
+      Habitually.listen => ('phone', 0.46),
       _ => null,
     };
     thing =
@@ -190,6 +210,23 @@ class Pet extends ChangeNotifier {
         Joint.lid: 0.6, Joint.px: sin(t * 1.6) * 0.5 + 0.2,
         Joint.py: 0.9, Joint.eF: 0.1,
       },
+      Habitually.write => (t) => {
+        Joint.hold: 1, Joint.sit: 1, Joint.nx: 62 + sin(t * 7) * 4, //
+        Joint.ny: -92 + sin(t * 3.1) * 4, Joint.fx: 104, Joint.fy: -62,
+        Joint.sn: 16, Joint.head: 8, Joint.lid: 0.66, Joint.px: 0.6,
+        Joint.py: 0.9, Joint.eF: 0.3,
+      },
+      Habitually.think => (t) => {
+        Joint.nx: 52, Joint.ny: -134, Joint.nb: 1, Joint.no: 0.2, //
+        Joint.fx: 52, Joint.fy: -84, Joint.head: -5, Joint.sn: -4,
+        Joint.px: 0.7, Joint.py: -0.8, Joint.lid: 0.9, Joint.sm: 0.1,
+        Joint.eF: 0.5 + sin(t * 1.1) * 0.2, Joint.tail: 0.4,
+      },
+      Habitually.listen => (_) => const {
+        Joint.nx: -48, Joint.ny: -186, Joint.no: 0.7, Joint.nb: -1, //
+        Joint.head: 6, Joint.lean: 5, Joint.eN: 1.06, Joint.eF: 1,
+        Joint.lid: 0.95, Joint.px: 0.9, Joint.py: 0, Joint.sm: 0.5,
+      },
       Habitually.sleep => (_) => const {Joint.curl: 1},
       Habitually.run => (t) => {
         Joint.walk: 1, Joint.lean: 9, Joint.nx: 30 + sin(t * 11) * 34, //
@@ -208,6 +245,8 @@ class Pet extends ChangeNotifier {
     Joint.nb: -1, Joint.fb: 1, Joint.no: 1, Joint.fo: 1, Joint.eF: 1,
     Joint.low: 0.5, Joint.mo: 0.75, Joint.sm: 1, Joint.head: -8,
     Joint.sn: -8, Joint.tail: 1, Joint.wag: 1, Joint.lid: 0.9,
+    // Whatever he was doing, he puts it down and stands up.
+    Joint.hold: 0, Joint.sit: 0,
   };
 
   /// Does something once and then goes back to what he was doing. Completes
@@ -226,6 +265,7 @@ class Pet extends ChangeNotifier {
       PetAct.drink => _drink(item ?? 'glass'),
       PetAct.eat => _eat(item ?? 'dates'),
       PetAct.gym => _gym(),
+      PetAct.stretch => _stretch(),
       PetAct.hop => [
         (
           0,
@@ -380,6 +420,21 @@ class Pet extends ChangeNotifier {
         null,
       ),
       (1560, const {}, null),
+    ];
+  }
+
+  List<Frame> _stretch() {
+    const wide = {
+      Joint.mo: 0.8, Joint.lid: 0.03, Joint.nx: -52.0, Joint.ny: -222.0, //
+      Joint.fx: 88.0, Joint.fy: -226.0, Joint.nb: -1.0, Joint.no: 1.0,
+      Joint.fo: 1.0, Joint.sq: 1.12, Joint.lean: -6.0, Joint.head: -10.0,
+      Joint.eN: 0.6, Joint.eF: 0.1, Joint.tail: 1.0,
+    };
+    return const [
+      (0, {Joint.sq: 0.9, Joint.lid: 0.3}, null),
+      (200, wide, null),
+      (1150, {Joint.lid: 0.9, Joint.sm: 1, Joint.sq: 0.96}, null),
+      (1600, {}, null),
     ];
   }
 

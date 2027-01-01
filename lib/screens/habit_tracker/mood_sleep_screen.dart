@@ -63,12 +63,16 @@ class _MoodSleepScreenState extends State<MoodSleepScreen> {
     final log = provider.getDailyLogForDate(date);
     final mood = log?.mood ?? 0;
     final sleep = _sleep ?? log?.sleepHours ?? 0;
+    final month = [
+      for (final e in provider.allLogs.values)
+        if (e.date.year == date.year && e.date.month == date.month) e,
+    ];
     final moods = [
-      for (final e in provider.dailyLogs)
+      for (final e in month)
         if (e.mood > 0) (e.date, e.mood.toDouble()),
     ];
     final nights = [
-      for (final e in provider.dailyLogs)
+      for (final e in month)
         if (e.sleepHours > 0) (e.date, e.sleepHours),
     ];
 

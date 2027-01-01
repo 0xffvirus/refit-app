@@ -334,6 +334,15 @@ class PetPainter extends CustomPainter {
         });
       }
     }
+    if (pet.tool case (final name, final k)?) {
+      _group(() {
+        _canvas
+          ..translate(hands.near.dx, hands.near.dy)
+          ..scale(k)
+          ..translate(-60, -62);
+        Drawing.object(name).paint(_canvas, world);
+      });
+    }
     _fill(near.arm.shift(const Offset(-2, 5)), _second);
     _fill(near.arm, _skin);
     _line(near.fingers, _skin, 9.5);

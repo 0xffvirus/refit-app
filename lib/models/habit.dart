@@ -7,10 +7,10 @@ class Habit {
   final int sortOrder;
   final DateTime createdAt;
 
-  /// A key of `habitIcons`; empty means the default icon.
+  /// What `habitArt` draws; empty means the default drawing.
   final String icon;
 
-  /// An index into `habitColors`.
+  /// A key of `habitWorlds`, or 0 for the colour that fits the drawing.
   final int color;
 
   /// One bit per weekday, Sunday first.
@@ -21,6 +21,9 @@ class Habit {
 
   /// How much counts as done, such as 20 pages. 1 is a plain checkbox.
   final int target;
+
+  /// `min`, `page`, `time` or `rial`, or a word someone typed in an earlier
+  /// version. Empty for a habit that is simply done.
   final String unit;
 
   /// Minutes after midnight, or null for no reminder.
@@ -81,19 +84,31 @@ class Habit {
     );
   }
 
-  Habit copyWith({String? name, int? sortOrder, bool? archived}) {
+  Habit copyWith({
+    String? name,
+    int? color,
+    String? icon,
+    int? weekdays,
+    int? weeklyTarget,
+    int? target,
+    String? unit,
+    int? Function()? reminderMinutes,
+    bool? archived,
+  }) {
     return Habit(
       id: id,
       name: name ?? this.name,
-      sortOrder: sortOrder ?? this.sortOrder,
+      sortOrder: sortOrder,
       createdAt: createdAt,
-      icon: icon,
-      color: color,
-      weekdays: weekdays,
-      weeklyTarget: weeklyTarget,
-      target: target,
-      unit: unit,
-      reminderMinutes: reminderMinutes,
+      icon: icon ?? this.icon,
+      color: color ?? this.color,
+      weekdays: weekdays ?? this.weekdays,
+      weeklyTarget: weeklyTarget ?? this.weeklyTarget,
+      target: target ?? this.target,
+      unit: unit ?? this.unit,
+      reminderMinutes: reminderMinutes == null
+          ? this.reminderMinutes
+          : reminderMinutes(),
       archived: archived ?? this.archived,
     );
   }

@@ -23,7 +23,8 @@ Refit is an offline-first habit tracking and fitness app built with Flutter. Hab
 
 ### Habits
 - Habits on chosen weekdays or a number of times a week, with amounts, icons and reminders
-- Streaks that respect days off, a month calendar and completion rates
+- Log all of it with a tap or part of it with a drag, and fill in days you forgot
+- Streaks that respect days off, and the last month of every habit
 - Archive a habit without losing its history
 - Daily mood and sleep logging
 
@@ -102,7 +103,7 @@ lib/
 ├── providers/             # ChangeNotifier state (habit, fitness, food, workout, water, locale)
 ├── screens/
 │   ├── today/             # Home: the pet asks one thing at a time
-│   ├── habit_tracker/     # Habits, editor, stats, mood & sleep
+│   ├── habit_tracker/     # Habits, one habit, editor, mood & sleep
 │   ├── food/              # Diary, search, barcode, meal estimates
 │   ├── recipes/           # Browse, cook and write recipes
 │   ├── fitness_tracker/   # Workouts, weeks, weight, steps, measurements

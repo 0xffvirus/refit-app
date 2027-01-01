@@ -111,62 +111,6 @@ void showCoachMarks({
 }
 
 // ═══════════════════════════════════════════════════════════════
-// Habits tab
-// ═══════════════════════════════════════════════════════════════
-
-/// First-visit tour: FAB + top-right action icons. The "tap a habit" step
-/// is deferred until the user has ≥ 1 habit (see [habitsDeferredTargets]).
-List<TargetFocus> habitsFirstVisitTargets({
-  required BuildContext context,
-  required GlobalKey fabKey,
-  required GlobalKey actionsKey,
-}) {
-  final l = AppLocalizations.of(context);
-  const total = 2;
-  return [
-    _target(
-      identify: 'habits_fab',
-      key: fabKey,
-      title: l.tutorialHabitsAddTitle,
-      body: l.tutorialHabitsAddBody,
-      step: 1,
-      total: total,
-      align: ContentAlign.top,
-      shape: ShapeLightFocus.Circle,
-    ),
-    _target(
-      identify: 'habits_actions',
-      key: actionsKey,
-      title: l.tutorialHabitsHistoryTitle,
-      body: l.tutorialHabitsHistoryBody,
-      step: 2,
-      total: total,
-      align: ContentAlign.bottom,
-    ),
-  ];
-}
-
-/// Deferred single-step tour shown the first time the user has at least
-/// one habit. Points at the first `_HabitCard`.
-List<TargetFocus> habitsDeferredTargets({
-  required BuildContext context,
-  required GlobalKey habitCardKey,
-}) {
-  final l = AppLocalizations.of(context);
-  return [
-    _target(
-      identify: 'habits_card',
-      key: habitCardKey,
-      title: l.tutorialHabitsTrackTitle,
-      body: l.tutorialHabitsTrackBody,
-      step: 1,
-      total: 1,
-      align: ContentAlign.bottom,
-    ),
-  ];
-}
-
-// ═══════════════════════════════════════════════════════════════
 // Fitness tab
 // ═══════════════════════════════════════════════════════════════
 

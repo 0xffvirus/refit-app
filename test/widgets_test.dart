@@ -3,17 +3,16 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:habit_game/l10n/app_localizations.dart';
 import 'package:habit_game/models/food_entry.dart';
-import 'package:habit_game/providers/habit_provider.dart';
+import 'package:habit_game/models/habit.dart';
 import 'package:habit_game/screens/food/food_sheets.dart';
 import 'package:habit_game/widgets/ui.dart';
 import 'package:habit_game/screens/habit_tracker/habit_grid_screen.dart';
 import 'package:habit_game/services/app_lock_service.dart';
 import 'package:habit_game/services/database_service.dart';
-import 'package:habit_game/services/tutorial_service.dart';
 import 'package:habit_game/widgets/app_lock_gate.dart';
-import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'app.dart';
 
 class _FakeLock extends AppLockService {
   bool answer = true;
@@ -152,26 +151,28 @@ void main() {
   testWidgets('habits move to today when the app returns on a new day', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({'tutorial_habits_seen': true});
-    await TutorialService.instance.reload();
     await DatabaseService.resetForTesting(path: inMemoryDatabasePath);
-    var now = DateTime(2026, 12, 31, 23, 50);
-    final provider = HabitProvider();
-    await tester.pumpWidget(
-      ChangeNotifierProvider.value(
-        value: provider,
-        child: _app(HabitGridScreen(clock: () => now)),
+    await tester.runAsync(
+      () => DatabaseService().insertHabit(
+        Habit(
+          id: 'h',
+          name: 'Read',
+          sortOrder: 0,
+          createdAt: DateTime(2026, 12),
+          weekdays: 1 << DateTime.friday,
+        ),
       ),
     );
-    await tester.pump();
-    expect(find.text('Today'), findsOneWidget);
+    var now = DateTime(2026, 12, 31, 23, 50); // a Thursday
+    await tester.pumpWidget(refit(HabitGridScreen(clock: () => now)));
+    await settle(tester);
+    expect(find.text('No habits planned today'), findsOneWidget);
 
     _leave(tester);
     now = DateTime(2027, 1, 1, 8);
     _return(tester);
-    await tester.pump();
-    expect(find.text('Today'), findsOneWidget);
-    expect((provider.selectedYear, provider.selectedMonth), (2027, 1));
+    await settle(tester);
+    expect(find.text('Read'), findsOneWidget);
   });
 
   testWidgets('unreadable food amounts show an error and are not saved', (

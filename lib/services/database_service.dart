@@ -553,20 +553,6 @@ class DatabaseService {
     await db.delete('habits', where: 'id = ?', whereArgs: [habitId]);
   }
 
-  Future<void> reorderHabits(List<Habit> habits) async {
-    final db = await database;
-    final batch = db.batch();
-    for (int i = 0; i < habits.length; i++) {
-      batch.update(
-        'habits',
-        {'sort_order': i},
-        where: 'id = ?',
-        whereArgs: [habits[i].id],
-      );
-    }
-    await batch.commit(noResult: true);
-  }
-
   // ── Habit Entries ──
 
   Future<List<HabitEntry>> fetchHabitEntries() async {
