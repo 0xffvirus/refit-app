@@ -22,6 +22,7 @@ import 'services/health_service.dart';
 import 'services/notification_service.dart';
 import 'services/tutorial_service.dart';
 import 'utils/app_theme.dart';
+import 'widgets/pressable.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -298,7 +299,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     String label,
   ) {
     final isActive = _currentIndex == index;
-    return GestureDetector(
+    return Pressable(
       onTap: () {
         if (index != _currentIndex) {
           // Dismiss any in-flight tutorial on the old tab without marking
@@ -311,7 +312,6 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         });
         _handleTabEntered(index);
       },
-      behavior: HitTestBehavior.opaque,
       child: SizedBox(
         width: 64,
         child: Column(
