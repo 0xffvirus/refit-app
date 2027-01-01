@@ -20,7 +20,7 @@ const _appleTermsUrl =
 /// Uses a month, as the server counts them.
 const _plusUses = 50, _freeUses = 5;
 
-/// What Refit Plus pays for, its price, and the one-time supporter purchase.
+/// What Dibs Plus pays for, its price, and the one-time supporter purchase.
 class PlusScreen extends StatefulWidget {
   const PlusScreen({super.key});
 

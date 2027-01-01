@@ -1156,8 +1156,9 @@ class AppLocalizations {
     'Couldn’t open the camera or your photos. Allow them in Settings.',
   );
 
-  // ── Refit Plus ──
-  String get plus => 'Refit Plus';
+  // ── Dibs Plus ──
+  String get appName => _t('دبس', 'Dibs');
+  String get plus => _t('دبس بلس', 'Dibs Plus');
   String get plusShort => _t('بلس', 'Plus');
   String get free => _t('مجاني', 'Free');
   String get plusTitle => _t(

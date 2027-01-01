@@ -1,62 +1,71 @@
-# App Store Listing — Refit
+# App Store listing (English)
 
-## Promotional Text (170 chars)
-Build better habits, track your fitness, and take control of your health — all in one beautifully designed app. Start your journey with Refit today!
+The pictures are in `store/`, see the README.
 
-## Description (4,000 chars)
-Refit is your all-in-one companion for building lasting habits and tracking your fitness journey. Whether you're looking to establish a daily routine, monitor your nutrition, or track your body transformation — Refit has everything you need in one clean, focused app.
+## Name (30)
+Dibs: Habits, Food & Workouts
 
-**Habits That Stick**
-- Create custom daily habits and track your progress
-- Visual streaks to keep you motivated
-- Weekly overview to see your consistency at a glance
-- Daily mood and sleep logging
+## Subtitle (30)
+He asks. You tap. It is logged
 
-**Fitness Tracking**
-- Weekly nutrition tracking with calorie and macro goals
-- Weight tracking with progress over time
-- Body measurements with photo comparisons
-- Weekly assessments to reflect on your progress
-- Customizable macro targets (protein, carbs, fats)
+## Promotional text (170)
+Meet Dibs, a jerboa who asks one thing at a time: some water? what's for lunch? one more set? Answer with a tap, and he does it with you. Free, no account, no ads.
 
-**Designed for You**
-- Beautiful dark theme that's easy on the eyes
-- Full Arabic and English language support
-- Simple, intuitive interface — no clutter, no distractions
-- Backup and restore your data anytime
+## Description (4,000)
+Dibs is a jerboa, and he asks you one thing at a time. Some water? What's for lunch? One more set? Tap yes and it is logged, and he does it too. Look after yourself and his home fills up with what you did.
 
-**Privacy First**
-- All your data stays on your device
-- No account required
-- No ads, no tracking
+HABITS
+- Your day as bands you fill, all at once or a little at a time
+- Chosen weekdays, or a number of times a week
+- Reminders and quiet hours
+- Forgot a day? Fill it in later
 
-Refit doesn't try to do everything. It focuses on what matters: helping you show up every day, build consistency, and see real progress. Download Refit and start building the life you want — one habit at a time.
+FOOD AND WATER
+- Home food is in there: kabsa, ful, dates and many more
+- Scan a barcode or type a name
+- Recipes you can cook step by step, and your own with your photos
+- Water in the glass or bottle you really use
 
-## Keywords (100 chars)
-habits,fitness,tracker,nutrition,weight,streaks,health,routine,workout,macros,calories,body,goals
+WORKOUTS
+- One set at a time: turn the weight, lift, rest
+- Exercises you move with your finger to see how they go
+- A program made for your days, records and past workouts
 
-## Support URL
-_(leave empty or add your support URL)_
+FASTING
+- Ramadan, weekdays and the white days
+- Suhoor, iftar and the days to make up
+- Water and food follow the fasting day
 
-## Marketing URL
-_(leave empty or add your marketing URL)_
+PROGRESS
+- Lifts, weight, habits and steps, one story at a time
+- Sleep and mood, body measurements and photos
+- Numbers that went up or down, and never a word about good or bad
 
-## What to Test (TestFlight)
-- Create, complete, and reorder daily habits
-- Check habit streaks and weekly progress
-- Navigate between weeks in the fitness tracker
-- Log nutrition (calories, protein, carbs, fats) and verify macro averages
-- Log weight entries and track progress over time
-- Set and update step goals
-- Add water intake and verify it syncs to Apple Health
-- Take body measurements and attach photos
-- Complete a weekly assessment
-- Switch between Arabic and English languages
-- Backup and restore data
-- Verify dark theme displays correctly across all screens
+YOURS
+- Everything stays on your phone. No account, no ads, no tracking
+- Backup to a file you keep, and a lock with your face or finger
+- Apple Health, if you turn it on
+- Arabic and English, each written for its own direction
 
-## Version
-1.0
+Your pet can be big, small or away, as you like.
+
+## Keywords (100)
+habit,tracker,water,calories,food,diary,gym,workout,weight,fasting,ramadan,sleep,mood,steps,streak
+
+## When Dibs Plus is on sale
+Only add this to the description once the subscription is in the store:
+
+Dibs Plus is optional and pays for the AI: say what you did and watch it land, estimate a meal from a photo, and get a letter about your week. Everything else stays free.
+
+## What to test (TestFlight)
+- Answer a few questions on Home, and take one back with Undo
+- Finish every habit of the day and see what he does
+- Fill a habit band a little, then all of it
+- Log a dish, scan a barcode, cook a recipe
+- Start a workout, turn the weight, rest, finish
+- Turn on fasting and look at the sky
+- Make a backup and restore it
+- Switch between Arabic and English
 
 ## Copyright
-2025 Refit
+2026 Dibs

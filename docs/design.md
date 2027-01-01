@@ -19,3 +19,10 @@ One question at a time, asked by a friend. Dibs, a lime jerboa, asks, does it wi
 - **Motion:** springs for what the finger moves, 200 to 400 ms for the rest. With reduced motion everything jumps to its end.
 
 Shared parts are in `lib/widgets/ui.dart`, `dock.dart` and `wheel.dart`, worlds in `lib/utils/world.dart`, text styles in `lib/utils/app_theme.dart`.
+
+## The brand
+
+- The name is Dibs, دبس in Arabic. People may still call their pet something else.
+- The symbol is the Ears: his face in one colour, with the eyes as holes. Dark on lime, or lime on near black. No outline, shadow or gradient, and never a second colour.
+- Opening: about a second. He opens his eyes, glances, his ears spring up, he hops, and the app opens from the middle. Nothing waits for it longer than the app needs itself, and nobody sees it with reduced motion.
+- App Store pictures: one question, one world, him doing it, and the answer to tap. Numbers in them are ones the app itself has.

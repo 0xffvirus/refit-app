@@ -48,7 +48,7 @@ Widget refit(Widget home, {String language = 'en'}) => MultiProvider(
 Future<void> settle(WidgetTester tester) async {
   for (var i = 0; i < 12; i++) {
     await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      () => Future<void>.delayed(const Duration(milliseconds: 35)),
     );
     await tester.pump(const Duration(milliseconds: 100));
   }

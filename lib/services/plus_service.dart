@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
-/// Refit Plus and the one-time supporter purchase, sold through RevenueCat.
+/// Dibs Plus and the one-time supporter purchase, sold through RevenueCat.
 ///
 /// The keys come from `--dart-define`. Without them nothing about payments
 /// appears in the app and RevenueCat is never contacted.

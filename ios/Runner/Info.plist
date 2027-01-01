@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Refit</string>
+	<string>Dibs</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -15,7 +15,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Refit</string>
+	<string>Dibs</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -27,7 +27,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Refit uses the camera to scan food barcodes and to take meal and progress photos.</string>
+	<string>Dibs uses the camera to scan food barcodes and to take meal and progress photos.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>This app uses Face ID to unlock your data when App Lock is on.</string>
 	<key>NSHealthShareUsageDescription</key>
@@ -35,11 +35,11 @@
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>This app needs to save nutrition, weight, sleep, and steps data to the Health app.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Refit listens only while you tell it what you did, after you tap the microphone.</string>
+	<string>Dibs listens only while you tell it what you did, after you tap the microphone.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Refit lets you choose photos of your progress and your meals.</string>
+	<string>Dibs lets you choose photos of your progress and your meals.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Your speech is turned into text so that Refit can log what you say.</string>
+	<string>Your speech is turned into text so that Dibs can log what you say.</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>

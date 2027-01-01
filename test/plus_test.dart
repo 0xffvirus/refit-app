@@ -127,7 +127,7 @@ void main() {
     await tester.pumpWidget(refit(const SettingsScreen()));
     await settle(tester);
     expect(find.text('Calculators'), findsOneWidget);
-    expect(find.text('Refit Plus'), findsNothing);
+    expect(find.text('Dibs Plus'), findsNothing);
     expect(find.text('Support the app once'), findsNothing);
 
     await tester.pumpWidget(refit(const AddFoodScreen()));

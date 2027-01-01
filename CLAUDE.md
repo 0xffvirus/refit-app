@@ -68,7 +68,7 @@ Async loads that can race (month/week/date switching) use `RequestSequencer` (`l
 
 **Health sync** never overwrites entries typed by hand: `nutrition_entries` and `weight_entries` have a `from_health` flag, and so has `daily_logs`: sleep sync leaves mood, and a night set by hand, alone.
 
-**Refit Plus:** `lib/screens/plus`, `lib/services/plus_service.dart`, `lib/services/refit_ai.dart` and the server in `supabase/`. Setup is in the README. Only features with a running cost may be paid; never move a free feature behind it. Nothing is sent before `agreedToSend`. The app is not trusted: the server checks the entitlement and the quota.
+**Dibs Plus:** `lib/screens/plus`, `lib/services/plus_service.dart`, `lib/services/refit_ai.dart` and the server in `supabase/`. Setup is in the README. Only features with a running cost may be paid; never move a free feature behind it. Nothing is sent before `agreedToSend`. The app is not trusted: the server checks the entitlement and the quota.
 
 **Tell him** (`lib/screens/tell`): a sentence becomes log entries. `Ears` (`lib/services/ears.dart`) turns speech into words on the phone, `RefitAi.understand` sends them with the names of habits and exercises, `cleanTold` on the server checks what comes back, and `Landing` logs each part for today and gives its Undo. A new kind needs all three: the `Tell` schema, `SaidKind` and `Landing`. The sample sentences only fill the field, because they are not true.
 
@@ -77,6 +77,8 @@ Async loads that can race (month/week/date switching) use `RequestSequencer` (`l
 **App lock:** `AppLockGate` wraps the whole app in `MaterialApp.builder`; `AppLockService` holds the setting.
 
 **Settings** (`lib/screens/settings`): `settings_screen.dart` is the list, small settings are sheets in `settings_sheets.dart`. `reminders_screen.dart` shows everything that rings and the quiet hours, which `reminder_schedule.dart` applies. `backup_screen.dart` shows both sides before it replaces anything and keeps a copy for Undo. Calculator formulas are in `lib/utils/calculations.dart`. `appVersion` must match `pubspec.yaml` (a test checks it).
+
+**The brand:** the app is called Dibs (دبس). The package, bundle ids, database, store products and server names still say `habit_game` or `refit`, and must not change. `lib/art/brand.dart` has his symbol (the Ears) and the wordmarks; `flutter test tool/brand.dart` draws every icon, launch picture and App Store picture (`store/`) from it. `Opening` starts as the launch picture, so change both together, and is skipped with reduced motion.
 
 **First run** (`lib/screens/onboarding`): six steps, and every one can be skipped. Goals are only saved at the end. Show a new feature where it is used, not in a tour.
 

@@ -23,6 +23,7 @@ import 'screens/today/today_screen.dart';
 import 'screens/water_tracker/water_tracking_screen.dart';
 import 'models/user_profile.dart';
 import 'screens/onboarding/onboarding_screen.dart';
+import 'screens/opening.dart';
 import 'services/app_lock_service.dart';
 import 'services/database_service.dart';
 import 'services/fasting_service.dart';
@@ -85,7 +86,7 @@ class HabitGameApp extends StatelessWidget {
       child: Consumer<LocaleProvider>(
         builder: (context, localeProvider, _) {
           return MaterialApp(
-            title: 'Refit',
+            onGenerateTitle: (context) => AppLocalizations.of(context).appName,
             debugShowCheckedModeBanner: false,
             locale: localeProvider.locale,
             supportedLocales: const [Locale('ar'), Locale('en')],
@@ -112,7 +113,7 @@ class HabitGameApp extends StatelessWidget {
   }
 }
 
-/// Decides between onboarding and the main shell. The profile future is
+/// Plays the opening, then decides between onboarding and the main shell. The profile future is
 /// cached in state so locale changes (which rebuild [MaterialApp]) don't
 /// re-query the database, and a failed open shows a retry instead of an
 /// endless spinner.
@@ -125,6 +126,7 @@ class _StartupGate extends StatefulWidget {
 
 class _StartupGateState extends State<_StartupGate> {
   late Future<UserProfile> _profile = DatabaseService().fetchUserProfile();
+  bool _opening = true;
 
   void _retry() {
     setState(() => _profile = DatabaseService().fetchUserProfile());
@@ -132,6 +134,20 @@ class _StartupGateState extends State<_StartupGate> {
 
   @override
   Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        _app(),
+        if (_opening && !MediaQuery.disableAnimationsOf(context))
+          Opening(
+            ready: _profile,
+            onDone: () => setState(() => _opening = false),
+          ),
+      ],
+    );
+  }
+
+  Widget _app() {
     return FutureBuilder<UserProfile>(
       future: _profile,
       builder: (context, snapshot) {

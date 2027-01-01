@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="AppIcons/appstore.png" width="140" alt="Refit logo" />
+  <img src="AppIcons/appstore.png" width="140" alt="Dibs logo" />
 </p>
 
-<h1 align="center">Refit</h1>
+<h1 align="center">Dibs</h1>
 
 <p align="center">
   Build lasting habits, track your fitness, and stay hydrated — one day at a time.
@@ -17,7 +17,7 @@
 
 ---
 
-Refit is an offline-first habit tracking and fitness app built with Flutter. Habits, food, water, workouts, weight and fasting share one dark-themed app. No account, no ads, no tracking: your data stays on your device, except what you choose to send (see [Privacy](#privacy)).
+Dibs (دبس) is an offline-first habit tracking and fitness app built with Flutter. Dibs the jerboa asks about habits, food, water, workouts, weight and fasting, one thing at a time, and does them with you. No account, no ads, no tracking: your data stays on your device, except what you choose to send (see [Privacy](#privacy)).
 
 ## Features
 
@@ -60,7 +60,7 @@ Refit is an offline-first habit tracking and fitness app built with Flutter. Hab
 - Optional app lock (face, fingerprint or device passcode)
 - A pet, Dibs, who can be renamed, made small or turned off
 - A first run of about a minute, with no account
-- Refit Plus, optional: say or type what you did and watch it land in the right places, meal estimates, and a letter about your week, by AI
+- Dibs Plus, optional: say or type what you did and watch it land in the right places, meal estimates, and a letter about your week, by AI
 
 ## Screenshots
 
@@ -115,7 +115,7 @@ lib/
 │   ├── workout/           # Program, one set at a time, exercises, past workouts
 │   ├── fasting/           # Fasting mode
 │   ├── progress/          # Lifts, weight, habits, steps, the week, body
-│   ├── plus/              # Refit Plus and consent
+│   ├── plus/              # Dibs Plus and consent
 │   ├── tell/              # Say or type what you did
 │   ├── water_tracker/     # Water intake
 │   ├── settings/          # Settings, pet, reminders, backup, calculators, profile
@@ -168,9 +168,9 @@ Release builds are never signed with the debug key implicitly — they fail with
 
 For a local release build you don't intend to distribute (e.g. `flutter run --release`), you can opt into debug signing explicitly with `REFIT_ALLOW_DEBUG_SIGNING=true`.
 
-## Refit Plus
+## Dibs Plus
 
-Everything that runs on the phone is free. Refit Plus only pays for features with a running cost: turning a sentence you say or type into log entries, estimating a meal from a photo or a sentence, and writing a letter about your week. Builds without the keys below show nothing about payments.
+Everything that runs on the phone is free. Dibs Plus only pays for features with a running cost: turning a sentence you say or type into log entries, estimating a meal from a photo or a sentence, and writing a letter about your week. Builds without the keys below show nothing about payments.
 
 1. **App Store Connect:** a yearly auto-renewing subscription `refit_plus_yearly`, and a non-consumable `refit_supporter`.
 2. **RevenueCat:** an entitlement `plus` attached to the subscription only. In the current offering, the annual package holds the subscription and a custom package `supporter` holds the other product.
@@ -194,15 +194,25 @@ Before releasing it, update the App Store privacy answers and store text (purcha
 
 Server tests: `cd supabase/functions/refit-ai && deno test`.
 
+## Icons and store pictures
+
+The app icons, launch pictures, web icons and the App Store pictures in `store/` are drawn by the app's own code. After changing `lib/art/brand.dart` or a picture, draw them again and never edit them by hand:
+
+```bash
+flutter test tool/brand.dart
+```
+
+The store texts are in `appstore_listing.md` and `appstore_listing_ar.md`.
+
 ## Platform Notes
 
 - **iOS:** Health sync (nutrition, weight, sleep, steps read; water write) uses Apple HealthKit. Usage descriptions are declared in `ios/Runner/Info.plist`; enable the HealthKit capability in Xcode before building. The camera and photo library are used for barcodes, progress photos and meal estimates, and the microphone and speech recognition for telling the app what you did.
 - **Android:** Health sync is not available — Health Connect is not integrated, so the Apple Health section is hidden and all fitness data is entered manually. Water reminders request the notification permission (Android 13+) and use inexact scheduling, so no exact-alarm permission is needed; they are restored after a reboot.
-- **Storage:** Everything is stored locally with sqflite. Only product search and Refit Plus use the internet.
+- **Storage:** Everything is stored locally with sqflite. Only product search and Dibs Plus use the internet.
 
 ## Privacy
 
-Your data stays on your device and no account is needed. Two things use the internet, only when you ask: product search sends the words or barcode to Open Food Facts, and Refit Plus sends the sentence, meal or weekly averages you choose. See [privacy_policy.md](privacy_policy.md) for details.
+Your data stays on your device and no account is needed. Two things use the internet, only when you ask: product search sends the words or barcode to Open Food Facts, and Dibs Plus sends the sentence, meal or weekly averages you choose. See [privacy_policy.md](privacy_policy.md) for details.
 
 ## Contributing
 

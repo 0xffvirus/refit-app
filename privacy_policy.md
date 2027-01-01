@@ -1,14 +1,14 @@
-# Privacy Policy — Refit
+# Privacy Policy — Dibs
 
 **Last Updated: January 2, 2027**
 
 ## Introduction
 
-Refit ("we", "our", "the app") is a habit tracking and fitness app. Your privacy is important to us. This Privacy Policy explains how the app handles your information.
+Dibs ("we", "our", "the app") is a habit tracking and fitness app. Your privacy is important to us. This Privacy Policy explains how the app handles your information.
 
 ## Data Collection
 
-All data you enter into the app is stored locally on your device. It leaves the device only in the cases listed under "When Refit Uses the Internet", and only when you ask for that feature.
+All data you enter into the app is stored locally on your device. It leaves the device only in the cases listed under "When Dibs Uses the Internet", and only when you ask for that feature.
 
 The app does not:
 - Require account creation or login
@@ -16,11 +16,11 @@ The app does not:
 - Display advertisements
 - Sell your data
 
-## When Refit Uses the Internet
+## When Dibs Uses the Internet
 
 **Product search and barcodes.** The words you search for or the barcode you scan are sent to Open Food Facts to find the product. Nothing else about you is sent.
 
-**Purchases (Refit Plus and the supporter purchase).** Payments are handled by Apple or Google. We use RevenueCat to check purchases. It receives a random ID for this installation, your purchase history in this app, and basic device information. We never see your payment details.
+**Purchases (Dibs Plus and the supporter purchase).** Payments are handled by Apple or Google. We use RevenueCat to check purchases. It receives a random ID for this installation, your purchase history in this app, and basic device information. We never see your payment details.
 
 **Telling the app what you did, meal estimates and the weekly letter.** These are optional and ask for your permission first.
 - When you tell the app what you did, the sentence is sent with the names of your habits and exercises, so that it can be matched to them. If you speak, your phone's own speech recognition turns your voice into text; depending on your phone and its settings, Apple or Google may do that on their servers. We never receive the recording.
@@ -48,10 +48,10 @@ This data is stored in a local database on your device. You can export a backup 
 
 ## Apple HealthKit
 
-Refit may request access to Apple HealthKit to read and write health data including nutrition, weight, sleep, and step count. This data is:
+Dibs may request access to Apple HealthKit to read and write health data including nutrition, weight, sleep, and step count. This data is:
 
 - Only accessed with your explicit permission
-- Used to sync information between Refit and the Health app on your device
+- Used to sync information between Dibs and the Health app on your device
 - Never used for advertising or sold
 - Sent elsewhere only as part of the weekly averages described above, if you agree to that and ask for a weekly letter
 
@@ -59,7 +59,7 @@ You can revoke HealthKit access at any time through your device's Settings > Hea
 
 ## Camera and Photo Library
 
-Refit may request access to your device's camera and photo library to scan barcodes, to photograph a meal for an estimate (see above), and to store body measurement progress photos. Progress photos are:
+Dibs may request access to your device's camera and photo library to scan barcodes, to photograph a meal for an estimate (see above), and to store body measurement progress photos. Progress photos are:
 
 - Stored locally on your device
 - Never uploaded, transmitted, or shared
@@ -67,15 +67,15 @@ Refit may request access to your device's camera and photo library to scan barco
 
 ## Microphone
 
-Refit uses the microphone only while you are telling it what you did, and only after you tap the microphone button. Nothing is recorded or kept. You can always type instead.
+Dibs uses the microphone only while you are telling it what you did, and only after you tap the microphone button. Nothing is recorded or kept. You can always type instead.
 
 ## Data Backup and Restore
 
-Refit provides a backup and restore feature that exports your data and progress photos as a file stored on your device. You control where this file is saved and shared. We have no access to your backup files.
+Dibs provides a backup and restore feature that exports your data and progress photos as a file stored on your device. You control where this file is saved and shared. We have no access to your backup files.
 
 ## Children's Privacy
 
-Refit does not knowingly collect any personal information from children. The optional features that use the internet are not meant for children.
+Dibs does not knowingly collect any personal information from children. The optional features that use the internet are not meant for children.
 
 ## Data Deletion
 
