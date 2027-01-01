@@ -26,7 +26,7 @@ flutter test test/services/backup_codec_test.dart  # Run a single test file
 - `WaterProvider` — daily water entries and goal; follows "today" across midnight/resume
 - `FoodProvider` — food diary of the open day; day totals are kept in `nutrition_entries`
 - `RecipeProvider` — own recipes with photos, saved recipes, the unfinished draft
-- `WorkoutProvider` — workouts, sets, records
+- `WorkoutProvider` — workouts, sets, records, the program, rest and pause
 - `FastingService.instance` — fasting mode, times and days to make up
 - `PlusService.instance` — RevenueCat; does nothing without `--dart-define` keys
 - `PetService.instance` — how much of the pet shows: full, small or off
@@ -34,11 +34,11 @@ flutter test test/services/backup_codec_test.dart  # Run a single test file
 
 Async loads that can race (month/week/date switching) use `RequestSequencer` (`lib/utils/request_sequencer.dart`) so stale results are dropped.
 
-**Data layer:** Single `DatabaseService` singleton using sqflite. Entity tables use UUID primary keys; singleton tables (`macro_targets`, `water_goal`, `step_goal`, `user_profile`) use a fixed `id = 1` row and are written via upsert. Database is at schema version 9 — bump `_databaseVersion` and add an `_onUpgrade` step for schema changes. Models use `toMap()`/`fromMap()` for serialization.
+**Data layer:** Single `DatabaseService` singleton using sqflite. Entity tables use UUID primary keys; singleton tables (`macro_targets`, `water_goal`, `step_goal`, `user_profile`) use a fixed `id = 1` row and are written via upsert. Database is at schema version 10 — bump `_databaseVersion` and add an `_onUpgrade` step for schema changes. Models use `toMap()`/`fromMap()` for serialization.
 
 **Backup/restore:** Export is a zip (`backup.json` + `photos/`); import also accepts the older plain JSON. `lib/services/backup_codec.dart` is the source of truth for backed-up tables, column types, and singleton defaults; it validates a backup fully (version, tables, columns, types, references) before `importFromJson` replaces data in a single transaction. Keep it in sync with the schema when adding tables or columns.
 
-**Key tables:** `habits`, `habit_entries`, `food_entries`, `workouts`, `workout_sets`, `daily_logs`, `fitness_weeks`, `nutrition_entries`, `weight_entries`, `weekly_assessments`, `body_measurements`, `macro_targets`, `water_goal`, `water_entries`, `step_entries`, `step_goal`, `user_profile`, `recipes`, `saved_recipes`
+**Key tables:** `habits`, `habit_entries`, `food_entries`, `workouts`, `workout_sets`, `program`, `daily_logs`, `fitness_weeks`, `nutrition_entries`, `weight_entries`, `weekly_assessments`, `body_measurements`, `macro_targets`, `water_goal`, `water_entries`, `step_entries`, `step_goal`, `user_profile`, `recipes`, `saved_recipes`
 
 **UI:** Direction set via a `Directionality` wrapper in `MaterialApp.builder`, driven by `LocaleProvider`. `MainShell` uses `IndexedStack` for tab persistence, with `Dock` (`lib/widgets/dock.dart`) over it: leave `Dock.spaceOf(context)` free at the bottom of a tab. Theme defined in `utils/app_theme.dart` with `AppColors` constants and `AppTheme.dark`; a coloured screen or sheet is wrapped in `InWorld` (`utils/world.dart`) and takes its colours from `World.of(context)`.
 
@@ -47,6 +47,8 @@ Async loads that can race (month/week/date switching) use `RequestSequencer` (`l
 **Habits** (`lib/screens/habit_tracker`): `habit_grid_screen.dart` is the day as bands that are filled, and the month; `habit_screen.dart` is one habit and its past days; `habit_editor_screen.dart` asks one question per page for a new habit, and opens on its last page to change one. Log through `logHabit`, which gives the message with Undo. Icon and colour keys are stored in the database: add to `lib/utils/habit_icons.dart`, never rename. A habit's time is only its reminder.
 
 **Recipes** (`lib/screens/recipes`): the ones that come with the app are in `lib/utils/recipes.dart`, and their numbers are added up from `lib/utils/pantry.dart`, never typed. They are always drawn; only a person's own recipe shows photos, and only their own photos. Recipes stay on the phone.
+
+**Workout** (`lib/screens/workout`): start or carry on a workout only through `openWorkout`. `nextSet` in `lib/models/program.dart` decides what comes next. `LiveScreen` shows one set; leaving it with no sets throws the workout away, and the last planned set finishes it. `lib/figure` draws the athlete: one pose function per exercise in `lifts.dart`, driven by a 0–1 position, so a finger can move it. Exercise keys are stored in the database: add to `lib/utils/exercises.dart`, never rename.
 
 **Pet and drawings:** `lib/pet` and `lib/art` are painted from paths, with no image files. Add objects to `lib/art/drawings.dart`. The pet is never sad, never asks for anything for himself, and never appears with Quran or prayer (`isPrayer`).
 

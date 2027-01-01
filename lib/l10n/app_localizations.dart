@@ -1,5 +1,7 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import '../figure/muscles.dart';
+import '../models/program.dart';
 import '../utils/number_input.dart';
 
 class AppLocalizations {
@@ -601,22 +603,13 @@ class AppLocalizations {
 
   // ── Workouts ──
   String get workouts => _t('التمارين', 'Workouts');
-  String get startWorkout => _t('ابدأ تمريناً', 'Start workout');
-  String get resumeWorkout => _t('أكمل التمرين', 'Resume workout');
-  String showAll(int n) => _t('اعرض الكل ($n)', 'Show all $n');
-  String get weekContents => _t(
-    'الأكل والوزن والخطوات والقياسات',
-    'Food, weight, steps and measurements',
-  );
-  String get finishWorkout => _t('أنهِ التمرين', 'Finish workout');
-  String get addExercise => _t('أضف تمريناً', 'Add exercise');
-  String get addSet => _t('أضف جولة', 'Add set');
-  String get searchExercise =>
-      _t('ابحث أو اكتب اسم تمرين', 'Search or type an exercise');
+  String get addExercise => _t('أضف تمريناً', 'Add an exercise');
+  String get addSet => _t('أضف جولة', 'Add a set');
   String useName(String name) => _t('أضف «$name»', 'Add “$name”');
   String get reps => _t('التكرارات', 'Reps');
-  String get weightKg => _t('الوزن (كجم)', 'Weight (kg)');
-  String get bodyweight => _t('وزن الجسم', 'Bodyweight');
+  String get seconds => _t('الثواني', 'Seconds');
+  String get sets => _t('الجولات', 'Sets');
+  String get rest => _t('الراحة', 'Rest');
   String setCount(int n) => _t(
     n == 1
         ? 'جولة واحدة'
@@ -627,21 +620,274 @@ class AppLocalizations {
         : '$n جولة',
     n == 1 ? '1 set' : '$n sets',
   );
-  String lastTime(String sets) =>
-      _t('المرة الماضية: $sets', 'Last time: $sets');
-  String get newRecord => _t('رقم قياسي جديد', 'New record');
-  String get records => _t('أرقامك القياسية', 'Your records');
+  String repCount(int n) => _t(
+    n == 1
+        ? 'تكرار واحد'
+        : n == 2
+        ? 'تكراران'
+        : n <= 10
+        ? '$n تكرارات'
+        : '$n تكراراً',
+    n == 1 ? '1 rep' : '$n reps',
+  );
+  String repsWord(int n) =>
+      _t(n > 2 && n <= 10 ? 'تكرارات' : 'تكرار', n == 1 ? 'rep' : 'reps');
+  String secondCount(int n) =>
+      _t(n > 2 && n <= 10 ? '$n ثوانٍ' : '$n ثانية', '$n sec');
+  String exerciseCount(int n) => _t(
+    n == 1
+        ? 'تمرين واحد'
+        : n == 2
+        ? 'تمرينان'
+        : n <= 10
+        ? '$n تمارين'
+        : '$n تمريناً',
+    n == 1 ? '1 exercise' : '$n exercises',
+  );
+
+  /// A line of small facts.
+  String listed(Iterable<String> parts) => parts.join(_t('، ', ', '));
+  String about(String what) => _t('نحو $what', 'about $what');
+
+  String dayName(DayKind day) => _t(
+    'راحة,دفع,سحب,أرجل,علوي,سفلي,كل الجسم,صدر وظهر,أكتاف وذراع',
+    'Rest,Push,Pull,Legs,Upper,Lower,Full body,Chest and back,Arms',
+  ).split(',')[day.index];
+  String dayShort(DayKind day) => _t(
+    'راحة,دفع,سحب,أرجل,علوي,سفلي,كامل,صدر,ذراع',
+    'Rest,Push,Pull,Legs,Upper,Lower,Full,Chest,Arms',
+  ).split(',')[day.index];
+
+  /// What a workout is called: one without a day of the program has no name.
+  String workoutName(DayKind? day) => day == null || day == DayKind.rest
+      ? _t('تمرين', 'Workout')
+      : dayName(day);
+  String dayToday(DayKind? day) =>
+      _t('اليوم ${workoutName(day)}', '${workoutName(day)} today');
+  String dayOn(DayKind? day, DateTime date) => _t(
+    '${weekdays[date.weekday % 7]}: ${workoutName(day)}',
+    '${workoutName(day)} on ${weekdays[date.weekday % 7]}',
+  );
+  String restOn(DateTime date) => _t(
+    '${weekdays[date.weekday % 7]}: راحة',
+    'Rest on ${weekdays[date.weekday % 7]}',
+  );
+  String get restNote => _t(
+    'لا أوزان اليوم، النوم يكمل العمل.',
+    'Nothing to lift. Sleep does this part.',
+  );
+  String get trainAnyway => _t('أريد أن أتمرّن', 'Train anyway');
+  String get carryOn => _t('أكمل التمرين', 'Carry on');
+  String get seeDone => _t('شاهد ما فعلت', 'See what you did');
+  String get seeExercises => _t('شاهد التمارين', 'See the exercises');
+  String get changeDay => _t('عدّل هذا اليوم', 'Change this day');
+  String get allExercises => _t('كل التمارين', 'All exercises');
+  String get newProgram => _t('برنامج جديد', 'New program');
+  String get pastWorkouts => _t('التمارين السابقة', 'Past workouts');
+  String get makeYourWeek => _t('كوّن أسبوعك', 'Make your week');
+  String get makeYourWeekNote => _t(
+    'ثلاثة أسئلة، ثم أسبوع كامل يمكنك تغييره متى شئت.',
+    'Three questions, then a whole week you can change any time.',
+  );
+  String get startEmpty => _t('ابدأ بلا برنامج', 'Start without a program');
+  String get weekContents => _t(
+    'الأكل والوزن والخطوات والقياسات',
+    'Food, weight, steps and measurements',
+  );
+  String startDay(DayKind day) =>
+      _t('ابدأ ${dayName(day)}', 'Start ${dayName(day).toLowerCase()}');
+
+  // One day of the program
+  String moveRow(String name) => _t('انقل $name', 'Move $name');
+  String get moved => _t('تغيّر الترتيب', 'Moved');
+  String get superset => _t('سوبر سِت', 'Superset');
+  String straightOnTo(String name) => _t(
+    'مباشرة إلى $name دون راحة',
+    'Straight on to ${name.toLowerCase()}, no rest',
+  );
+  String get seeIt => _t('شاهده', 'See it');
+  String get swap => _t('بدّل', 'Swap');
+  String get swapped => _t('تم التبديل', 'Swapped');
+  String get remove => _t('احذف', 'Remove');
+  String get sameMuscles => _t('لنفس العضلات', 'Same muscles');
+  String get addedIt => _t('أُضيف', 'Added');
+  String get alreadyInDay => _t('موجود في هذا اليوم', 'Already in this day');
+  String get emptyDay => _t('لا تمارين هنا بعد', 'No exercises here yet');
+
+  // A new program
+  String questionOf(int n, int all) =>
+      _t('السؤال $n من $all', 'Question $n of $all');
+  String get howSplit => _t('كيف تقسّم تمرينك؟', 'How do you split it?');
+  String get howManyDays => _t('كم يوماً في الأسبوع؟', 'How many days a week?');
+  String get whatKit => _t('ما المتوفر لديك؟', 'What do you have?');
+  String get yourWeek => _t('أسبوعك', 'Your week');
+  String get tapDayToChange =>
+      _t('اضغط اليوم لتغيّره', 'Tap a day to change it');
+  String get dayIsFor =>
+      _t('اختر لأي شيء هذا اليوم', 'Choose what this day is for');
+  String get useProgram => _t('اعتمد البرنامج', 'Use this program');
+  String get programSaved => _t('هذا أسبوعك الجديد', 'This is your new week');
+  String splitName(TrainingSplit split) => switch (split) {
+    TrainingSplit.ppl => _t('دفع، سحب، أرجل', 'Push, pull, legs'),
+    TrainingSplit.upperLower => _t('علوي، سفلي', 'Upper, lower'),
+    TrainingSplit.full => _t('كل الجسم', 'Full body'),
+    TrainingSplit.arnold => _t('أرنولد', 'Arnold'),
+    TrainingSplit.own => _t('كوّن برنامجك', 'Build your own'),
+  };
+  String splitNote(TrainingSplit split) => switch (split) {
+    TrainingSplit.ppl => _t('لكل يوم عضلاته', 'Each day has its own muscles'),
+    TrainingSplit.upperLower => _t('مناسب لأربعة أيام', 'Good with four days'),
+    TrainingSplit.full => _t(
+      'مناسب للبداية أو لضيق الوقت',
+      'Good when you are new or busy',
+    ),
+    TrainingSplit.arnold => _t(
+      'صدر مع ظهر، ثم ذراع، ثم أرجل',
+      'Chest with back, then arms, then legs',
+    ),
+    TrainingSplit.own => _t(
+      'تختار لكل يوم ما تريد',
+      'You choose what each day is for',
+    ),
+  };
+  String kitName(Kit kit) => switch (kit) {
+    Kit.gym => _t('نادٍ كامل', 'A full gym'),
+    Kit.dumbbells => _t('دمبل فقط', 'Just dumbbells'),
+    Kit.home => _t('لا شيء، في البيت', 'Nothing, at home'),
+  };
+  String kitNote(Kit kit) => switch (kit) {
+    Kit.gym => _t('بار وأجهزة وكيابل', 'Bars, machines and cables'),
+    Kit.dumbbells => _t('ومقعد إن وجد', 'And a bench if you can'),
+    Kit.home => _t('الأرض وبار للعقلة', 'The floor and a pull-up bar'),
+  };
+
+  // The exercises
+  String get exercises => _t('التمارين', 'Exercises');
+  String get findExercise => _t('ابحث عن تمرين', 'Find an exercise');
+  String get touchMuscle => _t('المس العضلة', 'Touch a muscle');
+  String found(int n) => _t('النتائج: $n', '$n found');
+  String get alsoWorks => _t('وتساعدها أيضاً', 'Also works it');
+  String get nothingFound => _t('لا شيء هنا بعد', 'Nothing here yet');
+  String get nothingFoundNote => _t(
+    'جرّب اسم عضلة مثل الصدر، أو كل الأدوات.',
+    'Try a muscle, such as chest, or all equipment.',
+  );
+  List<String> get equipment => _t(
+    'الكل,بار,دمبل,أجهزة,بدون أدوات',
+    'All,Barbell,Dumbbells,Machines,No equipment',
+  ).split(',');
+  String muscle(Muscle m) => _t(
+    'الصدر,الكتف الأمامي,الكتف الجانبي,الكتف الخلفي,البايسبس,الترايسبس,الساعد,البطن,الخواصر,الترابيس,المجنص,أسفل الظهر,الأرداف,أمامية الفخذ,خلفية الفخذ,السمانة',
+    'Chest,Front shoulder,Side shoulder,Rear shoulder,Biceps,Triceps,Forearms,Abs,Obliques,Traps,Lats,Lower back,Glutes,Quads,Hamstrings,Calves',
+  ).split(',')[m.index];
+
+  /// "Quads and glutes"
+  String muscles(Iterable<Muscle> all, {bool inside = false}) {
+    final names = [
+      for (final (i, m) in all.indexed)
+        i == 0 && !inside ? muscle(m) : muscle(m).toLowerCase(),
+    ];
+    if (names.length > 1) {
+      final last = names.removeLast();
+      return isArabic
+          ? '${names.join('، ')} و$last'
+          : '${names.join(', ')} and $last';
+    }
+    return names.join();
+  }
+
+  String get slow => _t('بطيء', 'Slow');
+  String get play => _t('شغّل', 'Play');
+  String get hold => _t('أوقف', 'Pause');
+  String get moveThrough => _t('حرّك التمرين', 'Move through the lift');
+  String get yourBest => _t('أفضل رقم لك', 'Your best');
+  String get oneRepAbout => _t('أقصى وزن لمرة، نحو', 'Most for one rep, about');
+  String get heaviestSets =>
+      _t('أثقل جولة في آخر المرات', 'Heaviest set, last times');
+  String get mostReps =>
+      _t('أكثر تكرارات في آخر المرات', 'Most reps, last times');
+  String get longestHolds =>
+      _t('أطول ثبات في آخر المرات', 'Longest hold, last times');
+  String get works => _t('العضلات', 'Works');
+  String helpedBy(String muscles) =>
+      _t('بمساعدة $muscles', 'Helped by $muscles');
+  String get doItNow => _t('ابدأه الآن', 'Do it now');
+  String get addToWorkout => _t('أضفه إلى تمرينك', 'Add to this workout');
+
+  // One set at a time
+  String get done => _t('تم', 'Done');
+  String setNo(int n) => _t('الجولة $n', 'Set $n');
+  String thenSet(int n) => _t('ثم الجولة $n', 'Then set $n');
+  String get sameAsLast => _t('مثل آخر مرة', 'Same as last time');
+  String lastTime(String set) => _t('آخر مرة $set', 'Last time $set');
+  String get aNewBest => _t('أعلى من رقمك', 'A new best');
+  String get firstTime => _t('أول مرة لك', 'Your first time');
+  String get aSide => _t('للجهة', 'a side');
+  String get inEachHand => _t('في كل يد', 'in each hand');
+  String get addWeight => _t('أضف وزناً', 'Add weight');
+  String get timeIt => _t('شغّل الوقت', 'Time it');
+  String get stop => _t('قف', 'Stop');
+  String get breathe =>
+      _t('تنفّس واشرب قليلاً من الماء', 'Breathe, have some water');
+  String get less15 => _t('انقص 15 ثانية', '15 seconds less');
+  String get more15 => _t('أضف 15 ثانية', '15 seconds more');
+  String get goNow => _t('ابدأ الآن', 'Go now');
+  String get newRecord => _t('رقم جديد', 'New record');
+  String wasBefore(String set) => _t('كان $set', 'was $set');
+  String get straightOn => _t('التالي مباشرة', 'Straight on');
+  String get restAfterSet => _t('الراحة بعد الجولة', 'Rest after a set');
+  String get finish => _t('أنهِ', 'Finish');
+  String get pauseWorkout => _t('إيقاف مؤقت', 'Pause');
+  String get paused => _t('توقّف مؤقت', 'Paused');
+  String pausedNote(String time) => _t(
+    '$time حتى الآن، والوقت متوقف.',
+    '$time so far. The clock is waiting.',
+  );
+  String get whatNext => _t('ماذا الآن؟', 'What next?');
+  String get whatNextNote => _t(
+    'أضف تمريناً آخر، أو اكتفِ بهذا القدر.',
+    'Add another exercise, or call it a day.',
+  );
+  String get pickFirst => _t('بماذا تبدأ؟', 'What do you start with?');
+  String get pickFirstNote => _t(
+    'اختر أول تمرين، والباقي يأتي بعده.',
+    'Choose the first exercise. The rest follows.',
+  );
+  String get whatToLoad => _t('ما تضعه على البار', 'What to load');
+  String get eachSide => _t('كل جهة', 'Each side');
+  String get justTheBar => _t('البار وحده', 'Just the bar');
+  String get onTheBar => _t('الوزن كاملاً', 'On the bar');
+  String get theBar => _t('وزن البار نفسه', 'The bar itself');
+
+  // After
+  String workoutDone(DayKind? day) =>
+      _t('${workoutName(day)}، تم.', '${workoutName(day)}, done.');
+  String get movedInAll => _t('رفعتها كلها.', 'moved in all.');
+  String camels(int n) => _t(
+    n == 1
+        ? 'كأنك رفعت جملاً'
+        : n == 2
+        ? 'كأنك رفعت جملين'
+        : n <= 10
+        ? 'كأنك رفعت $n جِمال'
+        : 'كأنك رفعت $n جملاً',
+    n == 1 ? 'That is one camel' : 'That is $n camels',
+  );
+  String get good => _t('حسناً', 'Good');
+  String get share => _t('شارك', 'Share');
+  String get shareFailed => _t('تعذّرت المشاركة', 'Could not share');
+  String get setsWord => _t('جولة', 'sets');
+  String get showWeight => _t('أظهر الوزن', 'Show the weight');
+  String get setRemoved => _t('حُذفت الجولة', 'Set removed');
+  String get records => _t('أرقامك', 'Your records');
   String oneRepEstimate(String kg) =>
       _t('نحو $kg كجم لتكرار واحد', 'about $kg kg for one rep');
-  String get rest => _t('راحة', 'Rest');
-  String get skipRest => _t('تخطّي الراحة', 'Skip rest');
   String get noWorkouts => _t(
-    'سجّل الجولات والأوزان، وسيظهر هنا ما رفعته في المرة الماضية.',
-    'Log sets and weights, and see what you lifted last time.',
+    'سجّل الجولات والأوزان، وسيظهر هنا ما رفعته.',
+    'Log sets and weights, and they show here.',
   );
   String get deleteWorkout => _t('حذف التمرين', 'Delete workout');
-  String get deleteWorkoutConfirm =>
-      _t('ستُحذف كل جولاته.', 'All of its sets will be deleted.');
+  String get workoutDeleted => _t('حُذف التمرين', 'Workout deleted');
 
   // ── Fasting ──
   String get fastingMode => _t('وضع الصيام', 'Fasting mode');
@@ -1246,10 +1492,10 @@ class AppLocalizations {
 
   // Fitness tab
   String get tutorialFitnessOpenTitle =>
-      _t('كل شيء في مكانه', 'Everything in one place');
+      _t('أسبوع تمرينك', 'Your week of training');
   String get tutorialFitnessOpenBody => _t(
-    'افتح الأسبوع لتسجّل التغذية، الوزن، الخطوات، التقييم، والقياسات',
-    'Open a week to log nutrition, weight, steps, assessment, and measurements',
+    'ابدأ من هنا. في كل جولة ترى ما رفعته في المرة الماضية.',
+    'Start here. Every set shows what you lifted last time.',
   );
 
   // Water tab

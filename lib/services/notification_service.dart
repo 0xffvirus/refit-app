@@ -30,6 +30,7 @@ class NotificationService {
   static const _channelId = 'water_reminders';
   static const _channelName = 'Water Reminders';
   static const _channelDesc = 'Reminders to drink water throughout the day';
+  static const _restId = 300;
   static const _habitChannelId = 'habit_reminders';
   static const _habitChannelName = 'Habit Reminders';
   static const _habitChannelDesc = 'Reminders for your habits';
@@ -222,6 +223,35 @@ class NotificationService {
         _scheduledHabits = wanted;
       });
 
+  /// The end of a rest between two sets. Null takes it back. Nothing shows
+  /// while the app is open: the screen says it already.
+  Future<void> restEnds(DateTime? at) => _enqueue(() async {
+    if (!_initialized) return;
+    await _plugin.cancel(_restId);
+    if (at == null || !at.isAfter(DateTime.now())) return;
+    final isArabic =
+        (await LocaleProvider.getSavedLocale()).languageCode == 'ar';
+    // shortcut: Android may bring this some minutes late, ask for exact
+    // alarms when people there rest with the phone locked.
+    await _scheduleAt(
+      _restId,
+      at,
+      isArabic ? 'انتهت الراحة' : 'Rest is over',
+      null,
+      const AndroidNotificationDetails(
+        'workout_rest',
+        'Workout Rest',
+        channelDescription: 'Says when the rest between two sets is over',
+      ),
+      ios: const DarwinNotificationDetails(
+        presentAlert: false,
+        presentBanner: false,
+        presentList: false,
+        presentSound: false,
+      ),
+    );
+  });
+
   Future<void> _schedule(Reminder reminder, bool isArabic) {
     final (title, body) = _content(reminder.slot, isArabic);
     return _scheduleAt(
@@ -242,18 +272,16 @@ class NotificationService {
     DateTime time,
     String title,
     String? body,
-    AndroidNotificationDetails android,
-  ) async {
+    AndroidNotificationDetails android, {
+    DarwinNotificationDetails ios = const DarwinNotificationDetails(),
+  }) async {
     await _plugin.zonedSchedule(
       id,
       title,
       body,
       // An exact moment, so the zone it is written in doesn't matter.
       tz.TZDateTime.from(time, tz.UTC),
-      NotificationDetails(
-        android: android,
-        iOS: const DarwinNotificationDetails(),
-      ),
+      NotificationDetails(android: android, iOS: ios),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,

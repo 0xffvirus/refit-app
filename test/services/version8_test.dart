@@ -55,6 +55,8 @@ void main() {
     expect((habit.name, habit.weekdays, habit.target), ('Read', 127, 1));
     expect((await db.fetchHabitEntries()).single.completed, isTrue);
     expect(await db.fetchRecipes(), isEmpty);
+    expect(await db.fetchProgram(), isNull);
+    expect(await db.fetchWorkouts(), isEmpty);
     await db.setRecipeSaved('kabsa', true);
     expect(await db.fetchSavedRecipes(), {'kabsa'});
 

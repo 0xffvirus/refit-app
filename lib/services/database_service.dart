@@ -19,13 +19,14 @@ import '../models/body_measurement.dart';
 import '../models/water_entry.dart';
 import '../models/step_entry.dart';
 import '../models/user_profile.dart';
+import '../models/program.dart';
 import '../models/workout.dart';
 import '../utils/dates.dart';
 import 'backup_codec.dart';
 import 'photo_store.dart';
 
 const _databaseName = 'habit_game.db';
-const _databaseVersion = 9;
+const _databaseVersion = 10;
 
 // Layout of a backup zip.
 const _backupJsonName = 'backup.json';
@@ -253,6 +254,7 @@ class DatabaseService {
 
     await _addVersion8(db);
     await _addVersion9(db);
+    await _addVersion10(db);
   }
 
   /// Habit schedules, the food diary, workouts and fasting days.
@@ -414,6 +416,21 @@ class DatabaseService {
     }
     if (oldVersion < 8) await _addVersion8(db);
     if (oldVersion < 9) await _addVersion9(db);
+    if (oldVersion < 10) await _addVersion10(db);
+  }
+
+  /// The training program, and what was planned for a workout.
+  Future<void> _addVersion10(Database db) async {
+    await db.execute('''
+      CREATE TABLE program (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        data TEXT NOT NULL
+      )
+    ''');
+    await db.execute('ALTER TABLE workouts ADD COLUMN day TEXT');
+    await db.execute(
+      "ALTER TABLE workouts ADD COLUMN items TEXT NOT NULL DEFAULT '[]'",
+    );
   }
 
   /// Own recipes, and the ids of the app's recipes that were saved.
@@ -929,14 +946,33 @@ class DatabaseService {
     return rows.map(WorkoutSet.fromMap).toList();
   }
 
-  Future<void> insertWorkoutSet(WorkoutSet set) async {
+  Future<void> saveWorkoutSet(WorkoutSet set) async {
     final db = await database;
-    await db.insert('workout_sets', set.toMap());
+    await db.insert(
+      'workout_sets',
+      set.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
   }
 
   Future<void> deleteWorkoutSet(String id) async {
     final db = await database;
     await db.delete('workout_sets', where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<Program?> fetchProgram() async {
+    final db = await database;
+    final rows = await db.query('program');
+    return rows.isEmpty ? null : Program.fromMap(rows.first);
+  }
+
+  Future<void> saveProgram(Program program) async {
+    final db = await database;
+    await db.insert(
+      'program',
+      program.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
   }
 
   // ── Fasting ──

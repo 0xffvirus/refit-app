@@ -1,10 +1,11 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:habit_game/models/program.dart';
 import 'package:habit_game/models/recipe.dart';
 import 'package:habit_game/services/backup_codec.dart';
 
-const _currentVersion = 9;
+const _currentVersion = 10;
 
 // Round-tripped through JSON so nested collections are mutable and dynamic,
 // exactly like a decoded backup file.
@@ -12,7 +13,7 @@ Map<String, dynamic> _validBackup() =>
     jsonDecode(jsonEncode(_rawBackup())) as Map<String, dynamic>;
 
 Map<String, Object?> _rawBackup() => {
-  'version': 9,
+  'version': 10,
   'exported_at': '2026-10-18T10:00:00.000',
   'habits': [
     {
@@ -129,6 +130,8 @@ Map<String, Object?> _rawBackup() => {
       'date': '2026-10-01',
       'started_at': '2026-10-01T18:00:00.000',
       'finished_at': null,
+      'day': 'legs',
+      'items': PlanItem.encode([PlanItem.of('squat')]),
     },
   ],
   'workout_sets': [
@@ -157,6 +160,7 @@ Map<String, Object?> _rawBackup() => {
   'saved_recipes': [
     {'id': 'kabsa'},
   ],
+  'program': [Program.make(TrainingSplit.ppl, 6, Kit.gym).toMap()],
 };
 
 ParsedBackup _parse(Object? json) =>
@@ -174,7 +178,7 @@ void main() {
   group('parseBackup accepts', () {
     test('a full current-version backup', () {
       final parsed = _parse(_validBackup());
-      expect(parsed.version, 9);
+      expect(parsed.version, 10);
       for (final table in backupTables) {
         expect(parsed.tables[table], hasLength(1), reason: table);
       }
@@ -207,6 +211,16 @@ void main() {
       expect(parsed.version, 1);
       expect(parsed.tables.containsKey('user_profile'), isFalse);
       expect(parsed.tables['habits'], hasLength(1));
+    });
+
+    test('a version 9 backup, whose workouts have no plan', () {
+      final backup = _validBackup()
+        ..['version'] = 9
+        ..remove('program');
+      (backup['workouts'] as List).first
+        ..remove('day')
+        ..remove('items');
+      expect(_parse(backup).tables['workouts'], hasLength(1));
     });
 
     test('unknown top-level keys are ignored', () {
@@ -243,7 +257,7 @@ void main() {
 
     test('a version newer than the app supports', () {
       expect(
-        () => _parse(_validBackup()..['version'] = 10),
+        () => _parse(_validBackup()..['version'] = 11),
         _throwsFormat('newer'),
       );
     });
@@ -274,6 +288,15 @@ void main() {
         () => _parse(_validBackup()..['habits'] = ['h1']),
         _throwsFormat('habits'),
       );
+    });
+
+    test('a program or a plan that cannot be read', () {
+      final program = _validBackup();
+      (program['program'] as List).first['data'] = '{"split":"ppl"}';
+      expect(() => _parse(program), _throwsFormat('program'));
+      final day = _validBackup();
+      (day['workouts'] as List).first['day'] = 'swimming';
+      expect(() => _parse(day), _throwsFormat('workouts'));
     });
 
     test('unknown columns', () {

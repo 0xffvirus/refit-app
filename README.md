@@ -31,7 +31,9 @@ Refit is an offline-first habit tracking and fitness app built with Flutter. Hab
 ### Fitness
 - Food diary by meal, with common Arab dishes, product search and barcodes ([Open Food Facts](https://world.openfoodfacts.org))
 - Recipes: cook step by step with timers, save them, or write your own with photos; calories add themselves up from the ingredients
-- Workout log with last time's numbers, a rest timer and records
+- Workouts one set at a time, with last time's numbers, a rest timer, records and a plate helper
+- Programs like push/pull/legs, made from your days and equipment, and yours to change
+- Exercises drawn as a figure you move with your finger, with the muscles they train
 - Weight, steps, body measurements and photos, week by week
 - Progress: weight trend, this week against the last, photo compare
 - Step tracking, with Apple Health sync on iOS
@@ -87,7 +89,7 @@ Refit is an offline-first habit tracking and fitness app built with Flutter. Hab
 ## Architecture
 
 - **State:** Global `ChangeNotifier` providers in `lib/providers/` for habits, fitness, food, workouts, water and language, plus `FastingService` and `PlusService`.
-- **Data:** A single `DatabaseService` singleton backed by sqflite. All tables use UUID primary keys, dates are stored as ISO 8601 strings, and inserts use `ConflictAlgorithm.replace`. The database is currently at schema version 9.
+- **Data:** A single `DatabaseService` singleton backed by sqflite. All tables use UUID primary keys, dates are stored as ISO 8601 strings, and inserts use `ConflictAlgorithm.replace`. The database is currently at schema version 10.
 - **Backup:** a zip holding `backup.json` and the progress photos. Plain JSON backups from older versions still import. Backups are validated in full (`lib/services/backup_codec.dart`) before anything is replaced, and restored in a single transaction, so an invalid file never touches existing data. Backups from older app versions are accepted.
 - **UI:** RTL/LTR is driven by `LocaleProvider` via a `Directionality` wrapper. The theme lives in `lib/utils/app_theme.dart`.
 
@@ -98,6 +100,7 @@ lib/
 ├── main.dart              # App entry, providers, and tab shell
 ├── art/                   # Drawn objects and icons
 ├── pet/                   # The pet: pose, moves and painter
+├── figure/                # The athlete: exercises and the muscle map
 ├── l10n/                  # Arabic & English strings
 ├── models/                # Immutable models with toMap/fromMap + copyWith
 ├── providers/             # ChangeNotifier state (habit, fitness, food, workout, water, locale)
@@ -106,7 +109,8 @@ lib/
 │   ├── habit_tracker/     # Habits, one habit, editor, mood & sleep
 │   ├── food/              # Diary, search, barcode, meal estimates
 │   ├── recipes/           # Browse, cook and write recipes
-│   ├── fitness_tracker/   # Workouts, weeks, weight, steps, measurements
+│   ├── workout/           # Program, one set at a time, exercises, past workouts
+│   ├── fitness_tracker/   # Weeks, weight, steps, measurements
 │   ├── fasting/           # Fasting mode
 │   ├── progress/          # Trends and photo compare
 │   ├── plus/              # Refit Plus and consent

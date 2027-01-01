@@ -116,13 +116,13 @@ void showCoachMarks({
 
 List<TargetFocus> fitnessTargets({
   required BuildContext context,
-  required GlobalKey weekKey,
+  required GlobalKey mainKey,
 }) {
   final l = AppLocalizations.of(context);
   return [
     _target(
       identify: 'fitness_card',
-      key: weekKey,
+      key: mainKey,
       title: l.tutorialFitnessOpenTitle,
       body: l.tutorialFitnessOpenBody,
       step: 1,

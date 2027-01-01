@@ -71,7 +71,7 @@ void main() {
         startedAt: DateTime(2026, 9, 28, 18),
       ),
     );
-    await db.insertWorkoutSet(
+    await db.saveWorkoutSet(
       WorkoutSet(
         id: 's',
         workoutId: 'wo',

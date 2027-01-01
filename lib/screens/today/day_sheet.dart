@@ -19,7 +19,7 @@ import '../../widgets/ui.dart';
 import '../fasting/fasting_screen.dart';
 import '../food/add_food_screen.dart';
 import '../food/food_diary_screen.dart';
-import '../fitness_tracker/workout_screen.dart';
+import '../workout/live_screen.dart';
 import '../habit_tracker/habit_editor_screen.dart';
 import '../habit_tracker/habit_grid_screen.dart';
 import '../habit_tracker/mood_sleep_screen.dart';

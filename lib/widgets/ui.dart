@@ -127,8 +127,9 @@ class BigButton extends StatelessWidget {
   final bool quiet;
   final bool small;
 
-  /// The fill of a [quiet] button.
-  final Color? color;
+  /// The fill of a [quiet] button, and its text when that is not the ink of
+  /// the world.
+  final Color? color, ink;
 
   const BigButton(
     this.label, {
@@ -137,6 +138,7 @@ class BigButton extends StatelessWidget {
     this.quiet = false,
     this.small = false,
     this.color,
+    this.ink,
   });
 
   @override
@@ -169,7 +171,7 @@ class BigButton extends StatelessWidget {
                     : 28,
                 height: 1.25,
                 fontWeight: FontWeight.w800,
-                color: quiet ? world.ink : world.field,
+                color: quiet ? ink ?? world.ink : world.field,
               ),
             ),
           ),

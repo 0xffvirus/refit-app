@@ -7,6 +7,8 @@ One question at a time, asked by a friend. Dibs, a lime jerboa, asks, does it wi
 - **Type:** Zain for both languages, 400, 700 and 800. It is a small face, so text starts at 17. One line or number leads each screen and is far larger than the rest. Arabic gets more line height and no letter spacing.
 - **Shape:** cards and sheets 40, buttons 26 to 28. Rows that belong together are separate shapes 3 apart, 8 on the inner corners and 26 on the outer ones. Tap targets of at least 44.
 - **Objects:** drawn in `lib/art`, never emoji or stock photos. A recipe keeps its drawn dish until a person adds photos of their own.
+- **Exercises:** a drawn athlete, never a video or a photo. The finger moves the lift, and the muscles it trains are lit, strongest first.
+- **Numbers:** a wheel for counts, a ruler for weights. Both start where last time ended.
 - **Words:** short, friendly and plain. No exclamation marks, no emoji, no hype.
 - **Logging:** one tap, then a message with Undo. Nothing asks "are you sure" when it can be taken back.
 - **Motion:** springs for what the finger moves, 200 to 400 ms for the rest. With reduced motion everything jumps to its end.

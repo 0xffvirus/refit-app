@@ -1,5 +1,7 @@
 import 'dart:convert';
+import '../models/program.dart';
 import '../models/recipe.dart';
+import '../models/workout.dart';
 
 /// Validation for JSON backups produced by [DatabaseService.exportToJson].
 ///
@@ -229,6 +231,8 @@ const _specs = <String, _TableSpec>{
       'date': _date,
       'started_at': _date,
       'finished_at': _dateNullable,
+      'day': _textNullable,
+      'items': _text,
     },
     required: {'id', 'date', 'started_at'},
   ),
@@ -268,6 +272,11 @@ const _specs = <String, _TableSpec>{
     sinceVersion: 9,
     columns: {'id': _text},
     required: {'id'},
+  ),
+  'program': _TableSpec(
+    sinceVersion: 10,
+    columns: {'id': _int, 'data': _text},
+    required: {'id', 'data'},
   ),
 };
 
@@ -349,7 +358,9 @@ ParsedBackup parseBackup(String jsonStr, {required int currentVersion}) {
   _checkSingletons(tables);
   _checkPrimaryKeys(tables);
   _checkReferences(tables);
-  _checkRecipes(tables['recipes'] ?? const []);
+  _checkReadable(tables, 'recipes', Recipe.fromMap);
+  _checkReadable(tables, 'workouts', Workout.fromMap);
+  _checkReadable(tables, 'program', Program.fromMap);
 
   return ParsedBackup(version: version, tables: tables);
 }
@@ -410,19 +421,24 @@ Object? _coerce(String where, String name, _Col col, Object? value) {
   );
 }
 
-/// The lists inside a recipe are text, so only reading one shows it is whole.
-void _checkRecipes(List<Map<String, Object?>> rows) {
-  for (final row in rows) {
+/// Some columns hold a list as text, so only reading a row shows it is whole.
+void _checkReadable(
+  Map<String, List<Map<String, Object?>>> tables,
+  String table,
+  Object Function(Map<String, dynamic>) read,
+) {
+  for (final row in tables[table] ?? const <Map<String, Object?>>[]) {
     try {
-      Recipe.fromMap(row);
+      read(row);
     } catch (_) {
-      throw BackupFormatException('Recipe "${row['id']}" is damaged');
+      throw BackupFormatException('"${row['id']}" in "$table" is damaged');
     }
   }
 }
 
 void _checkSingletons(Map<String, List<Map<String, Object?>>> tables) {
-  for (final table in singletonTables) {
+  // There is no program until someone makes one.
+  for (final table in {...singletonTables, 'program'}) {
     final rows = tables[table];
     if (rows == null) continue;
     if (rows.length > 1) {

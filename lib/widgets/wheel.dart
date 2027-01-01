@@ -35,38 +35,12 @@ class Wheel extends StatefulWidget {
 }
 
 class _WheelState extends State<Wheel> {
-  static const _gap = 13.0;
-
   late double _value = widget.value.clamp(widget.min, widget.max);
-  late int _index = _indexOf(_value);
-  late final _scroll = ScrollController(initialScrollOffset: _index * _gap)
-    ..addListener(_moved);
-
-  int get _last => ((widget.max - widget.min) / widget.step).round();
-  int _indexOf(double value) =>
-      ((value - widget.min) / widget.step).round().clamp(0, _last);
-  double _valueOf(int index) => widget.min + index * widget.step;
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
 
   void _set(double value) {
     setState(() => _value = value);
     widget.onChanged(value);
   }
-
-  void _moved() {
-    final index = (_scroll.offset / _gap).round().clamp(0, _last);
-    if (index == _index) return;
-    HapticFeedback.selectionClick();
-    _index = index;
-    _set(_valueOf(index));
-  }
-
-  void _go(int index) => _scroll.jumpTo(index.clamp(0, _last) * _gap);
 
   Future<void> _type() async {
     final value = await askNumber(
@@ -78,124 +52,213 @@ class _WheelState extends State<Wheel> {
       max: widget.max,
     );
     if (value == null || !mounted) return;
-    final exact = value.clamp(widget.min, widget.max).toDouble();
-    _go(_indexOf(exact));
-    _set(exact);
+    _set(value.clamp(widget.min, widget.max).toDouble());
   }
 
   String _say(double value) =>
       '${formatNumber(value, decimals: 1)} ${widget.unit}';
 
   @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      Pressable(
+        label: '${AppLocalizations.of(context).typeNumber}. ${_say(_value)}',
+        onTap: _type,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                formatNumber(_value, decimals: 1),
+                style: const TextStyle(
+                  fontSize: 100,
+                  height: 1,
+                  letterSpacing: -5,
+                  fontWeight: FontWeight.w800,
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                widget.unit,
+                style: const TextStyle(
+                  fontSize: 34,
+                  height: 1,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      const SizedBox(height: 8),
+      Ruler(
+        min: widget.min,
+        max: widget.max,
+        step: widget.step,
+        every: widget.every,
+        value: _value,
+        label: widget.label,
+        say: _say,
+        onChanged: _set,
+      ),
+    ],
+  );
+}
+
+/// The marks of a [Wheel] by themselves. [value] may lie between two marks.
+class Ruler extends StatefulWidget {
+  final double min, max, step;
+  final double value;
+  final int every;
+  final String label;
+  final String Function(double value) say;
+  final ValueChanged<double> onChanged;
+
+  /// Labels above the marks, and the needle in the accent of the world.
+  final bool inverted;
+
+  const Ruler({
+    super.key,
+    required this.min,
+    required this.max,
+    required this.step,
+    required this.value,
+    required this.every,
+    required this.label,
+    required this.say,
+    required this.onChanged,
+    this.inverted = false,
+  });
+
+  @override
+  State<Ruler> createState() => _RulerState();
+}
+
+class _RulerState extends State<Ruler> {
+  static const _gap = 13.0;
+
+  late int _index = _indexOf(widget.value);
+  late final _scroll = ScrollController(initialScrollOffset: _index * _gap)
+    ..addListener(_moved);
+
+  int get _last => ((widget.max - widget.min) / widget.step).round();
+  int _indexOf(double value) =>
+      ((value - widget.min) / widget.step).round().clamp(0, _last);
+  double _valueOf(int index) => widget.min + index * widget.step;
+
+  @override
+  void didUpdateWidget(Ruler old) {
+    super.didUpdateWidget(old);
+    final index = _indexOf(widget.value);
+    if (index == _index) return;
+    _index = index;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _scroll.jumpTo(_index * _gap);
+    });
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _moved() {
+    final index = (_scroll.offset / _gap).round().clamp(0, _last);
+    if (index == _index) return;
+    HapticFeedback.selectionClick();
+    _index = index;
+    widget.onChanged(_valueOf(index));
+  }
+
+  void _go(int index) => _scroll.jumpTo(index.clamp(0, _last) * _gap);
+
+  @override
   Widget build(BuildContext context) {
     final world = World.of(context);
-    return Column(
-      children: [
-        Pressable(
-          label: '${AppLocalizations.of(context).typeNumber}. ${_say(_value)}',
-          onTap: _type,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Text(
-                  formatNumber(_value, decimals: 1),
-                  style: const TextStyle(
-                    fontSize: 100,
-                    height: 1,
-                    letterSpacing: -5,
-                    fontWeight: FontWeight.w800,
-                    fontFeatures: [FontFeature.tabularFigures()],
-                  ),
+    return Semantics(
+      slider: true,
+      label: widget.label,
+      value: widget.say(widget.value),
+      increasedValue: widget.say(_valueOf((_index + 1).clamp(0, _last))),
+      decreasedValue: widget.say(_valueOf((_index - 1).clamp(0, _last))),
+      onIncrease: () => _go(_index + 1),
+      onDecrease: () => _go(_index - 1),
+      excludeSemantics: true,
+      child: SizedBox(
+        height: 88,
+        child: LayoutBuilder(
+          builder: (context, box) => Stack(
+            alignment: widget.inverted
+                ? Alignment.bottomCenter
+                : Alignment.topCenter,
+            children: [
+              ListView.builder(
+                controller: _scroll,
+                scrollDirection: Axis.horizontal,
+                physics: const _Notches(_gap),
+                padding: EdgeInsets.symmetric(
+                  horizontal: (box.maxWidth - _gap) / 2,
                 ),
-                const SizedBox(width: 12),
-                Text(
-                  widget.unit,
-                  style: const TextStyle(
-                    fontSize: 34,
-                    height: 1,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Semantics(
-          slider: true,
-          label: widget.label,
-          value: _say(_value),
-          increasedValue: _say(_valueOf((_index + 1).clamp(0, _last))),
-          decreasedValue: _say(_valueOf((_index - 1).clamp(0, _last))),
-          onIncrease: () => _go(_index + 1),
-          onDecrease: () => _go(_index - 1),
-          excludeSemantics: true,
-          child: SizedBox(
-            height: 88,
-            child: LayoutBuilder(
-              builder: (context, box) => Stack(
-                alignment: Alignment.topCenter,
-                children: [
-                  ListView.builder(
-                    controller: _scroll,
-                    scrollDirection: Axis.horizontal,
-                    physics: const _Notches(_gap),
-                    padding: EdgeInsets.symmetric(
-                      horizontal: (box.maxWidth - _gap) / 2,
-                    ),
-                    itemExtent: _gap,
-                    itemCount: _last + 1,
-                    itemBuilder: (context, i) => _tick(world, i),
-                  ),
-                  IgnorePointer(
-                    child: Container(
-                      width: 6,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: world.ink,
-                        borderRadius: BorderRadius.circular(3),
-                      ),
-                    ),
-                  ),
-                ],
+                itemExtent: _gap,
+                itemCount: _last + 1,
+                itemBuilder: (context, i) => _tick(world, i),
               ),
-            ),
+              IgnorePointer(
+                child: Container(
+                  width: widget.inverted ? 8 : 6,
+                  height: widget.inverted ? 52 : 44,
+                  decoration: BoxDecoration(
+                    color: widget.inverted ? world.pet : world.ink,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-      ],
+      ),
     );
   }
 
   Widget _tick(World world, int i) {
     final marked = (_valueOf(i) / widget.step).round() % widget.every == 0;
-    return Column(
-      children: [
-        Container(
-          width: 4,
-          height: marked ? 44 : 26,
-          decoration: BoxDecoration(
-            color: world.deeper,
-            borderRadius: BorderRadius.circular(2),
-          ),
+    final parts = [
+      Container(
+        width: 4,
+        height: marked ? 44 : 26,
+        decoration: BoxDecoration(
+          color: marked && widget.inverted ? world.field : world.deeper,
+          borderRadius: BorderRadius.circular(2),
         ),
-        if (marked)
-          Expanded(
-            child: OverflowBox(
-              maxWidth: 90,
-              child: Text(
-                formatNumber(_valueOf(i), decimals: 1),
-                textScaler: TextScaler.noScaling,
-                style: const TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w700,
-                ),
+      ),
+      if (marked)
+        Expanded(
+          child: OverflowBox(
+            maxWidth: 90,
+            child: Text(
+              formatNumber(_valueOf(i), decimals: 1),
+              textScaler: TextScaler.noScaling,
+              style: TextStyle(
+                fontSize: 19,
+                fontWeight: FontWeight.w700,
+                color: widget.inverted ? world.field : null,
               ),
             ),
           ),
-      ],
+        ),
+    ];
+    return Padding(
+      padding: EdgeInsets.only(bottom: widget.inverted ? 8 : 0),
+      child: Column(
+        mainAxisAlignment: widget.inverted
+            ? MainAxisAlignment.end
+            : MainAxisAlignment.start,
+        children: widget.inverted ? parts.reversed.toList() : parts,
+      ),
     );
   }
 }

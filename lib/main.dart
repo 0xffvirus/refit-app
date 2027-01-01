@@ -12,10 +12,10 @@ import 'providers/recipe_provider.dart';
 import 'providers/water_provider.dart';
 import 'providers/locale_provider.dart';
 import 'providers/workout_provider.dart';
-import 'screens/fitness_tracker/fitness_screen.dart';
+import 'screens/workout/workout_tab.dart';
 import 'screens/food/add_food_screen.dart';
 import 'screens/food/food_diary_screen.dart';
-import 'screens/fitness_tracker/workout_screen.dart';
+import 'screens/workout/live_screen.dart';
 import 'screens/habit_tracker/habit_grid_screen.dart';
 import 'screens/progress/progress_screen.dart';
 import 'screens/today/today_screen.dart';
@@ -188,7 +188,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   late final _screens = [
     TodayScreen(under: _under),
     const FoodDiaryScreen(),
-    const FitnessScreen(),
+    const WorkoutTab(),
     const ProgressScreen(),
   ];
 

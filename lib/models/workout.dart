@@ -1,4 +1,5 @@
 import '../utils/dates.dart';
+import 'program.dart';
 
 class Workout {
   final String id;
@@ -8,18 +9,41 @@ class Workout {
   /// Null while the workout is still going.
   final DateTime? finishedAt;
 
+  /// The day of the program it was, if it was one.
+  final DayKind? day;
+
+  /// What is planned for it. It can hold less than what was done.
+  final List<PlanItem> items;
+
   const Workout({
     required this.id,
     required this.date,
     required this.startedAt,
     this.finishedAt,
+    this.day,
+    this.items = const [],
   });
+
+  Workout copyWith({
+    DateTime? startedAt,
+    DateTime? Function()? finishedAt,
+    List<PlanItem>? items,
+  }) => Workout(
+    id: id,
+    date: date,
+    startedAt: startedAt ?? this.startedAt,
+    finishedAt: finishedAt == null ? this.finishedAt : finishedAt(),
+    day: day,
+    items: items ?? this.items,
+  );
 
   Map<String, dynamic> toMap() => {
     'id': id,
     'date': dateKey(date),
     'started_at': startedAt.toIso8601String(),
     'finished_at': finishedAt?.toIso8601String(),
+    'day': day?.name,
+    'items': PlanItem.encode(items),
   };
 
   factory Workout.fromMap(Map<String, dynamic> map) => Workout(
@@ -29,6 +53,10 @@ class Workout {
     finishedAt: map['finished_at'] == null
         ? null
         : DateTime.parse(map['finished_at'] as String),
+    day: map['day'] == null
+        ? null
+        : DayKind.values.byName(map['day'] as String),
+    items: PlanItem.decode(map['items'] as String? ?? '[]'),
   );
 }
 
@@ -39,8 +67,10 @@ class WorkoutSet {
   /// A key of the built-in exercise list, or a name the user typed.
   final String exercise;
 
-  /// Kilograms; 0 for bodyweight.
+  /// Kilograms; 0 for bodyweight. With dumbbells, the one in each hand.
   final double weight;
+
+  /// Repetitions, or seconds for an exercise that is held.
   final int reps;
   final DateTime createdAt;
 
@@ -52,6 +82,15 @@ class WorkoutSet {
     required this.reps,
     required this.createdAt,
   });
+
+  WorkoutSet copyWith({double? weight, int? reps}) => WorkoutSet(
+    id: id,
+    workoutId: workoutId,
+    exercise: exercise,
+    weight: weight ?? this.weight,
+    reps: reps ?? this.reps,
+    createdAt: createdAt,
+  );
 
   Map<String, dynamic> toMap() => {
     'id': id,

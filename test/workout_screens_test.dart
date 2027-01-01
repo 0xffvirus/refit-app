@@ -1,0 +1,309 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:habit_game/models/program.dart';
+import 'package:habit_game/models/workout.dart';
+import 'package:habit_game/providers/workout_provider.dart';
+import 'package:habit_game/screens/workout/day_screen.dart';
+import 'package:habit_game/screens/workout/done_screen.dart';
+import 'package:habit_game/screens/workout/exercise_screen.dart';
+import 'package:habit_game/screens/workout/library_screen.dart';
+import 'package:habit_game/screens/workout/live_screen.dart';
+import 'package:habit_game/screens/workout/new_program_screen.dart';
+import 'package:habit_game/screens/workout/past_workouts_screen.dart';
+import 'package:habit_game/screens/workout/workout_tab.dart';
+import 'package:habit_game/services/database_service.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'app.dart';
+
+const _items = [
+  PlanItem(exercise: 'squat', sets: 2, reps: 6, rest: 150),
+  PlanItem(exercise: 'plank', sets: 1, reps: 30, rest: 60),
+];
+
+/// Legs every day, so that it does not matter when the tests run.
+final _program = Program(
+  split: TrainingSplit.ppl,
+  kit: Kit.gym,
+  days: List.filled(7, DayKind.legs),
+  lists: {...Program.suggested(Kit.gym), DayKind.legs: _items},
+);
+
+Future<void> _seed() async {
+  final db = DatabaseService();
+  await db.saveProgram(_program);
+  final at = DateTime.now().subtract(const Duration(days: 7));
+  await db.saveWorkout(
+    Workout(
+      id: 'old',
+      date: at,
+      startedAt: at,
+      finishedAt: at.add(const Duration(minutes: 40)),
+      day: DayKind.legs,
+      items: _items,
+    ),
+  );
+  for (var i = 0; i < 2; i++) {
+    await db.saveWorkoutSet(
+      WorkoutSet(
+        id: 's$i',
+        workoutId: 'old',
+        exercise: 'squat',
+        weight: 100,
+        reps: 6 - i,
+        createdAt: at.add(Duration(minutes: 5 * i)),
+      ),
+    );
+  }
+}
+
+void main() {
+  setUpAll(() {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  });
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    await DatabaseService.resetForTesting(path: inMemoryDatabasePath);
+  });
+
+  Future<WorkoutProvider> put(
+    WidgetTester tester,
+    Widget screen, {
+    bool seed = true,
+    String language = 'en',
+    Size size = const Size(393, 852),
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    if (seed) await tester.runAsync(_seed);
+    await tester.pumpWidget(refit(const Scaffold(), language: language));
+    await tester.pump();
+    final context = tester.element(find.byType(Scaffold));
+    final provider = context.read<WorkoutProvider>();
+    await tester.runAsync(provider.load);
+    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => screen));
+    await settle(tester);
+    return provider;
+  }
+
+  Future<void> tap(WidgetTester tester, String text) async {
+    await tester.tap(find.text(text).last);
+    await settle(tester);
+  }
+
+  testWidgets('three questions make a week', (tester) async {
+    final provider = await put(tester, const WorkoutTab(), seed: false);
+    await tester.tap(find.widgetWithText(GestureDetector, 'Make your week'));
+    await settle(tester);
+    await settle(tester);
+    await tap(tester, 'Upper, lower');
+    await tap(tester, 'Next');
+    await tap(tester, '3');
+    await tap(tester, 'Next');
+    await tap(tester, 'Just dumbbells');
+    await tap(tester, 'Next');
+    // Monday is free; a tap gives it the first kind.
+    await tap(tester, 'Monday');
+    await tap(tester, 'Use this program');
+    await settle(tester);
+    final program = provider.program!;
+    expect(program.kit, Kit.dumbbells);
+    expect(program.days.take(5), [
+      DayKind.upper,
+      DayKind.upper,
+      DayKind.lower,
+      DayKind.rest,
+      DayKind.upper,
+    ]);
+    expect(find.byType(NewProgramScreen), findsNothing);
+  });
+
+  testWidgets('a workout, set by set, until it is over', (tester) async {
+    final provider = await put(tester, const WorkoutTab());
+    await tap(tester, 'Start legs');
+    await settle(tester);
+    expect(find.text('Same as last time'), findsOneWidget);
+
+    await tap(tester, 'Done');
+    final workout = provider.active!;
+    expect(provider.setsOf(workout.id).single.weight, 100);
+    expect(provider.rest, isNotNull);
+    expect(find.text('Then set 2'), findsOneWidget);
+
+    // Undo goes back to the set that was taken back.
+    await tap(tester, 'Undo');
+    expect(provider.setsOf(workout.id), isEmpty);
+    expect(provider.rest, isNull);
+
+    await tester.tap(find.bySemanticsLabel('More'));
+    await tester.pump();
+    expect(find.text('A new best'), findsOneWidget);
+    await tap(tester, 'Done');
+    expect(provider.setsOf(workout.id).single.weight, 102.5);
+    expect(find.text('New record'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    await settle(tester);
+
+    await tap(tester, 'Go now');
+    await tap(tester, 'Done');
+    await tap(tester, 'Go now');
+    expect(find.text('Plank'), findsOneWidget);
+    expect(find.text('0:30'), findsOneWidget);
+    await tap(tester, 'Done');
+    await settle(tester);
+
+    expect(find.byType(DoneScreen), findsOneWidget);
+    expect(provider.active, isNull);
+    expect(find.text('Legs, done.'), findsWidgets);
+
+    // The last set can be taken back too, and the workout goes on.
+    await tap(tester, 'Undo');
+    await settle(tester);
+    expect(provider.setsOf(workout.id), hasLength(2));
+    expect(provider.active?.id, workout.id);
+    expect(find.byType(LiveScreen), findsOneWidget);
+    expect(find.text('Plank'), findsOneWidget);
+  });
+
+  testWidgets('a workout opened by mistake leaves nothing', (tester) async {
+    final provider = await put(tester, const WorkoutTab());
+    await tap(tester, 'Start legs');
+    await settle(tester);
+    expect(provider.active, isNotNull);
+    await tester.tap(find.bySemanticsLabel('Close'));
+    await settle(tester);
+    expect(provider.active, isNull);
+  });
+
+  testWidgets('without a program it asks what is next', (tester) async {
+    final provider = await put(tester, const WorkoutTab(), seed: false);
+    await tap(tester, 'Start without a program');
+    await settle(tester);
+    await tap(tester, 'Add an exercise');
+    await settle(tester);
+    await tester.enterText(find.byType(TextField), 'zercher');
+    await settle(tester);
+    await tap(tester, 'Add “zercher”');
+    await settle(tester);
+    for (var i = 0; i < 3; i++) {
+      await tap(tester, 'Done');
+      if (i < 2) await tap(tester, 'Go now');
+    }
+    expect(find.text('What next?'), findsOneWidget);
+    expect(provider.setsOf(provider.active!.id), hasLength(3));
+    await tap(tester, 'Finish');
+    await settle(tester);
+    expect(find.byType(DoneScreen), findsOneWidget);
+  });
+
+  testWidgets('a day is changed, and changed back', (tester) async {
+    final provider = await put(tester, const DayScreen(DayKind.legs));
+    List<String> day() => [
+      for (final i in provider.program!.listOf(DayKind.legs)) i.exercise,
+    ];
+    await tap(tester, 'Barbell squat');
+    await tester.tap(find.bySemanticsLabel('More').first);
+    await settle(tester);
+    expect(provider.program!.listOf(DayKind.legs).first.sets, 3);
+    await tap(tester, 'Remove');
+    expect(day(), ['plank']);
+    await tap(tester, 'Undo');
+    expect(day(), ['squat', 'plank']);
+
+    final handle = find.byType(ReorderableDragStartListener).first;
+    final finger = await tester.startGesture(tester.getCenter(handle));
+    for (var i = 0; i < 12; i++) {
+      await finger.moveBy(const Offset(0, 10));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await finger.up();
+    await settle(tester);
+    expect(day(), ['plank', 'squat']);
+  });
+
+  testWidgets('a finger holds the lift where it is', (tester) async {
+    await put(tester, const ExerciseScreen('squat'));
+    final track = find.byType(Moving);
+    expect(find.text('Pause'), findsOneWidget);
+    await tester.drag(track, const Offset(120, 0));
+    await tester.pump();
+    expect(find.text('Play'), findsOneWidget);
+  });
+
+  testWidgets('a muscle or a word finds exercises', (tester) async {
+    await put(tester, const LibraryScreen());
+    await tester.ensureVisible(find.text('Dumbbells'));
+    await settle(tester);
+    await tester.tap(find.text('Dumbbells'));
+    await settle(tester);
+    expect(find.text('Barbell squat'), findsNothing);
+    await tester.ensureVisible(find.text('All'));
+    await settle(tester);
+    await tester.tap(find.text('All'));
+    await tester.drag(find.byType(ListView), const Offset(0, 900));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField), 'chest');
+    await settle(tester);
+    expect(find.text('Bench press'), findsOneWidget);
+    expect(find.text('Barbell squat'), findsNothing);
+  });
+
+  testWidgets('a past workout can be deleted and brought back', (tester) async {
+    final provider = await put(tester, const DoneScreen('old'));
+    await tester.tap(find.bySemanticsLabel('Delete workout'));
+    await settle(tester);
+    expect(provider.workouts, isEmpty);
+    await tap(tester, 'Undo');
+    expect(provider.setsOf('old'), hasLength(2));
+  });
+
+  group('large text on a small phone', () {
+    for (final language in ['en', 'ar']) {
+      for (final (name, screen) in [
+        ('tab', const WorkoutTab()),
+        ('day', const DayScreen(DayKind.push)),
+        ('program', const NewProgramScreen()),
+        ('library', const LibraryScreen(pick: true)),
+        ('exercise', const ExerciseScreen('squat')),
+        ('done', const DoneScreen('old')),
+        ('past', const PastWorkoutsScreen()),
+      ]) {
+        testWidgets('$name $language', (tester) async {
+          tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          await put(
+            tester,
+            screen,
+            language: language,
+            size: const Size(320, 568),
+          );
+          expect(tester.takeException(), isNull);
+        });
+      }
+
+      testWidgets('live $language', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final provider = await put(
+          tester,
+          const WorkoutTab(),
+          language: language,
+          size: const Size(320, 568),
+        );
+        openWorkout(tester.element(find.byType(WorkoutTab)));
+        await settle(tester);
+        await settle(tester);
+        expect(find.byType(LiveScreen), findsOneWidget);
+        provider.setRest(60);
+        await settle(tester);
+        provider.pause();
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+}
