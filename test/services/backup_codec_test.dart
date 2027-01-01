@@ -5,7 +5,7 @@ import 'package:habit_game/models/program.dart';
 import 'package:habit_game/models/recipe.dart';
 import 'package:habit_game/services/backup_codec.dart';
 
-const _currentVersion = 11;
+const _currentVersion = 12;
 
 // Round-tripped through JSON so nested collections are mutable and dynamic,
 // exactly like a decoded backup file.
@@ -258,7 +258,7 @@ void main() {
 
     test('a version newer than the app supports', () {
       expect(
-        () => _parse(_validBackup()..['version'] = 12),
+        () => _parse(_validBackup()..['version'] = _currentVersion + 1),
         _throwsFormat('newer'),
       );
     });

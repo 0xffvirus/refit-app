@@ -22,7 +22,7 @@ import '../../utils/world.dart';
 import '../../widgets/day_bar.dart';
 import '../../widgets/dock.dart';
 import '../../widgets/ui.dart';
-import '../fasting/fasting_screen.dart';
+import '../fasting/fasting_settings_screen.dart';
 import '../food/add_food_screen.dart';
 import '../habit_tracker/habit_editor_screen.dart';
 import '../water_tracker/water_tracking_screen.dart' show vesselFor;
@@ -146,7 +146,7 @@ class _TodayScreenState extends State<TodayScreen> {
       mealsLogged: isSameDay(food.date, today)
           ? {for (final e in food.entries) e.meal}
           : _meals.toSet(),
-      ramadan: _ramadan && !fasting.enabled,
+      ramadan: _ramadan && !fasting.ramadan,
       again: _again,
     );
   }
@@ -265,7 +265,7 @@ class _TodayScreenState extends State<TodayScreen> {
       case AskKind.ramadan:
         await Navigator.push<void>(
           context,
-          MaterialPageRoute(builder: (_) => const FastingScreen()),
+          MaterialPageRoute(builder: (_) => const FastingSettingsScreen()),
         );
         return null;
       case AskKind.start:

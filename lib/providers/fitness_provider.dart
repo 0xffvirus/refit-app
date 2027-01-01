@@ -10,9 +10,7 @@ import '../models/weight_entry.dart';
 import '../services/database_service.dart';
 import '../services/health_service.dart';
 import '../services/photo_store.dart';
-
-/// Takes back what was just saved.
-typedef Undo = Future<void> Function();
+import '../utils/undo.dart';
 
 class FitnessProvider extends ChangeNotifier {
   final DatabaseService _db = DatabaseService();

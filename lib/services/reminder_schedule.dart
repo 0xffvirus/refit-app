@@ -98,3 +98,10 @@ List<HabitReminder> upcomingHabitReminders(
       (id: _firstHabitId + i, name: r.name, time: r.time),
   ];
 }
+
+/// shortcut: three days, because of the same limit of 64 as above. They are
+/// topped up whenever the app opens.
+const fastReminderDays = 3;
+const fastReminderIds = [310, 311, 312, 313, 314, 315];
+
+typedef FastReminder = ({int id, bool iftar, DateTime time, DateTime until});

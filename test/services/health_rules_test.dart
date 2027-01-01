@@ -32,15 +32,37 @@ void main() {
   WeightEntry weight(String id, String weekId, double kg) =>
       WeightEntry(id: id, weekId: weekId, date: day, weight: kg);
 
-  test('syncing sleep keeps the mood', () async {
-    await db.upsertDailyLog(
-      DailyLog(id: 'a', date: day, mood: 5, sleepHours: 7),
-    );
-    await db.updateSleep(day, 6.4);
-    await db.updateSleep(DateTime(2026, 9, 29), 8);
+  test('syncing sleep keeps the mood and a night set by hand', () async {
+    final other = DateTime(2026, 9, 29);
+    Future<List<(int, double, int?)>> logs() async => [
+      for (final l in await db.fetchDailyLogs()) (l.mood, l.sleepHours, l.bed),
+    ];
+    await db.upsertDailyLog(DailyLog(id: 'a', date: day, mood: 5));
+    await db.updateSleep(day, 6.4, bed: -30, wake: 400);
+    await db.updateSleep(other, 8);
+    expect(await logs(), [(5, 6.4, -30), (0, 8.0, null)]);
 
-    final logs = await db.fetchDailyLogs();
-    expect(logs.map((l) => (l.mood, l.sleepHours)), [(5, 6.4), (0, 8.0)]);
+    // The mood alone leaves the night to the health app.
+    final night = (await db.fetchDailyLogs()).first;
+    await db.upsertDailyLog(
+      DailyLog(
+        id: 'a',
+        date: day,
+        mood: 2,
+        sleepHours: night.sleepHours,
+        bed: night.bed,
+        wake: night.wake,
+      ),
+      byHand: false,
+    );
+    await db.updateSleep(day, 6.5, bed: -40, wake: 400);
+    expect((await logs()).first, (2, 6.5, -40));
+
+    await db.upsertDailyLog(
+      DailyLog(id: 'a', date: day, mood: 2, sleepHours: 7, bed: 0, wake: 420),
+    );
+    await db.updateSleep(day, 6.5, bed: -40, wake: 400);
+    expect((await logs()).first, (2, 7.0, 0));
   });
 
   test('health data never replaces what was typed', () async {
@@ -96,6 +118,10 @@ void main() {
         await d.execute(
           'CREATE TABLE weight_entries (id TEXT PRIMARY KEY, week_id TEXT NOT '
           'NULL, date TEXT NOT NULL, weight REAL NOT NULL)',
+        );
+        await d.execute(
+          'CREATE TABLE daily_logs (id TEXT PRIMARY KEY, date TEXT NOT NULL '
+          'UNIQUE, mood INTEGER NOT NULL, sleep_hours REAL NOT NULL)',
         );
         await d.execute(
           'CREATE TABLE user_profile (id INTEGER PRIMARY KEY CHECK (id = 1), '

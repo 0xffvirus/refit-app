@@ -204,12 +204,22 @@ class HealthService {
 
       if (data.isNotEmpty) {
         double totalMinutes = 0;
+        var bed = data.first.dateFrom;
+        var wake = data.first.dateTo;
         for (final d in data) {
           totalMinutes += d.dateTo.difference(d.dateFrom).inMinutes;
+          if (d.dateFrom.isBefore(bed)) bed = d.dateFrom;
+          if (d.dateTo.isAfter(wake)) wake = d.dateTo;
         }
         final hours = totalMinutes / 60;
         if (hours > 0) {
-          await _db.updateSleep(date, double.parse(hours.toStringAsFixed(1)));
+          final midnight = addDays(date, 0);
+          await _db.updateSleep(
+            date,
+            double.parse(hours.toStringAsFixed(1)),
+            bed: bed.difference(midnight).inMinutes,
+            wake: wake.difference(midnight).inMinutes,
+          );
         }
       }
     } catch (_) {}

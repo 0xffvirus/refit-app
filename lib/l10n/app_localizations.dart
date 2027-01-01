@@ -271,7 +271,7 @@ class AppLocalizations {
   List<(String icon, String name)> get ramadanHabits => [
     ('quran', _t('ورد القرآن', 'Read Quran')),
     ('mosque', _t('التراويح', 'Taraweeh')),
-    ('heart', _t('صدقة', 'Charity')),
+    ('money', _t('صدقة', 'Charity')),
     ('walk', _t('المشي بعد الإفطار', 'Walk after iftar')),
   ];
 
@@ -889,44 +889,103 @@ class AppLocalizations {
   String get workoutDeleted => _t('حُذف التمرين', 'Workout deleted');
 
   // ── Fasting ──
-  String get fastingMode => _t('وضع الصيام', 'Fasting mode');
-  String get fastingModeDesc => _t(
-    'لرمضان وأيام الصيام: عدّاد الإفطار وتذكيرات الماء ليلاً',
-    'For Ramadan and other fasts: an iftar timer and water reminders at night',
-  );
+  String get reminders => _t('التذكيرات', 'Reminders');
+  String get fasting => _t('الصيام', 'Fasting');
+  String get ramadan => _t('رمضان', 'Ramadan');
   String get ramadanNear => _t('اقترب رمضان', 'Ramadan is near');
   String get ramadanNearBody => _t(
-    'فعّل وضع الصيام ليتبع التطبيق الإفطار والسحور.',
-    'Turn on fasting mode so the app follows iftar and suhoor.',
+    'شغّل رمضان ليتبع التطبيق الإفطار والسحور.',
+    'Turn it on and the app follows iftar and suhoor.',
   );
   String get setUp => _t('إعداد', 'Set up');
   String get notNow => _t('ليس الآن', 'Not now');
-  String get untilIftar => _t('على الإفطار', 'until iftar');
-  String get untilSuhoorEnds => _t('على الإمساك', 'until the fast starts');
+  String get untilIftar => _t('حتى الإفطار', 'to iftar');
+  String get untilSuhoorEnds => _t('حتى الإمساك', 'until fasting starts');
   String get iftar => _t('الإفطار', 'Iftar');
-  String get suhoorEnds => _t('الإمساك (الفجر)', 'Fast starts (Fajr)');
-  String get city => _t('المدينة', 'City');
-  String get fastingDaysLabel => _t('أيام الصيام', 'Fasting days');
-  String minutesOffset(int n) =>
-      _t('${n > 0 ? '+' : ''}$n د', '${n > 0 ? '+' : ''}$n min');
-  String get timesNote => _t(
-    'تُحسب الأوقات على جهازك بالمنطقة الزمنية للهاتف. اتبع أذان مسجدك إن اختلفت.',
-    "Times are worked out on your phone, in its time zone. If they differ from your mosque, follow the mosque.",
+  String get suhoor => _t('السحور', 'Suhoor');
+  String get maghrib => _t('المغرب', 'Maghrib');
+  String get fajr => _t('الفجر', 'Fajr');
+  String dayOfRamadan(int day) => _t('$day رمضان', '$day Ramadan');
+  String get fastingToday => _t('صائم اليوم', 'Fasting today');
+  String get notFastingToday => _t('مفطر اليوم', 'Not fasting today');
+  String toIftarAt(String time) =>
+      _t('حتى الإفطار، الساعة $time', 'to iftar, at $time');
+  String toSunsetAt(String time) =>
+      _t('حتى المغرب، الساعة $time', 'to sunset, at $time');
+  String toFastAt(String time) =>
+      _t('حتى الإمساك، الساعة $time', 'until fasting starts, at $time');
+  String toFajrAt(String time) =>
+      _t('حتى الفجر، الساعة $time', 'to Fajr, at $time');
+  String iftarNow(String time) =>
+      _t('الساعة $time. تقبّل الله.', 'It’s $time. May it be accepted.');
+  String get lookThroughDay => _t('تصفّح اليوم', 'Look through the day');
+  String get now => _t('الآن', 'Now');
+  String get backToNow => _t('العودة إلى الآن', 'Back to now');
+  String get eightCups => _t('ثماني كاسات حتى السحور', 'Eight cups by suhoor');
+  String littleAtATime(String amount) =>
+      _t('$amount، على مهل', '$amount, a little at a time');
+  List<String> cupTimes({required bool ramadan}) => [
+    _t('عند الإفطار', 'At iftar'),
+    _t('بعد المغرب', 'After Maghrib'),
+    ramadan
+        ? _t('بعد التراويح', 'After Taraweeh')
+        : _t('بعد العشاء', 'After dinner'),
+    _t('عند السحور', 'At suhoor'),
+  ];
+  String cupsOpenAt(String time) =>
+      _t('تبدأ الساعة $time.', 'They open at $time.');
+  String beforeTime(String time) => _t('قبل $time', 'before $time');
+  String get forRamadan => _t('لرمضان', 'For Ramadan');
+  String get forFastingDay => _t('ليوم الصيام', 'For a fasting day');
+  String habitAdded(String name) => _t('أُضيفت: $name', 'Added $name');
+  String get imNotFasting => _t('لست صائماً اليوم', 'I’m not fasting today');
+  String get imFasting => _t('أنا صائم اليوم', 'I am fasting today');
+  String get noReasonNeeded => _t(
+    'لا يلزم ذكر السبب. يُحسب يوماً للقضاء.',
+    'No reason needed. It is counted as a day to make up.',
   );
-  String get lastDays => _t('آخر الأيام', 'Recent days');
-  String get fasted => _t('صمت', 'Fasted');
-  String get notFasted => _t('أفطرت', 'Not fasted');
-  String get notFastedNote => _t(
-    'لسفر أو مرض أو عذر. يُضاف اليوم إلى القضاء.',
-    'For travel, illness or your period. The day is added to those to make up.',
+  String get oneToMakeUp => _t(
+    'لا بأس. يوم تقضيه لاحقاً، ولا أحد يسأل عن السبب.',
+    'That is all right. It is one day to make up later, and nobody asks why.',
   );
+  String get addedToMakeUp =>
+      _t('أُضيف إلى أيام القضاء', 'Added to the days to make up');
   String daysToMakeUp(int n) => _t(
-    n == 0 ? 'لا أيام عليك للقضاء' : 'أيام القضاء: $n',
-    n == 0 ? 'No days to make up' : 'Days to make up: $n',
+    n == 0
+        ? 'لا أيام للقضاء'
+        : n == 1
+        ? 'يوم للقضاء'
+        : n == 2
+        ? 'يومان للقضاء'
+        : n < 11
+        ? 'أيام للقضاء'
+        : 'يوماً للقضاء',
+    n == 1 ? 'day to make up' : 'days to make up',
   );
   String get madeUpOne => _t('قضيت يوماً', 'I made one up');
-  String get addRamadanHabits => _t('أضف عادات رمضان', 'Add Ramadan habits');
-  String get habitsAdded => _t('أُضيفت العادات', 'Habits added');
+  String get allMadeUp => _t('لا شيء للقضاء', 'All made up');
+  String get oneMadeUp => _t('قُضي يوم', 'One day made up');
+  String get addADay => _t('أضف يوماً', 'Add a day');
+  String get yourCity => _t('مدينتك', 'Your city');
+  String get timesNote => _t(
+    'هذه الأوقات محسوبة على هاتفك. اتبع أذان منطقتك، وعدّلها بالدقيقة إن اختلفت.',
+    'These times are worked out on your phone. Follow the call to prayer where '
+        'you are, and move them by a minute if they differ.',
+  );
+  String startsAround(String date) =>
+      _t('يبدأ تلقائياً، نحو $date', 'Starts by itself, around $date');
+  String ramadanToday(int day) =>
+      _t('بدأ تلقائياً. اليوم هو $day', 'It started. Today is day $day');
+  String get firstDay => _t('أول يوم', 'First day');
+  String get alsoFast => _t('أيام أخرى أصومها', 'Days I also fast');
+  String get whiteDays => _t('الأيام البيض', 'The white days');
+  String get whiteDaysNote =>
+      _t('13 و14 و15 من كل شهر هجري', '13, 14 and 15 of each lunar month');
+  String get beforeSuhoorEnds => _t('قبل انتهاء السحور', 'Before suhoor ends');
+  String ringsAt(String time) => _t('يرن الساعة $time', 'Rings at $time');
+  String get minutesBefore => _t('قبلها بدقائق', 'Minutes before');
+  String get atIftar => _t('عند الإفطار', 'At iftar');
+  String get oneQuietNote => _t('تنبيه واحد هادئ', 'One quiet note');
 
   // ── Progress ──
   String get lifts => _t('الأوزان', 'Lifts');
@@ -1231,24 +1290,39 @@ class AppLocalizations {
 
   // ── Mood & Sleep ──
   String get moodAndSleep => _t('المزاج والنوم', 'Mood & sleep');
-  List<String> get moodLabels => _t(
-    ',سيء جداً,سيء,عادي,جيد,ممتاز',
-    ',Very bad,Bad,Okay,Good,Excellent',
-  ).split(',');
+  List<String> get moodLabels =>
+      _t(',ثقيل,متعب,عادي,جيد,رائع', ',Heavy,Low,Okay,Good,Bright').split(',');
+  String get hourLetter => _t('س', 'h');
+  String get minuteLetters => _t('د', 'min');
   String get sleepHours => _t('ساعات النوم', 'Sleep hours');
   String get hour => _t('ساعة', 'hour');
   String get average => _t('المعدل', 'Average');
   String get sleep => _t('النوم', 'Sleep');
   String get days => _t('أيام', 'Days');
-  String get logMoodDaily => _t(
-    'سجّل مزاجك يومياً لرؤية الرسم البياني',
-    'Log your mood daily to see the chart',
+  String get lastNight => _t('البارحة', 'Last night');
+  String get asleep => _t('النوم', 'Asleep');
+  String get awake => _t('الاستيقاظ', 'Awake');
+  String get howWasIt => _t('كيف كان؟', 'How was it?');
+  List<String> get sleepQualities =>
+      _t('متقطّع,خفيف,جيد,عميق', 'Broken,Light,Good,Deep').split(',');
+  String get sleptLikeThis => _t('نعم، نمت هكذا', 'Yes, like this');
+  String get moveTheNight => _t(
+    'حرّك القمر والشمس إلى وقتيهما',
+    'Move the moon and the sun to their hours',
   );
-  String get moodChange => _t('تغير المزاج', 'Mood changes');
-  String get logSleepDaily => _t(
-    'سجّل ساعات نومك يومياً لرؤية الرسم البياني',
-    'Log your sleep daily to see the chart',
-  );
+  String sleepLogged(String amount) =>
+      _t('سُجّل النوم: $amount', '$amount of sleep');
+  String get andToday => _t('واليوم؟', 'And today?');
+  String get andThatDay => _t('وذلك اليوم؟', 'And that day?');
+  String get howeverItIs =>
+      _t('كيفما كان، لا بأس.', 'However it is, it’s fine.');
+  String moodLogged(String mood) => _t('المزاج: $mood', 'Mood: $mood');
+  String aNight(String amount) => _t('$amount في الليلة', '$amount a night');
+  String get averageThisWeek =>
+      _t('متوسط هذا الأسبوع', 'The average this week');
+  String get noNights => _t('لا ليالٍ بعد', 'No nights yet');
+  String get nightsShowHere =>
+      _t('تظهر هنا ليالي أسبوعك', 'The nights of your week show here');
 
   // ── Week Detail Tabs ──
 

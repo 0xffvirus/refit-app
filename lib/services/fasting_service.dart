@@ -2,6 +2,9 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../utils/dates.dart';
 import '../utils/sun_times.dart';
+import '../utils/undo.dart';
+import 'database_service.dart';
+import 'reminder_schedule.dart';
 
 typedef City = ({
   String id,
@@ -305,53 +308,171 @@ typedef FastPhase = ({bool fasting, DateTime from, DateTime to});
 class FastingService extends ChangeNotifier {
   static final FastingService instance = FastingService();
 
-  bool enabled = false;
   City city = fastingCities.first;
 
-  /// One bit per weekday, Sunday first. Every day during Ramadan.
-  int weekdays = 127;
+  /// The whole month, as soon as it starts.
+  bool ramadan = false;
+
+  /// Other days, one bit per weekday, Sunday first.
+  int weekdays = 0;
+
+  /// The 13th, 14th and 15th of each lunar month.
+  bool whiteDays = false;
+
+  /// How many days later the month was seen than it was calculated.
+  ///
+  /// shortcut: stays for the next months as well, reset it once a year when
+  /// people still notice.
+  int moonShift = 0;
   int fajrOffset = 0;
   int iftarOffset = 0;
 
+  /// Minutes before the fast starts that a reminder comes. Null is off.
+  int? warnBefore;
+  bool iftarReminder = false;
+
+  /// The days that are not as planned, as in
+  /// [DatabaseService.fetchFastingDays].
+  Map<String, String> days = const {};
+
+  bool get enabled => ramadan || whiteDays || weekdays != 0;
+  int get daysOwed => days.values.where((s) => s == 'missed').length;
+
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
-    enabled = prefs.getBool('fasting_enabled') ?? false;
     final id = prefs.getString('fasting_city');
     city = fastingCities.firstWhere(
       (c) => c.id == id,
       orElse: () => fastingCities.first,
     );
-    weekdays = prefs.getInt('fasting_weekdays') ?? 127;
+    // Before there was a switch for Ramadan, one turned everything on.
+    final old = prefs.getBool('fasting_enabled');
+    ramadan = prefs.getBool('fasting_ramadan') ?? old ?? false;
+    weekdays = old == false ? 0 : prefs.getInt('fasting_weekdays') ?? 0;
+    whiteDays = prefs.getBool('fasting_white_days') ?? false;
+    moonShift = prefs.getInt('fasting_moon_shift') ?? 0;
     fajrOffset = prefs.getInt('fasting_fajr_offset') ?? 0;
     iftarOffset = prefs.getInt('fasting_iftar_offset') ?? 0;
+    warnBefore = prefs.getInt('fasting_warn_before');
+    iftarReminder = prefs.getBool('fasting_iftar_reminder') ?? false;
+    try {
+      days = await DatabaseService().fetchFastingDays();
+    } catch (e) {
+      // The app says so itself when the database can't be opened.
+      debugPrint('Fasting days not loaded: $e');
+    }
     notifyListeners();
   }
 
-  Future<void> update({
-    bool? enabled,
-    City? city,
-    int? weekdays,
-    int? fajrOffset,
-    int? iftarOffset,
-  }) async {
-    this.enabled = enabled ?? this.enabled;
-    this.city = city ?? this.city;
-    this.weekdays = weekdays ?? this.weekdays;
-    this.fajrOffset = fajrOffset ?? this.fajrOffset;
-    this.iftarOffset = iftarOffset ?? this.iftarOffset;
+  /// Changes settings and keeps them.
+  Future<void> change(VoidCallback set) async {
+    set();
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('fasting_enabled', this.enabled);
-    await prefs.setString('fasting_city', this.city.id);
-    await prefs.setInt('fasting_weekdays', this.weekdays);
-    await prefs.setInt('fasting_fajr_offset', this.fajrOffset);
-    await prefs.setInt('fasting_iftar_offset', this.iftarOffset);
+    await prefs.remove('fasting_enabled');
+    await prefs.setString('fasting_city', city.id);
+    await prefs.setBool('fasting_ramadan', ramadan);
+    await prefs.setInt('fasting_weekdays', weekdays);
+    await prefs.setBool('fasting_white_days', whiteDays);
+    await prefs.setInt('fasting_moon_shift', moonShift);
+    await prefs.setInt('fasting_fajr_offset', fajrOffset);
+    await prefs.setInt('fasting_iftar_offset', iftarOffset);
+    final warn = warnBefore;
+    warn == null
+        ? await prefs.remove('fasting_warn_before')
+        : await prefs.setInt('fasting_warn_before', warn);
+    await prefs.setBool('fasting_iftar_reminder', iftarReminder);
   }
 
-  bool isFastDay(DateTime date) =>
-      enabled && weekdays & (1 << (date.weekday % 7)) != 0;
+  // ── Days ──
 
-  ({DateTime suhoorEnds, DateTime iftar}) timesFor(DateTime date) {
+  (int month, int day) _hijri(DateTime date) =>
+      approximateHijri(addDays(date, -moonShift));
+
+  /// Which day of Ramadan [date] is, or null outside it.
+  int? ramadanDay(DateTime date) => switch (_hijri(date)) {
+    (9, final day) => day,
+    _ => null,
+  };
+
+  /// The first day of the Ramadan around or after [date].
+  DateTime ramadanStart(DateTime date) {
+    if (ramadanDay(date) case final day?) return addDays(date, 1 - day);
+    var start = addDays(date, 1);
+    while (ramadanDay(start) == null) {
+      start = addDays(start, 1);
+    }
+    return start;
+  }
+
+  bool _planned(DateTime date) {
+    final (month, day) = _hijri(date);
+    if (month == 9 && ramadan) return true;
+    // The days of Eid are not fasted.
+    if (month == 10 && day == 1) return false;
+    if (month == 12 && day >= 10 && day <= 13) return false;
+    return weekdays & (1 << (date.weekday % 7)) != 0 ||
+        whiteDays && day >= 13 && day <= 15;
+  }
+
+  bool isFastDay(DateTime date) => switch (days[dateKey(date)]) {
+    'fasted' => true,
+    'missed' || 'made_up' || 'skipped' => false,
+    _ => _planned(date),
+  };
+
+  Future<void> _mark(String date, String? status) async {
+    await DatabaseService().setFastingDay(date, status);
+    days = {...days}..remove(date);
+    if (status != null) days[date] = status;
+    notifyListeners();
+  }
+
+  /// Fasting on [date] after all, or not. A day of Ramadan that is not fasted
+  /// is one to make up.
+  Future<Undo> setFasting(DateTime date, bool fasting) async {
+    final key = dateKey(date);
+    final was = days[key];
+    await _mark(
+      key,
+      fasting == _planned(date)
+          ? null
+          : fasting
+          ? 'fasted'
+          : ramadanDay(date) != null
+          ? 'missed'
+          : 'skipped',
+    );
+    return () => _mark(key, was);
+  }
+
+  /// One more day to make up. Nobody is asked which: it goes on the latest day
+  /// of Ramadan that has nothing yet.
+  Future<Undo> addOwed(DateTime now) async {
+    var date = addDays(now, -1);
+    while (ramadanDay(date) == null || days.containsKey(dateKey(date))) {
+      date = addDays(date, -1);
+    }
+    final key = dateKey(date);
+    await _mark(key, 'missed');
+    return () => _mark(key, null);
+  }
+
+  Future<Undo?> makeUpOne() async {
+    final owed = [
+      for (final MapEntry(:key, :value) in days.entries)
+        if (value == 'missed') key,
+    ]..sort();
+    if (owed.isEmpty) return null;
+    await _mark(owed.first, 'made_up');
+    return () => _mark(owed.first, 'missed');
+  }
+
+  ({DateTime suhoorEnds, DateTime iftar}) timesFor(
+    DateTime date, {
+    City? city,
+  }) {
+    city ??= this.city;
     final sun = sunTimes(
       date,
       latitude: city.latitude,
@@ -418,11 +539,34 @@ class FastingService extends ChangeNotifier {
     return [
       for (final minutes in [30, 90, 150, 210, 270])
         iftar.add(Duration(minutes: minutes)),
-      timesFor(
-        addDays(date, 1),
-      ).suhoorEnds.subtract(const Duration(minutes: 45)),
+      // Nobody is woken when there is no fast to get up for.
+      if (isFastDay(addDays(date, 1)))
+        timesFor(
+          addDays(date, 1),
+        ).suhoorEnds.subtract(const Duration(minutes: 45)),
     ];
   }
+
+  /// The coming reminders before a fast starts and at its end.
+  List<FastReminder> reminders(DateTime now) => [
+    for (var i = 0; i < fastReminderDays; i++)
+      if (addDays(now, i) case final date when isFastDay(date))
+        for (final (end, time) in [
+          if (warnBefore case final minutes?)
+            (
+              false,
+              timesFor(date).suhoorEnds.subtract(Duration(minutes: minutes)),
+            ),
+          if (iftarReminder) (true, timesFor(date).iftar),
+        ])
+          if (time.isAfter(now))
+            (
+              id: fastReminderIds[i * 2 + (end ? 1 : 0)],
+              iftar: end,
+              time: time,
+              until: end ? time : timesFor(date).suhoorEnds,
+            ),
+  ];
 
   /// True from about ten days before Ramadan until it ends.
   static bool ramadanIsNear(DateTime date) {

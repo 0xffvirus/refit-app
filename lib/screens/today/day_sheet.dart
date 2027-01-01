@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../art/drawing.dart';
+import '../../art/mood_faces.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/fitness_provider.dart';
 import '../../providers/food_provider.dart';
@@ -206,23 +207,10 @@ class _DaySheet extends StatelessWidget {
                   : l.duration(
                       Duration(minutes: (log.sleepHours * 60).round()),
                     ),
-              onTap: () async {
-                final hours = await askNumber(
-                  context,
-                  title: l.sleepHours,
-                  unit: l.hour,
-                  initial: log == null || log.sleepHours == 0
-                      ? null
-                      : log.sleepHours,
-                  max: 24,
-                );
-                if (hours != null) {
-                  await habits.saveDailyLog(date: today, sleepHours: hours);
-                }
-              },
+              onTap: () => open(context, MoodSleepScreen(selectedDate: today)),
             ),
             Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(20, 10, 8, 10),
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -235,8 +223,7 @@ class _DaySheet extends StatelessWidget {
                   ),
                   MoodPicker(
                     value: log?.mood ?? 0,
-                    onChanged: (mood) =>
-                        habits.saveDailyLog(date: today, mood: mood),
+                    onChanged: (mood) => logMood(context, today, mood),
                   ),
                 ],
               ),

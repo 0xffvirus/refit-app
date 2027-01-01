@@ -26,7 +26,7 @@ import 'backup_codec.dart';
 import 'photo_store.dart';
 
 const _databaseName = 'habit_game.db';
-const _databaseVersion = 11;
+const _databaseVersion = 12;
 
 // Layout of a backup zip.
 const _backupJsonName = 'backup.json';
@@ -256,6 +256,7 @@ class DatabaseService {
     await _addVersion9(db);
     await _addVersion10(db);
     await _addVersion11(db);
+    await _addVersion12(db);
   }
 
   /// Habit schedules, the food diary, workouts and fasting days.
@@ -419,6 +420,20 @@ class DatabaseService {
     if (oldVersion < 9) await _addVersion9(db);
     if (oldVersion < 10) await _addVersion10(db);
     if (oldVersion < 11) await _addVersion11(db);
+    if (oldVersion < 12) await _addVersion12(db);
+  }
+
+  /// When a night began and ended, how it was, and who wrote it down. Older
+  /// rows count as typed by hand, so health sync never overwrites them.
+  Future<void> _addVersion12(Database db) async {
+    for (final column in [
+      'bed INTEGER',
+      'wake INTEGER',
+      'sleep_quality INTEGER NOT NULL DEFAULT 0',
+      'from_health INTEGER NOT NULL DEFAULT 0',
+    ]) {
+      await db.execute('ALTER TABLE daily_logs ADD COLUMN $column');
+    }
   }
 
   /// The weight someone would like to reach.
@@ -648,34 +663,59 @@ class DatabaseService {
     return rows.map((r) => DailyLog.fromMap(r)).toList();
   }
 
-  Future<void> upsertDailyLog(DailyLog log) async {
-    final db = await database;
-    await db.insert(
-      'daily_logs',
-      log.toMap(),
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
-  }
-
-  /// Saves sleep from the health app without touching the user's mood.
-  Future<void> updateSleep(DateTime date, double sleepHours) async {
+  /// [byHand] is false when only the mood changes, so that a night from the
+  /// health app can still be updated by it.
+  Future<void> upsertDailyLog(DailyLog log, {bool byHand = true}) async {
     final db = await database;
     await db.transaction((txn) async {
-      final updated = await txn.update(
+      final there = byHand
+          ? const <Map<String, Object?>>[]
+          : await txn.query(
+              'daily_logs',
+              columns: ['from_health'],
+              where: 'date = ?',
+              whereArgs: [dateKey(log.date)],
+            );
+      await txn.insert('daily_logs', {
+        ...log.toMap(),
+        'from_health': there.firstOrNull?['from_health'] ?? 0,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+    });
+  }
+
+  /// Saves a night from the health app. Leaves the mood alone, and a night
+  /// that was set by hand.
+  Future<void> updateSleep(
+    DateTime date,
+    double sleepHours, {
+    int? bed,
+    int? wake,
+  }) async {
+    final db = await database;
+    final night = {
+      'sleep_hours': sleepHours,
+      'bed': bed,
+      'wake': wake,
+      'from_health': 1,
+    };
+    await db.transaction((txn) async {
+      final there = await txn.query(
         'daily_logs',
-        {'sleep_hours': sleepHours},
         where: 'date = ?',
         whereArgs: [dateKey(date)],
       );
-      if (updated > 0) return;
-      await txn.insert(
+      if (there.isEmpty) {
+        await txn.insert('daily_logs', {
+          ...DailyLog(id: _uuid.v4(), date: date).toMap(),
+          ...night,
+        });
+        return;
+      }
+      await txn.update(
         'daily_logs',
-        DailyLog(
-          id: _uuid.v4(),
-          date: date,
-          mood: 0, // not picked yet
-          sleepHours: sleepHours,
-        ).toMap(),
+        night,
+        where: 'date = ? AND (from_health = 1 OR sleep_hours = 0)',
+        whereArgs: [dateKey(date)],
       );
     });
   }
@@ -987,8 +1027,8 @@ class DatabaseService {
 
   // ── Fasting ──
 
-  /// Fasting days by [dateKey]: `fasted`, `missed`, or `made_up` for a missed
-  /// day that was fasted later.
+  /// The days that are not as planned, by [dateKey]: `fasted`, `skipped`,
+  /// `missed` for one to make up, or `made_up` when that is done.
   Future<Map<String, String>> fetchFastingDays() async {
     final db = await database;
     final rows = await db.query('fasting_days', orderBy: 'date');

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../art/drawing.dart';
 import '../l10n/app_localizations.dart';
 import '../utils/app_theme.dart';
@@ -396,6 +397,137 @@ class BigNumber extends StatelessWidget {
   );
 }
 
+/// Hours and minutes, the numbers far larger than their letters. Takes the
+/// width there is and no more.
+class BigTime extends StatelessWidget {
+  final int minutes;
+  final double size;
+
+  const BigTime(this.minutes, {super.key, this.size = 100});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final (h, m) = (minutes ~/ 60, minutes % 60);
+    final small = TextStyle(fontSize: size * 0.38, letterSpacing: 0);
+    return Semantics(
+      label: l.duration(Duration(minutes: minutes)),
+      excludeSemantics: true,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: Text.rich(
+          TextSpan(
+            children: [
+              if (h > 0) ...[
+                TextSpan(text: '$h'),
+                TextSpan(text: l.hourLetter, style: small),
+              ],
+              if (h > 0 && m > 0) TextSpan(text: ' ', style: small),
+              if (m > 0 || h == 0) ...[
+                TextSpan(text: '$m'),
+                TextSpan(text: l.minuteLetters, style: small),
+              ],
+            ],
+          ),
+          maxLines: 1,
+          textScaler: TextScaler.noScaling,
+          style: TextStyle(
+            fontSize: size,
+            height: l.isArabic ? 1.1 : 0.95,
+            letterSpacing: l.isArabic ? 0 : size * -0.045,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A switch that wakes up when it is on.
+class Toggle extends StatelessWidget {
+  final bool value;
+
+  const Toggle(this.value, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final world = World.of(context);
+    Widget eye() => AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      width: value ? 8 : 9,
+      height: value ? 11 : 3,
+      decoration: BoxDecoration(
+        color: value ? World.done.ink : world.field,
+        borderRadius: BorderRadius.circular(6),
+      ),
+    );
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOutCubic,
+      width: 78,
+      height: 46,
+      padding: const EdgeInsets.all(4),
+      alignment: value
+          ? AlignmentDirectional.centerEnd
+          : AlignmentDirectional.centerStart,
+      decoration: BoxDecoration(
+        color: value ? World.done.deeper : world.deeper,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
+          color: value ? World.done.field : world.ink,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [eye(), const SizedBox(width: 4), eye()],
+        ),
+      ),
+    );
+  }
+}
+
+/// A setting that is on or off.
+class ToggleRow extends StatelessWidget {
+  final String title;
+  final String? subtitle;
+  final bool value;
+
+  /// Null while it can't be changed.
+  final ValueChanged<bool>? onChanged;
+
+  const ToggleRow(
+    this.title, {
+    super.key,
+    this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Semantics(
+      toggled: value,
+      child: ItemRow(
+        title: title,
+        subtitle: subtitle,
+        trailing: Toggle(value),
+        onTap: onChanged == null
+            ? null
+            : () {
+                HapticFeedback.selectionClick();
+                onChanged!(!value);
+              },
+      ),
+    ),
+  );
+}
+
 class ProgressLine extends StatelessWidget {
   final double value;
   final Color color;
@@ -456,11 +588,15 @@ class SoftButton extends StatelessWidget {
 /// Toggles for the days of the week, stored as bits with Sunday first.
 class WeekdayPicker extends StatelessWidget {
   final int value;
+
+  /// Whether no day at all is fine too.
+  final bool none;
   final ValueChanged<int> onChanged;
 
   const WeekdayPicker({
     super.key,
     required this.value,
+    this.none = false,
     required this.onChanged,
   });
 
@@ -479,7 +615,7 @@ class WeekdayPicker extends StatelessWidget {
                 selected: value & (1 << d) != 0,
                 onTap: () {
                   final next = value ^ (1 << d);
-                  if (next != 0) onChanged(next); // at least one day
+                  if (next != 0 || none) onChanged(next);
                 },
               ),
             ),

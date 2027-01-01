@@ -87,7 +87,16 @@ const _specs = <String, _TableSpec>{
   ),
   'daily_logs': _TableSpec(
     sinceVersion: 1,
-    columns: {'id': _text, 'date': _date, 'mood': _int, 'sleep_hours': _real},
+    columns: {
+      'id': _text,
+      'date': _date,
+      'mood': _int,
+      'sleep_hours': _real,
+      'bed': _intNullable,
+      'wake': _intNullable,
+      'sleep_quality': _int,
+      'from_health': _int,
+    },
     required: {'id', 'date', 'mood', 'sleep_hours'},
   ),
   'fitness_weeks': _TableSpec(

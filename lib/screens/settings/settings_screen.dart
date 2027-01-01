@@ -26,7 +26,7 @@ import '../../utils/app_theme.dart';
 import '../../utils/number_input.dart';
 import '../../widgets/tutorial/tutorial_steps.dart';
 import '../../widgets/ui.dart';
-import '../fasting/fasting_screen.dart';
+import '../fasting/fasting_settings_screen.dart';
 import '../plus/plus_screen.dart';
 import 'calculators.dart';
 import 'profile_edit_screen.dart';
@@ -141,9 +141,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 ItemRow(
                   icon: Icons.nightlight_outlined,
-                  title: l.fastingMode,
+                  title: l.fasting,
                   value: fasting.enabled ? l.on : l.off,
-                  onTap: () => open(context, const FastingScreen()),
+                  onTap: () => open(context, const FastingSettingsScreen()),
                 ),
                 if (plus.available)
                   ItemRow(
@@ -382,6 +382,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (!mounted) return;
       Navigator.pop(context);
 
+      await FastingService.instance.load();
+      if (!mounted) return;
       context.read<HabitProvider>().initialize();
       context.read<FitnessProvider>().initialize();
       context.read<WaterProvider>().initialize();

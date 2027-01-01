@@ -26,7 +26,7 @@ Refit is an offline-first habit tracking and fitness app built with Flutter. Hab
 - Log all of it with a tap or part of it with a drag, and fill in days you forgot
 - Streaks that respect days off, and the last month of every habit
 - Archive a habit without losing its history
-- Daily mood and sleep logging
+- Sleep, set by moving the moon and the sun, and the mood of each day
 
 ### Fitness
 - Food diary by meal, with common Arab dishes, product search and barcodes ([Open Food Facts](https://world.openfoodfacts.org))
@@ -39,7 +39,8 @@ Refit is an offline-first habit tracking and fitness app built with Flutter. Hab
 - Step tracking, with Apple Health sync on iOS
 
 ### Fasting
-- For Ramadan and other fasts: a timer to iftar, times worked out on the phone, water reminders at night
+- For Ramadan, chosen weekdays and the white days: a sky that shows the time left to iftar, with times worked out on the phone
+- Water spread over the night, reminders before suhoor ends and at iftar, and days to make up
 - Keeps count of the days to make up
 
 ### Water
@@ -89,7 +90,7 @@ Refit is an offline-first habit tracking and fitness app built with Flutter. Hab
 ## Architecture
 
 - **State:** Global `ChangeNotifier` providers in `lib/providers/` for habits, fitness, food, workouts, water and language, plus `FastingService` and `PlusService`.
-- **Data:** A single `DatabaseService` singleton backed by sqflite. All tables use UUID primary keys, dates are stored as ISO 8601 strings, and inserts use `ConflictAlgorithm.replace`. The database is currently at schema version 11.
+- **Data:** A single `DatabaseService` singleton backed by sqflite. All tables use UUID primary keys, dates are stored as ISO 8601 strings, and inserts use `ConflictAlgorithm.replace`. The database is currently at schema version 12.
 - **Backup:** a zip holding `backup.json` and the progress photos. Plain JSON backups from older versions still import. Backups are validated in full (`lib/services/backup_codec.dart`) before anything is replaced, and restored in a single transaction, so an invalid file never touches existing data. Backups from older app versions are accepted.
 - **UI:** RTL/LTR is driven by `LocaleProvider` via a `Directionality` wrapper. The theme lives in `lib/utils/app_theme.dart`.
 

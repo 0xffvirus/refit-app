@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
 import '../models/habit.dart';
 import '../providers/locale_provider.dart';
+import '../utils/dates.dart';
 import 'fasting_service.dart';
 import 'reminder_schedule.dart';
 
@@ -139,7 +140,42 @@ class NotificationService {
   /// Schedules the coming days of water reminders, or clears them when turned off.
   /// Called on launch and on resume to keep them topped up and to follow
   /// time zone and language changes.
-  Future<void> refresh() => _enqueue(() async {
+  Future<void> refresh() {
+    _refreshFasting();
+    return _refreshWater();
+  }
+
+  /// Before a fast starts, and at iftar.
+  Future<void> _refreshFasting() => _enqueue(() async {
+    if (!_initialized) return;
+    final isArabic =
+        (await LocaleProvider.getSavedLocale()).languageCode == 'ar';
+    final wanted = FastingService.instance.reminders(DateTime.now());
+    for (final id in fastReminderIds) {
+      if (!wanted.any((r) => r.id == id)) await _plugin.cancel(id);
+    }
+    for (final r in wanted) {
+      await _scheduleAt(
+        r.id,
+        r.time,
+        r.iftar
+            ? (isArabic ? 'حان الإفطار' : 'It’s time for iftar')
+            : (isArabic ? 'السحور' : 'Suhoor'),
+        r.iftar
+            ? (isArabic ? 'تقبّل الله' : 'May it be accepted')
+            : isArabic
+            ? 'يبدأ الصيام الساعة ${clockTime(r.until)}'
+            : 'The fast starts at ${clockTime(r.until)}',
+        const AndroidNotificationDetails(
+          'fasting',
+          'Fasting',
+          channelDescription: 'Before a fast starts, and at iftar',
+        ),
+      );
+    }
+  });
+
+  Future<void> _refreshWater() => _enqueue(() async {
     if (!_initialized) return;
     final now = DateTime.now();
     final isArabic =
@@ -152,6 +188,11 @@ class NotificationService {
         fasting.enabled,
         fasting.city.id,
         fasting.weekdays,
+        fasting.ramadan,
+        fasting.whiteDays,
+        fasting.moonShift,
+        // A new map whenever a day changes.
+        fasting.days,
         fasting.fajrOffset,
         fasting.iftarOffset,
       ),

@@ -10,6 +10,7 @@ import '../services/notification_service.dart';
 import '../utils/dates.dart';
 import '../utils/request_sequencer.dart';
 import '../utils/streak.dart';
+import '../utils/undo.dart';
 
 class HabitProvider extends ChangeNotifier {
   HabitProvider({DateTime Function() clock = DateTime.now}) : _clock = clock;
@@ -202,21 +203,32 @@ class HabitProvider extends ChangeNotifier {
 
   DailyLog? getDailyLogForDate(DateTime date) => _logs[dateKey(date)];
 
-  /// Saves the parts that are given. 0 stands for "not logged".
-  Future<void> saveDailyLog({
+  /// Saves the parts that are given. [night] is when it began and ended, as in
+  /// [DailyLog.bed].
+  Future<Undo> saveDailyLog({
     required DateTime date,
     int? mood,
-    double? sleepHours,
+    (int, int)? night,
+    int? quality,
   }) async {
-    final existing = getDailyLogForDate(date);
-    await _db.upsertDailyLog(
+    final was =
+        getDailyLogForDate(date) ?? DailyLog(id: _uuid.v4(), date: date);
+    Future<void> save(DailyLog log) async {
+      await _db.upsertDailyLog(log, byHand: night != null);
+      await initialize();
+    }
+
+    await save(
       DailyLog(
-        id: existing?.id ?? _uuid.v4(),
+        id: was.id,
         date: date,
-        mood: mood ?? existing?.mood ?? 0,
-        sleepHours: sleepHours ?? existing?.sleepHours ?? 0,
+        mood: mood ?? was.mood,
+        sleepHours: night == null ? was.sleepHours : (night.$2 - night.$1) / 60,
+        bed: night == null ? was.bed : night.$1,
+        wake: night == null ? was.wake : night.$2,
+        sleepQuality: quality ?? was.sleepQuality,
       ),
     );
-    await initialize();
+    return () => save(was);
   }
 }

@@ -151,51 +151,73 @@ class CountRow extends StatelessWidget {
         child: Center(child: AppIcon(icon, size: 24)),
       ),
     );
+    final name = Row(
+      children: [
+        if (picture != null) ...[picture!, const SizedBox(width: 12)],
+        Expanded(
+          child: ExcludeSemantics(
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontSize: 20,
+                height: 1.2,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+    final buttons = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        button('minus', l.fewer, value - step),
+        ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 56, maxWidth: 84),
+          child: ExcludeSemantics(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Text(
+                  shown,
+                  style: const TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        button('plus', l.moreOf, value + step),
+      ],
+    );
     return Semantics(
       container: true,
       label: '$label, $shown',
       explicitChildNodes: true,
       child: Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 8, 8),
-        child: Row(
-          children: [
-            if (picture != null) ...[picture!, const SizedBox(width: 12)],
-            Expanded(
-              child: ExcludeSemantics(
-                child: Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    height: 1.2,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            button('minus', l.fewer, value - step),
-            ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 56, maxWidth: 84),
-              child: ExcludeSemantics(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    child: Text(
-                      shown,
-                      style: const TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w800,
-                        fontFeatures: [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            button('plus', l.moreOf, value + step),
-          ],
+        padding: EdgeInsetsDirectional.fromSTEB(
+          picture == null ? 20 : 16,
+          8,
+          8,
+          8,
         ),
+        // Large words get a line of their own.
+        child: MediaQuery.textScalerOf(context).scale(1) > 1.3
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [name, const SizedBox(height: 8), buttons],
+              )
+            : Row(
+                children: [
+                  Expanded(child: name),
+                  const SizedBox(width: 8),
+                  buttons,
+                ],
+              ),
       ),
     );
   }

@@ -39,6 +39,7 @@ void main() {
           'CREATE TABLE habit_entries (id TEXT PRIMARY KEY, habit_id TEXT NOT NULL, date TEXT NOT NULL, completed INTEGER NOT NULL DEFAULT 0)',
           'CREATE TABLE fitness_weeks (id TEXT PRIMARY KEY, start_date TEXT NOT NULL, end_date TEXT NOT NULL, created_at TEXT NOT NULL)',
           'CREATE TABLE nutrition_entries (id TEXT PRIMARY KEY, week_id TEXT NOT NULL, date TEXT NOT NULL, calories REAL NOT NULL DEFAULT 0, protein REAL NOT NULL DEFAULT 0, carbs REAL NOT NULL DEFAULT 0, fat REAL NOT NULL DEFAULT 0, from_health INTEGER NOT NULL DEFAULT 0)',
+          'CREATE TABLE daily_logs (id TEXT PRIMARY KEY, date TEXT NOT NULL UNIQUE, mood INTEGER NOT NULL, sleep_hours REAL NOT NULL)',
           'CREATE TABLE user_profile (id INTEGER PRIMARY KEY CHECK (id = 1), name TEXT, gender TEXT, age INTEGER, height_cm REAL, weight_kg REAL, onboarding_seen INTEGER NOT NULL DEFAULT 0)',
           "INSERT INTO habits VALUES ('h', 'Read', 0, '2026-01-01T00:00:00.000')",
           "INSERT INTO habit_entries VALUES ('e', 'h', '2026-09-28', 1)",
@@ -167,7 +168,7 @@ void main() {
     final provider = HabitProvider(clock: () => day);
     await provider.saveDailyLog(date: day, mood: 4);
     expect(provider.getDailyLogForDate(day)!.sleepHours, 0);
-    await provider.saveDailyLog(date: day, sleepHours: 7.5);
+    await provider.saveDailyLog(date: day, night: (-30, 420));
     expect(provider.getDailyLogForDate(day)!.mood, 4);
   });
 
