@@ -45,20 +45,21 @@ Refit is an offline-first habit tracking and fitness app built with Flutter. Hab
 
 ### Water
 - Daily water intake tracking
-- Reminder notifications
+- Reminder notifications, with quiet hours for the night
 - Apple Health sync (iOS)
 
 ### Calculators
-- Water intake, calorie & macro, BMI, 1RM, body fat, and ideal weight calculators
-- Profile-aware pre-fill so calculators use your saved data
+- Water, calories and macros, best single lift, body fat, healthy weight range and BMI, each with its formula
+- Start from your saved numbers, and can become your goal in one tap
 
 ### App
 - Full Arabic and English support with RTL/LTR layouts
 - One dark theme, described in [docs/design.md](docs/design.md)
 - Local notifications and home-screen widgets
-- Backup and restore to one file, progress photos included
+- Backup to one file, progress photos included. Restoring compares both sides first and can be undone
 - Optional app lock (face, fingerprint or device passcode)
-- Onboarding and interactive tutorials
+- A pet, Dibs, who can be renamed, made small or turned off
+- A first run of about a minute, with no account
 - Refit Plus, optional: meal estimates and a weekly summary by AI
 
 ## Screenshots
@@ -81,7 +82,6 @@ Refit is an offline-first habit tracking and fitness app built with Flutter. Hab
 | Auth | `local_auth` |
 | Backup files | `archive`, `share_plus`, `file_picker` |
 | Media | `image_picker` |
-| Onboarding | `tutorial_coach_mark` |
 | Barcodes | `mobile_scanner` |
 | Purchases | `purchases_flutter` (RevenueCat), only in builds with keys |
 | AI server | Supabase Edge Function and Claude (`supabase/`) |
@@ -115,9 +115,9 @@ lib/
 │   ├── progress/          # Lifts, weight, habits, steps, the week, body
 │   ├── plus/              # Refit Plus and consent
 │   ├── water_tracker/     # Water intake
-│   ├── settings/          # Calculators, settings, backup, profile
+│   ├── settings/          # Settings, pet, reminders, backup, calculators, profile
 │   └── onboarding/        # First-run onboarding
-├── services/              # Database, health, notifications, widgets, tutorials
+├── services/              # Database, health, notifications, widgets
 ├── utils/                 # Theme and colors
 └── widgets/               # Shared widgets
 ```

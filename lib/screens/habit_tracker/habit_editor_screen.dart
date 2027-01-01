@@ -170,11 +170,16 @@ class _HabitEditorScreenState extends State<HabitEditorScreen> {
     }
   }
 
-  Future<String?> _askName(String name) => showSheet<String>(
-    context,
-    _NameSheet(name),
-    title: AppLocalizations.of(context).whatIsIt,
-  );
+  Future<String?> _askName(String name) {
+    final l = AppLocalizations.of(context);
+    return askText(
+      context,
+      title: l.whatIsIt,
+      label: l.inAFewWords,
+      hint: l.ownHabitHint,
+      value: name,
+    );
+  }
 
   Future<void> _rename() async {
     final name = await _askName(_draft!.name);
@@ -775,64 +780,6 @@ class _Chips extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _NameSheet extends StatefulWidget {
-  final String name;
-
-  const _NameSheet(this.name);
-
-  @override
-  State<_NameSheet> createState() => _NameSheetState();
-}
-
-class _NameSheetState extends State<_NameSheet> {
-  late final _name = TextEditingController(text: widget.name);
-  bool _missing = false;
-
-  @override
-  void dispose() {
-    _name.dispose();
-    super.dispose();
-  }
-
-  void _use() {
-    final name = _name.text.trim();
-    if (name.isEmpty) return setState(() => _missing = true);
-    Navigator.pop(context, name);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        TextField(
-          controller: _name,
-          autofocus: true,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(
-            labelText: l.inAFewWords,
-            hintText: l.ownHabitHint,
-            errorText: _missing ? l.requiredField : null,
-          ),
-          onSubmitted: (_) => _use(),
-        ),
-        const SizedBox(height: 12),
-        InWorld(
-          World.done,
-          paint: false,
-          child: BigButton(
-            l.useThis,
-            quiet: true,
-            color: World.done.field,
-            onPressed: _use,
-          ),
-        ),
-      ],
     );
   }
 }

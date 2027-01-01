@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:habit_game/models/habit.dart';
 import 'package:habit_game/services/reminder_schedule.dart';
 
 void main() {
@@ -35,5 +36,59 @@ void main() {
     expect(times, isNot(contains(DateTime(2026, 12, 31, 9))));
     expect(times, contains(DateTime(2026, 12, 31, 11, 30)));
     expect(times, contains(DateTime(2027, 1, 1, 9)));
+  });
+
+  group('quiet hours', () {
+    const night = (from: 22 * 60 + 30, until: 9 * 60 + 15);
+
+    test('may go past midnight', () {
+      expect(isQuiet(night, 22 * 60 + 29), isFalse);
+      expect(isQuiet(night, 22 * 60 + 30), isTrue);
+      expect(isQuiet(night, 0), isTrue);
+      expect(isQuiet(night, 9 * 60 + 15), isFalse);
+      expect(isQuiet((from: 60, until: 120), 60), isTrue);
+      expect(isQuiet((from: 60, until: 120), 120), isFalse);
+      expect(isQuiet(null, 0), isFalse);
+    });
+
+    test('drop water, but not on a day with times of its own', () {
+      final now = DateTime(2026, 12, 31, 6);
+      final times = upcomingReminders(now, quiet: night).map((r) => r.time);
+      expect(times.first, DateTime(2026, 12, 31, 11, 30));
+      final own = DateTime(2026, 12, 31, 23);
+      expect(
+        upcomingReminders(
+          now,
+          quiet: night,
+          timesFor: (d) => d.day == 31 ? [own] : const [],
+        ).single.time,
+        own,
+      );
+    });
+
+    test('keep a habit until they end', () {
+      Habit at(String id, int minutes) => Habit(
+        id: id,
+        name: id,
+        sortOrder: 0,
+        createdAt: DateTime(2026),
+        reminderMinutes: minutes,
+      );
+      final reminders = upcomingHabitReminders(
+        [at('late', 23 * 60), at('early', 5 * 60), at('noon', 12 * 60)],
+        const {},
+        DateTime(2026, 12, 31, 8),
+        quiet: night,
+      );
+      expect(
+        [for (final r in reminders.take(4)) (r.name, r.time)],
+        [
+          ('early', DateTime(2026, 12, 31, 9, 15)),
+          ('noon', DateTime(2026, 12, 31, 12)),
+          ('late', DateTime(2027, 1, 1, 9, 15)),
+          ('early', DateTime(2027, 1, 1, 9, 15)),
+        ],
+      );
+    });
   });
 }

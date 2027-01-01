@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../l10n/app_localizations.dart';
 import '../pet/pet.dart';
 import '../pet/pet_view.dart';
+import '../utils/dates.dart';
 import '../utils/number_input.dart';
 import '../utils/world.dart';
 import 'ui.dart';
@@ -188,6 +189,96 @@ Future<double?> askWheel(
     title: title,
     world: world,
   );
+}
+
+/// Asks for a time of day in minutes after midnight, between the hours [min]
+/// and [max]. Null when nothing was saved, and no time in the answer when
+/// [remove] was chosen.
+Future<({int? at})?> askTime(
+  BuildContext context, {
+  required String title,
+  required int at,
+  int min = 0,
+  int max = 24,
+  String? remove,
+  World world = World.calm,
+}) => showSheet<({int? at})>(
+  context,
+  _TimeSheet(title: title, at: at, min: min, max: max, remove: remove),
+  title: title,
+  world: world,
+);
+
+class _TimeSheet extends StatefulWidget {
+  final String title;
+  final int at, min, max;
+  final String? remove;
+
+  const _TimeSheet({
+    required this.title,
+    required this.at,
+    required this.min,
+    required this.max,
+    required this.remove,
+  });
+
+  @override
+  State<_TimeSheet> createState() => _TimeSheetState();
+}
+
+class _TimeSheetState extends State<_TimeSheet> {
+  late int _at = widget.at;
+
+  static String _clock(num minutes) =>
+      clockTime(DateTime(2000, 1, 1, 0, minutes.round()));
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ExcludeSemantics(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              _clock(_at),
+              textScaler: TextScaler.noScaling,
+              style: const TextStyle(
+                fontSize: 100,
+                height: 1,
+                letterSpacing: -5,
+                fontWeight: FontWeight.w800,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Ruler(
+          min: widget.min.toDouble(),
+          // Midnight is where the day starts.
+          max: widget.max == 24 ? 24 - 1 / 12 : widget.max.toDouble(),
+          step: 1 / 12,
+          every: 12,
+          value: _at / 60,
+          label: widget.title,
+          say: (hours) => _clock(hours * 60),
+          onChanged: (hours) => setState(() => _at = (hours * 60).round()),
+        ),
+        const SizedBox(height: 16),
+        BigButton(l.save, onPressed: () => Navigator.pop(context, (at: _at))),
+        if (widget.remove case final remove?) ...[
+          const SizedBox(height: 6),
+          BigButton(
+            remove,
+            quiet: true,
+            onPressed: () => Navigator.pop(context, (at: null)),
+          ),
+        ],
+      ],
+    );
+  }
 }
 
 /// The marks of a [Wheel] by themselves. [value] may lie between two marks.

@@ -9,7 +9,7 @@ import '../../services/plus_service.dart';
 import '../../utils/app_theme.dart';
 import '../../widgets/ui.dart';
 
-const _privacyUrl =
+const privacyUrl =
     'https://github.com/0xffvirus/refit-app/blob/main/privacy_policy.md';
 const _appleTermsUrl =
     'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
@@ -139,7 +139,7 @@ class _PlusScreenState extends State<PlusScreen> {
                   ItemRow(
                     icon: Icons.lock_outline,
                     title: l.privacyPolicy,
-                    onTap: () => launchUrl(Uri.parse(_privacyUrl)),
+                    onTap: () => launchUrl(Uri.parse(privacyUrl)),
                   ),
                   if (Platform.isIOS)
                     ItemRow(

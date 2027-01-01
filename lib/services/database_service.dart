@@ -1237,6 +1237,10 @@ class DatabaseService {
     return jsonEncode(backup);
   }
 
+  /// What is on this phone now, in the form of a backup.
+  Future<ParsedBackup> contents() async =>
+      parseBackup(await exportToJson(), currentVersion: _databaseVersion);
+
   /// Writes a zip with all data and the photos it refers to.
   Future<File> exportToFile() async {
     final jsonStr = await exportToJson();
@@ -1254,7 +1258,7 @@ class DatabaseService {
         .replaceAll(':', '-')
         .split('.')
         .first;
-    final file = File(p.join(dir.path, 'habit_game_backup_$timestamp.zip'));
+    final file = File(p.join(dir.path, 'dibs_backup_$timestamp.zip'));
 
     final zip = ZipFileEncoder()..create(file.path);
     try {
@@ -1314,52 +1318,90 @@ class DatabaseService {
   }
 
   /// Accepts a zip from [exportToFile], or the plain JSON older versions made.
-  Future<void> importFromFile(File file) async {
-    if (!await _isZip(file)) {
-      return importFromJson(await file.readAsString());
-    }
-
-    final input = InputFileStream(file.path);
-    Directory? staging;
+  Future<void> importFromFile(File file) => _open(file, (
+    backup,
+    archive,
+  ) async {
+    if (archive == null) return _restore(backup);
+    // Unpack next to the current photos and only swap them in once the
+    // data is restored, so a bad file leaves everything as it was.
+    final staging = await (await getTemporaryDirectory()).createTemp('restore');
     try {
-      final archive = ZipDecoder().decodeStream(input);
-      final json = archive.findFile(_backupJsonName);
-      if (json == null) {
-        throw const BackupFormatException('Not a Refit backup');
-      }
-      final backup = parseBackup(
-        utf8.decode(json.content),
-        currentVersion: _databaseVersion,
-      );
-
-      // Unpack next to the current photos and only swap them in once the data
-      // is restored, so a bad file leaves everything as it was.
-      staging = await (await getTemporaryDirectory()).createTemp('restore');
-      final photos = [
-        for (final row in backup.tables['body_measurements']!) ...[
-          ?row['front_photo_path'] as String?,
-          ?row['back_photo_path'] as String?,
-        ],
-        for (final row in backup.tables['recipes'] ?? const [])
-          ...Recipe.fromMap(row).photos,
-      ];
-      for (final stored in photos) {
-        final name = p.basename(stored);
+      for (final name in backup.photos) {
         final photo = archive.findFile('$_backupPhotosPrefix$name');
         if (photo == null) continue;
         await PhotoStore.resolve(staging, name).writeAsBytes(photo.content);
       }
-
       await _restore(backup);
-
       final photosDir = await PhotoStore.directory();
       for (final photo in staging.listSync().whereType<File>()) {
         await photo.copy(PhotoStore.resolve(photosDir, photo.path).path);
       }
     } finally {
-      await input.close();
-      await staging?.delete(recursive: true);
+      await staging.delete(recursive: true);
     }
+  });
+
+  /// What a backup has in it, checked in the same way as when it is restored.
+  Future<ParsedBackup> readBackup(File file) =>
+      _open(file, (backup, _) async => backup);
+
+  Future<T> _open<T>(
+    File file,
+    Future<T> Function(ParsedBackup backup, Archive? photos) use,
+  ) async {
+    if (!await _isZip(file)) {
+      return use(
+        parseBackup(
+          await file.readAsString(),
+          currentVersion: _databaseVersion,
+        ),
+        null,
+      );
+    }
+    final input = InputFileStream(file.path);
+    try {
+      final archive = ZipDecoder().decodeStream(input);
+      final json = archive.findFile(_backupJsonName);
+      if (json == null) {
+        throw const BackupFormatException('Not a Dibs backup');
+      }
+      return await use(
+        parseBackup(
+          utf8.decode(json.content),
+          currentVersion: _databaseVersion,
+        ),
+        archive,
+      );
+    } finally {
+      await input.close();
+    }
+  }
+
+  /// What the phone had before the last restore. May not exist.
+  Future<File> beforeRestore() async => File(
+    p.join(
+      (await getApplicationDocumentsDirectory()).path,
+      'before_restore.zip',
+    ),
+  );
+
+  /// Replaces everything with [file], which may be [beforeRestore] itself, and
+  /// first keeps what is here now so that one can go back.
+  Future<void> replaceWith(File file) async {
+    final before = await beforeRestore();
+    final made = await exportToFile();
+    // Safe in its place before anything is replaced, under another name
+    // because [file] may be the one from last time.
+    final now = await made.copy('${before.path}.new');
+    await made.delete();
+    try {
+      await importFromFile(file);
+    } catch (_) {
+      await now.delete();
+      rethrow;
+    }
+    await now.rename(before.path);
   }
 
   Future<bool> _isZip(File file) async {

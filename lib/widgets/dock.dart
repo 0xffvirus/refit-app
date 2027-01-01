@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../art/drawing.dart';
 import '../l10n/app_localizations.dart';
 import '../services/pet_service.dart';
+import '../pet/pet_view.dart';
 import '../utils/world.dart';
 
 /// What the + splits into.
@@ -292,9 +293,11 @@ class _DockState extends State<Dock> with SingleTickerProviderStateMixin {
                     child: _Say(
                       title: _aim == null
                           ? l.whatDidYouDo
-                          : l.dropName(_aim!.drop.name),
+                          : _dropName(context, _aim!.drop),
                       hint: _aim == null
-                          ? l.slideToOne(tell: widget.canTell)
+                          ? l.slideToOne(
+                              widget.canTell ? petName(context) : null,
+                            )
                           : l.dropHint(_aim!.drop.name),
                     ),
                   ),
@@ -480,7 +483,7 @@ class _DockState extends State<Dock> with SingleTickerProviderStateMixin {
       paint: false,
       child: Semantics(
         button: true,
-        label: '${l.dropName(b.drop.name)}. ${l.dropHint(b.drop.name)}',
+        label: '${_dropName(context, b.drop)}. ${l.dropHint(b.drop.name)}',
         excludeSemantics: true,
         onTap: () => _choose(b),
         child: GestureDetector(
@@ -502,7 +505,7 @@ class _DockState extends State<Dock> with SingleTickerProviderStateMixin {
                 ),
               const SizedBox(height: 2),
               Text(
-                l.dropName(b.drop.name),
+                _dropName(context, b.drop),
                 textScaler: TextScaler.noScaling,
                 maxLines: 1,
                 style: TextStyle(
@@ -745,3 +748,6 @@ class _GooPainter extends CustomPainter {
   @override
   bool shouldRepaint(_GooPainter old) => true;
 }
+
+String _dropName(BuildContext context, Drop drop) =>
+    AppLocalizations.of(context).dropName(drop.name, petName(context));

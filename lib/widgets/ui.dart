@@ -91,6 +91,8 @@ class _PressableState extends State<Pressable> {
 
   @override
   Widget build(BuildContext context) => Semantics(
+    // Without it a button melts into the words beside it.
+    container: true,
     button: true,
     enabled: widget.onTap != null,
     label: widget.label,
@@ -680,6 +682,106 @@ class Choice extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Asks for a few words. Null when nothing was saved.
+Future<String?> askText(
+  BuildContext context, {
+  required String title,
+  required String label,
+  String? hint,
+  String value = '',
+  int? max,
+  List<String> ideas = const [],
+}) => showSheet<String>(
+  context,
+  _TextSheet(label: label, hint: hint, value: value, max: max, ideas: ideas),
+  title: title,
+);
+
+class _TextSheet extends StatefulWidget {
+  final String label, value;
+  final String? hint;
+  final int? max;
+  final List<String> ideas;
+
+  const _TextSheet({
+    required this.label,
+    required this.hint,
+    required this.value,
+    required this.max,
+    required this.ideas,
+  });
+
+  @override
+  State<_TextSheet> createState() => _TextSheetState();
+}
+
+class _TextSheetState extends State<_TextSheet> {
+  late final _text = TextEditingController(text: widget.value);
+  bool _missing = false;
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _use() {
+    final text = _text.text.trim();
+    if (text.isEmpty) return setState(() => _missing = true);
+    Navigator.pop(context, text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: _text,
+          autofocus: true,
+          textCapitalization: TextCapitalization.sentences,
+          inputFormatters: [LengthLimitingTextInputFormatter(widget.max)],
+          decoration: InputDecoration(
+            labelText: widget.label,
+            hintText: widget.hint,
+            errorText: _missing ? l.requiredField : null,
+          ),
+          onSubmitted: (_) => _use(),
+        ),
+        if (widget.ideas.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              for (final (i, idea) in widget.ideas.indexed) ...[
+                if (i > 0) const SizedBox(width: 6),
+                Expanded(
+                  child: Choice(
+                    label: idea,
+                    selected: _text.text == idea,
+                    onTap: () => setState(() => _text.text = idea),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+        const SizedBox(height: 12),
+        InWorld(
+          World.done,
+          paint: false,
+          child: BigButton(
+            l.useThis,
+            quiet: true,
+            color: World.done.field,
+            onPressed: _use,
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 /// Asks for one number. Returns null if cancelled.

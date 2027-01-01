@@ -9,11 +9,9 @@ import '../../models/workout.dart';
 import '../../pet/pet.dart';
 import '../../pet/pet_view.dart';
 import '../../providers/workout_provider.dart';
-import '../../services/tutorial_service.dart';
 import '../../utils/dates.dart';
 import '../../utils/world.dart';
 import '../../widgets/dock.dart';
-import '../../widgets/tutorial/tutorial_steps.dart';
 import '../../widgets/ui.dart';
 import '../habit_tracker/habit_scene.dart';
 import 'day_screen.dart';
@@ -34,7 +32,6 @@ class WorkoutTab extends StatefulWidget {
 }
 
 class _WorkoutTabState extends State<WorkoutTab> with WidgetsBindingObserver {
-  final _mainKey = GlobalKey();
   final _pet = Pet(x: 0, y: 0, scale: 0.72, instead: 'bed')
     ..be(Habitually.sleep, item: 'bed');
 
@@ -47,13 +44,11 @@ class _WorkoutTabState extends State<WorkoutTab> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    TutorialService.instance.pendingTab.addListener(_onPendingTab);
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    TutorialService.instance.pendingTab.removeListener(_onPendingTab);
     _pet.dispose();
     super.dispose();
   }
@@ -63,19 +58,6 @@ class _WorkoutTabState extends State<WorkoutTab> with WidgetsBindingObserver {
     final now = DateTime.now();
     if (state != AppLifecycleState.resumed || isSameDay(now, _today)) return;
     setState(() => _today = _day = now);
-  }
-
-  void _onPendingTab() {
-    if (TutorialService.instance.pendingTab.value != TabId.fitness) return;
-    TutorialService.instance.clearPending(TabId.fitness);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _mainKey.currentContext == null) return;
-      showCoachMarks(
-        context: context,
-        targets: fitnessTargets(context: context, mainKey: _mainKey),
-        onSeen: () => TutorialService.instance.markSeen(TabId.fitness),
-      );
-    });
   }
 
   @override
@@ -146,7 +128,6 @@ class _WorkoutTabState extends State<WorkoutTab> with WidgetsBindingObserver {
     const SizedBox(height: 16),
     BigButton(
       l.makeYourWeek,
-      key: _mainKey,
       onPressed: () => open(context, const NewProgramScreen()),
     ),
     const SizedBox(height: 6),
@@ -215,7 +196,6 @@ class _WorkoutTabState extends State<WorkoutTab> with WidgetsBindingObserver {
       _strip(l, provider, program),
       const SizedBox(height: 10),
       BigButton(
-        key: _mainKey,
         done != null
             ? l.seeDone
             : active != null

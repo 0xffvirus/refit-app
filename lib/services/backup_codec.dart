@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:path/path.dart' as p;
 import '../models/program.dart';
 import '../models/recipe.dart';
 import '../models/workout.dart';
@@ -322,7 +323,42 @@ class ParsedBackup {
   /// absent here too.
   final Map<String, List<Map<String, Object?>>> tables;
 
-  const ParsedBackup({required this.version, required this.tables});
+  /// When it was made. Null when the file doesn't say.
+  final DateTime? madeAt;
+
+  const ParsedBackup({
+    required this.version,
+    required this.tables,
+    this.madeAt,
+  });
+
+  int get workouts => tables['workouts']?.length ?? 0;
+
+  /// The days that have anything written on them.
+  Set<String> get days => {
+    for (final (table, column) in const [
+      ('habit_entries', 'date'),
+      ('daily_logs', 'date'),
+      ('food_entries', 'date'),
+      ('nutrition_entries', 'date'),
+      ('water_entries', 'date'),
+      ('weight_entries', 'date'),
+      ('step_entries', 'date'),
+    ])
+      for (final row in tables[table] ?? const [])
+        if (row[column] case final String date when date.length >= 10)
+          date.substring(0, 10),
+  };
+
+  /// The names of the photos its rows refer to.
+  Set<String> get photos => {
+    for (final row in tables['body_measurements'] ?? const []) ...[
+      if (row['front_photo_path'] case final String path) p.basename(path),
+      if (row['back_photo_path'] case final String path) p.basename(path),
+    ],
+    for (final row in tables['recipes'] ?? const [])
+      for (final photo in Recipe.fromMap(row).photos) p.basename(photo),
+  };
 }
 
 /// Decodes and validates a backup. Throws [BackupFormatException] on any
@@ -372,7 +408,11 @@ ParsedBackup parseBackup(String jsonStr, {required int currentVersion}) {
   _checkReadable(tables, 'workouts', Workout.fromMap);
   _checkReadable(tables, 'program', Program.fromMap);
 
-  return ParsedBackup(version: version, tables: tables);
+  return ParsedBackup(
+    version: version,
+    tables: tables,
+    madeAt: DateTime.tryParse('${decoded['exported_at']}'),
+  );
 }
 
 Map<String, Object?> _parseRow(

@@ -68,6 +68,10 @@ Async loads that can race (month/week/date switching) use `RequestSequencer` (`l
 
 **App lock:** `AppLockGate` wraps the whole app in `MaterialApp.builder`; `AppLockService` holds the setting.
 
+**Settings** (`lib/screens/settings`): `settings_screen.dart` is the list, small settings are sheets in `settings_sheets.dart`. `reminders_screen.dart` shows everything that rings and the quiet hours, which `reminder_schedule.dart` applies. `backup_screen.dart` shows both sides before it replaces anything and keeps a copy for Undo. Calculator formulas are in `lib/utils/calculations.dart`. `appVersion` must match `pubspec.yaml` (a test checks it).
+
+**First run** (`lib/screens/onboarding`): six steps, and every one can be skipped. Goals are only saved at the end. Show a new feature where it is used, not in a tour.
+
 **Health sync** (`HealthService`) is iOS-only (Apple HealthKit). Android Health Connect is not implemented; `HealthService.isSupported` is false there and the UI hides the toggle.
 
 ## Conventions

@@ -9,11 +9,9 @@ import '../../models/water_entry.dart';
 import '../../pet/pet.dart';
 import '../../pet/pet_view.dart';
 import '../../providers/water_provider.dart';
-import '../../services/tutorial_service.dart';
 import '../../utils/dates.dart';
 import '../../utils/number_input.dart';
 import '../../utils/world.dart';
-import '../../widgets/tutorial/tutorial_steps.dart';
 import '../../widgets/ui.dart';
 import '../../widgets/wheel.dart';
 
@@ -34,9 +32,6 @@ class WaterTrackingScreen extends StatefulWidget {
 
 class _WaterTrackingScreenState extends State<WaterTrackingScreen>
     with SingleTickerProviderStateMixin {
-  final _bottlesKey = GlobalKey();
-  final _goalKey = GlobalKey();
-
   final _pet = Pet(
     x: 130,
     y: 276,
@@ -64,15 +59,6 @@ class _WaterTrackingScreenState extends State<WaterTrackingScreen>
   }
 
   @override
-  void initState() {
-    super.initState();
-    TutorialService.instance.pendingTab.addListener(_onPendingTab);
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => TutorialService.instance.onTabEntered(TabId.water),
-    );
-  }
-
-  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (MediaQuery.disableAnimationsOf(context)) {
@@ -85,7 +71,6 @@ class _WaterTrackingScreenState extends State<WaterTrackingScreen>
 
   @override
   void dispose() {
-    TutorialService.instance.pendingTab.removeListener(_onPendingTab);
     _ticker.dispose();
     _moved.dispose();
     _pet.dispose();
@@ -100,23 +85,6 @@ class _WaterTrackingScreenState extends State<WaterTrackingScreen>
     _level += _speed * dt;
     _slosh *= exp(-dt * 1.7);
     _moved.value++;
-  }
-
-  void _onPendingTab() {
-    if (TutorialService.instance.pendingTab.value != TabId.water) return;
-    TutorialService.instance.clearPending(TabId.water);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      showCoachMarks(
-        context: context,
-        targets: waterTargets(
-          context: context,
-          bottlesKey: _bottlesKey,
-          goalKey: _goalKey,
-        ),
-        onSeen: () => TutorialService.instance.markSeen(TabId.water),
-      );
-    });
   }
 
   Future<void> _drink(int ml) async {
@@ -316,7 +284,6 @@ class _WaterTrackingScreenState extends State<WaterTrackingScreen>
                     start: 0,
                     top: full - 24,
                     child: Pressable(
-                      key: _goalKey,
                       onTap: _setGoal,
                       child: _GoalLine(
                         text: l.goal,
@@ -426,7 +393,6 @@ class _WaterTrackingScreenState extends State<WaterTrackingScreen>
       ),
     );
     return Row(
-      key: _bottlesKey,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (final (ml, size, name) in [

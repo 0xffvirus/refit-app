@@ -12,6 +12,7 @@ One question at a time, asked by a friend. Dibs, a lime jerboa, asks, does it wi
 - **Charts:** one story per screen, said as a sentence first. Columns start at zero, a weight is a hill with a real scale, and touching it reads the day. Each story has its world.
 - **Words:** short, friendly and plain. No exclamation marks, no emoji, no hype.
 - **Logging:** one tap, then a message with Undo. Nothing asks "are you sure" when it can be taken back.
+- **Settings:** each says in one line how it is set now. A change that replaces data shows both sides first.
 - **Motion:** springs for what the finger moves, 200 to 400 ms for the rest. With reduced motion everything jumps to its end.
 
 Shared parts are in `lib/widgets/ui.dart`, `dock.dart` and `wheel.dart`, worlds in `lib/utils/world.dart`, text styles in `lib/utils/app_theme.dart`.

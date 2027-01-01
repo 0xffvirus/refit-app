@@ -74,6 +74,8 @@ const objects = <String, String>{
       '<rect class="oP" x="6" y="30" width="108" height="78" rx="9"/><path class="oP2" d="M6 100L48 66H72L114 100Q113 108 105 108H15Q7 108 6 100Z"/><path class="oC" d="M8 34Q10 30 15 30H105Q110 30 112 34L66 74Q60 79 54 74Z"/><path class="sC2" d="M8 35L54 74.5Q60 79 66 74.5L112 35" stroke-width="3.5"/><circle class="oR2" cx="60" cy="77" r="12"/><circle class="oR" cx="59" cy="75.5" r="8"/>',
   'key':
       '<g transform="rotate(-38 60 60)"><path class="oY" d="M50 52H114V68H108V82H98V68H90V78H80V68H50Z"/><path class="oY2" d="M50 62H114V68H108V82H98V68H90V78H80V68H50Z"/><path class="oY" fill-rule="evenodd" d="M30 32A28 28 0 1 0 30 88A28 28 0 1 0 30 32ZM28 50A10 10 0 1 1 28 70A10 10 0 1 1 28 50Z"/></g>',
+  'mask':
+      '<g transform="translate(60 62)"><path class="oR" d="M-50-20Q0-34 50-20Q58 4 44 20Q26 30 8 14Q0 8-8 14Q-26 30-44 20Q-58 4-50-20Z"/><path class="sR3" d="M-36 2Q-25 13-14 2M14 2Q25 13 36 2" stroke-width="4.5"/></g>',
   'lock':
       '<path class="sS" d="M36 56V38A24 24 0 0 1 84 38V56" stroke-width="12"/><path class="sS2" d="M84 42V56" stroke-width="12"/><rect class="oO" x="18" y="52" width="84" height="60" rx="14"/><path class="oO2" d="M78 52H88Q102 52 102 66V98Q102 112 88 112H66Q84 96 78 52Z"/><path class="oK" d="M60 68A9 9 0 0 1 64.5 84.5L67 98H53L55.5 84.5A9 9 0 0 1 60 68Z"/>',
   'scales':

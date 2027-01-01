@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../services/pet_service.dart';
 import '../utils/world.dart';
 import 'pet.dart';
 import 'pet_painter.dart';
+
+/// What he is called, in the language of the app.
+String petName(BuildContext context) => context.watch<PetService>().nameIn(
+  arabic: AppLocalizations.of(context).isArabic,
+);
 
 /// Draws [pet] in a scene of this size and keeps him moving. Decorative: what
 /// he does is always said in words as well.

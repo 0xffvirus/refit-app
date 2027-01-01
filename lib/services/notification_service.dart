@@ -11,6 +11,7 @@ import 'reminder_schedule.dart';
 
 const _waterRemindersEnabledKey = 'water_reminders_enabled';
 const _lastDrinkKey = 'water_last_drink_ms';
+const _quietFromKey = 'quiet_from', _quietUntilKey = 'quiet_until';
 
 class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
@@ -27,6 +28,11 @@ class NotificationService {
   // In-memory cache so the settings UI can read the state synchronously after init.
   bool _enabled = false;
   bool get isEnabled => _enabled;
+
+  Quiet? _quiet;
+
+  /// When nothing rings. Null until someone asks for it.
+  Quiet? get quiet => _quiet;
 
   static const _channelId = 'water_reminders';
   static const _channelName = 'Water Reminders';
@@ -76,6 +82,13 @@ class NotificationService {
 
     final prefs = await SharedPreferences.getInstance();
     _enabled = prefs.getBool(_waterRemindersEnabledKey) ?? false;
+    _quiet = switch ((
+      prefs.getInt(_quietFromKey),
+      prefs.getInt(_quietUntilKey),
+    )) {
+      (final from?, final until?) => (from: from, until: until),
+      _ => null,
+    };
 
     _initialized = true;
 
@@ -97,6 +110,20 @@ class NotificationService {
 
     await refresh();
     return true;
+  }
+
+  /// Habits are scheduled by their provider, so refresh them as well.
+  Future<void> setQuiet(Quiet? quiet) async {
+    _quiet = quiet;
+    final prefs = await SharedPreferences.getInstance();
+    if (quiet == null) {
+      await prefs.remove(_quietFromKey);
+      await prefs.remove(_quietUntilKey);
+    } else {
+      await prefs.setInt(_quietFromKey, quiet.from);
+      await prefs.setInt(_quietUntilKey, quiet.until);
+    }
+    await refresh();
   }
 
   Future<bool> requestPermissions() async {
@@ -184,6 +211,7 @@ class NotificationService {
     final target = (
       _enabled,
       isArabic,
+      _quiet,
       (
         fasting.enabled,
         fasting.city.id,
@@ -219,6 +247,7 @@ class NotificationService {
           ? null
           : DateTime.fromMillisecondsSinceEpoch(lastDrinkMs),
       timesFor: fasting.drinkTimes,
+      quiet: _quiet,
     );
     final wanted = {for (final r in reminders) r.id};
     for (final id in reminderIds) {
@@ -242,6 +271,7 @@ class NotificationService {
           habits,
           doneToday,
           DateTime.now(),
+          quiet: _quiet,
         );
         if (listEquals(wanted, _scheduledHabits)) return;
         _scheduledHabits = null;
@@ -340,6 +370,7 @@ class NotificationService {
       for (final reminder in upcomingReminders(
         now,
         timesFor: FastingService.instance.drinkTimes,
+        quiet: _quiet,
       )) {
         if (reminder.time.difference(now) <= quietAfterDrink) {
           await _plugin.cancel(reminder.id);

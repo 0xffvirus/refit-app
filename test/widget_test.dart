@@ -1,18 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:habit_game/l10n/app_localizations.dart';
 import 'package:habit_game/main.dart';
 import 'package:habit_game/models/habit.dart';
 import 'package:habit_game/providers/food_provider.dart';
 import 'package:habit_game/providers/habit_provider.dart';
 import 'package:habit_game/providers/water_provider.dart';
-import 'package:habit_game/screens/settings/settings_screen.dart';
 import 'package:habit_game/screens/today/today_screen.dart';
 import 'package:habit_game/screens/water_tracker/water_tracking_screen.dart';
 import 'package:habit_game/services/database_service.dart';
-import 'package:habit_game/services/tutorial_service.dart';
 import 'package:habit_game/widgets/dock.dart';
-import 'package:habit_game/widgets/ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -25,10 +21,7 @@ void main() {
   });
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({
-      for (final tab in TabId.values) 'tutorial_${tab.name}_seen': true,
-    });
-    await TutorialService.instance.reload();
+    SharedPreferences.setMockInitialValues({});
     await DatabaseService.resetForTesting(path: inMemoryDatabasePath);
   });
 
@@ -110,29 +103,5 @@ void main() {
     expect(find.text('1 of 1'), findsWidgets);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 15));
-  });
-
-  testWidgets('the settings tour waits for the page, then shows', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues({});
-    await TutorialService.instance.reload();
-    await tester.pumpWidget(
-      refit(
-        Builder(
-          builder: (context) => TextButton(
-            onPressed: () => open(context, const SettingsScreen()),
-            child: const Text('go'),
-          ),
-        ),
-      ),
-    );
-    await settle(tester);
-    await tester.tap(find.text('go'));
-    await settle(tester);
-    await settle(tester);
-    final l = AppLocalizations.of(tester.element(find.byType(SettingsScreen)));
-    expect(find.text(l.tutorialToolsCalculatorsBody), findsOneWidget);
-    await tester.pumpWidget(const SizedBox());
   });
 }

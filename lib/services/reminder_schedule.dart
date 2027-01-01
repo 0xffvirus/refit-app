@@ -26,13 +26,48 @@ const quietAfterDrink = Duration(hours: 1);
 
 typedef Reminder = ({int id, int slot, DateTime time});
 
+/// The hours of the night nothing rings, in minutes after midnight. They may
+/// go past midnight.
+typedef Quiet = ({int from, int until});
+
+bool isQuiet(Quiet? quiet, int minutes) => switch (quiet) {
+  null => false,
+  (:final from, :final until) when from > until =>
+    minutes >= from || minutes < until,
+  (:final from, :final until) => minutes >= from && minutes < until,
+};
+
+/// [time], or the end of the quiet hours it falls in.
+DateTime afterQuiet(Quiet? quiet, DateTime time) {
+  final minutes = time.hour * 60 + time.minute;
+  if (!isQuiet(quiet, minutes)) return time;
+  final (:from, :until) = quiet!;
+  final nextDay = from > until && minutes >= from;
+  return DateTime(
+    time.year,
+    time.month,
+    time.day + (nextDay ? 1 : 0),
+    0,
+    until,
+  );
+}
+
+/// When water reminders ring on [date], without those in the quiet hours.
+List<DateTime> waterTimes(DateTime date, {Quiet? quiet}) => [
+  for (final (hour, minute) in _times)
+    if (!isQuiet(quiet, hour * 60 + minute))
+      DateTime(date.year, date.month, date.day, hour, minute),
+];
+
 /// Water reminders still to come over the next days, in local time. Each has
 /// a date, rather than repeating daily, so that a single one can be skipped.
-/// [timesFor] replaces the usual times on days it returns a list.
+/// [timesFor] replaces the usual times on days it returns a list: the night is
+/// for drinking while fasting, so [quiet] does not count there.
 List<Reminder> upcomingReminders(
   DateTime now, {
   DateTime? lastDrink,
   List<DateTime>? Function(DateTime date)? timesFor,
+  Quiet? quiet,
 }) {
   final result = <Reminder>[];
   // From yesterday, whose last reminder can fall after midnight.
@@ -41,12 +76,7 @@ List<Reminder> upcomingReminders(
     final dayNumber =
         DateTime.utc(date.year, date.month, date.day).millisecondsSinceEpoch ~/
         Duration.millisecondsPerDay;
-    final times =
-        timesFor?.call(date) ??
-        [
-          for (final (hour, minute) in _times)
-            DateTime(date.year, date.month, date.day, hour, minute),
-        ];
+    final times = timesFor?.call(date) ?? waterTimes(date, quiet: quiet);
     for (final (slot, time) in times.indexed) {
       if (!time.isAfter(now)) continue;
       if (lastDrink != null &&
@@ -74,12 +104,17 @@ final habitReminderIds = [
 typedef HabitReminder = ({int id, String name, DateTime time});
 
 /// The next habit reminders in order of time, up to two weeks ahead. Habits
-/// in [doneToday] are skipped for today.
+/// in [doneToday] are skipped for today. One in the [quiet] hours waits until
+/// they end.
+///
+/// shortcut: opening the app between midnight and the end of the quiet hours
+/// drops what was waiting from the evening before.
 List<HabitReminder> upcomingHabitReminders(
   List<Habit> habits,
   Set<String> doneToday,
-  DateTime now,
-) {
+  DateTime now, {
+  Quiet? quiet,
+}) {
   final all = <({String name, DateTime time})>[
     for (final habit in habits)
       if (habit.reminderMinutes case final minutes? when !habit.archived)
@@ -88,7 +123,10 @@ List<HabitReminder> upcomingHabitReminders(
               !(day == 0 && doneToday.contains(habit.id)))
             (
               name: habit.name,
-              time: DateTime(now.year, now.month, now.day + day, 0, minutes),
+              time: afterQuiet(
+                quiet,
+                DateTime(now.year, now.month, now.day + day, 0, minutes),
+              ),
             ),
   ];
   final upcoming = all.where((r) => r.time.isAfter(now)).toList()

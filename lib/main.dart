@@ -30,7 +30,6 @@ import 'services/health_service.dart';
 import 'services/notification_service.dart';
 import 'services/pet_service.dart';
 import 'services/plus_service.dart';
-import 'services/tutorial_service.dart';
 import 'utils/app_theme.dart';
 import 'utils/dates.dart';
 import 'utils/world.dart';
@@ -46,7 +45,6 @@ void main() async {
   // Reminders depend on the fasting times.
   await FastingService.instance.load();
   await NotificationService.instance.initialize();
-  await TutorialService.instance.reload();
   await AppLockService.instance.initialize();
   await PetService.instance.load();
   final savedLocale = await LocaleProvider.getSavedLocale();
@@ -288,14 +286,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   void _select(int index) {
     if (index != _index) {
-      // Dismiss any in-flight tour on the old tab without marking it as
-      // seen. It starts again when the person returns.
-      TutorialService.instance.dismissActive();
       // Home shows the same diary, so it goes back to today.
       if (_index == 1) _food.setDate(null);
       setState(() => _index = index);
     }
-    if (index == 2) TutorialService.instance.onTabEntered(TabId.fitness);
   }
 
   Future<void> _drop(Drop drop) async {

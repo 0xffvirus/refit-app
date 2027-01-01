@@ -4,6 +4,7 @@ import 'package:archive/archive_io.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:habit_game/models/body_measurement.dart';
 import 'package:habit_game/models/recipe.dart';
+import 'package:habit_game/models/water_entry.dart';
 import 'package:habit_game/providers/recipe_provider.dart';
 import 'package:habit_game/services/backup_codec.dart';
 import 'package:habit_game/services/database_service.dart';
@@ -127,6 +128,46 @@ void main() {
     await file.writeAsString(await db.exportToJson());
     await db.importFromFile(file);
     expect(await db.fetchAllMeasurements(), hasLength(1));
+  });
+
+  test('a restore can be taken back, and so can that', () async {
+    final old = await db.exportToFile();
+    final kept = await old.copy(p.join(root.path, 'kept.zip'));
+    await old.delete();
+    await db.updateWaterGoal(3100);
+    await db.insertWaterEntry(
+      WaterEntry(
+        id: 'w',
+        date: DateTime(2026, 10, 2),
+        amountMl: 330,
+        createdAt: DateTime(2026, 10, 2, 9),
+      ),
+    );
+
+    final there = await db.readBackup(kept), here = await db.contents();
+    expect(there.madeAt, isNotNull);
+    expect(there.days, isEmpty);
+    expect(here.days, {'2026-10-02'});
+    expect(here.photos, {'front.jpg', 'missing.jpg'});
+
+    await db.replaceWith(kept);
+    expect(await db.fetchWaterGoal(), isNot(3100));
+    await db.replaceWith(await db.beforeRestore());
+    expect(await db.fetchWaterGoal(), 3100);
+    await db.replaceWith(await db.beforeRestore());
+    expect(await db.fetchWaterGoal(), isNot(3100));
+
+    // A file that is no good leaves the way back as it was.
+    final bad = File(p.join(root.path, 'bad.json'));
+    await bad.writeAsString('{}');
+    await expectLater(
+      db.replaceWith(bad),
+      throwsA(isA<BackupFormatException>()),
+    );
+    await db.replaceWith(await db.beforeRestore());
+    expect(await db.fetchWaterGoal(), 3100);
+    final left = Directory(p.join(root.path, 'docs')).listSync();
+    expect(left.whereType<File>(), hasLength(1));
   });
 
   test('a bad zip changes nothing', () async {

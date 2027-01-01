@@ -62,6 +62,9 @@ enum Habitually {
 
   /// Turns the wheel under him, see [Pet.turn].
   turn,
+
+  /// Holds his sleep mask over his eyes.
+  hide,
 }
 
 /// What he does once.
@@ -215,6 +218,7 @@ class Pet extends ChangeNotifier {
       Habitually.read => (item ?? 'bookOpen', 0.86),
       Habitually.write => ('pad', 0.72),
       Habitually.hold => (item!, size),
+      Habitually.hide => ('mask', 1),
       _ => null,
     };
     tool = switch (what) {
@@ -230,6 +234,7 @@ class Pet extends ChangeNotifier {
           Habitually.sleep => 'moon',
           Habitually.lift => 'plates',
           Habitually.turn => 'scales',
+          Habitually.hide => 'lock',
           _ => instead,
         };
     _pose = switch (what) {
@@ -274,6 +279,11 @@ class Pet extends ChangeNotifier {
         Joint.tail: 0.5, Joint.sm: 1,
       },
       Habitually.cheer => (_) => _cheering,
+      Habitually.hide => (_) => const {
+        Joint.hold: 1, Joint.nx: -30, Joint.ny: -184, Joint.nb: 1, //
+        Joint.fx: 68, Joint.fy: -188, Joint.fb: -1, Joint.lid: 0.9,
+        Joint.sm: 0.9, Joint.eF: 0.3,
+      },
       Habitually.lift => (_) => mode == PetMode.full ? _carrying : const {},
       Habitually.turn => (_) {
         final a = _turned * 0.9;
