@@ -23,6 +23,7 @@ class AppColors {
   static const warning = Color(0xFFFFB800);
   static const error = Color(0xFFFF4444);
   static const info = Color(0xFF60A5FA);
+  static const water = Color(0xFF4FC3F7);
   static const mood = Color(0xFFAA8FFF);
   static const sleep = Color(0xFF60A5FA);
 }

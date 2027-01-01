@@ -59,5 +59,8 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('العادات'), findsOneWidget);
     expect(find.text('اللياقة'), findsOneWidget);
+    expect(find.text('المساعد'), findsOneWidget);
+    expect(find.text('الماء'), findsOneWidget);
+    expect(find.text('الأدوات'), findsOneWidget);
   });
 }

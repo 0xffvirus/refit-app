@@ -22,6 +22,7 @@ import 'one_rep_max_screen.dart';
 import 'body_fat_screen.dart';
 import 'ideal_weight_screen.dart';
 import 'profile_edit_screen.dart';
+import 'ai_settings_section.dart';
 
 const _waterColor = Color(0xFF4FC3F7);
 
@@ -206,6 +207,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           _buildProfileCard(context),
+          const SizedBox(height: 24),
+          const AiSettingsSection(),
           const SizedBox(height: 24),
           Column(
             key: _calculatorsKey,

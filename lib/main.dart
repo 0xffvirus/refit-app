@@ -12,6 +12,8 @@ import 'screens/habit_tracker/habit_grid_screen.dart';
 import 'screens/fitness_tracker/week_list_screen.dart';
 import 'screens/water_tracker/water_tracking_screen.dart';
 import 'screens/settings/settings_screen.dart';
+import 'screens/ai_chat/ai_chat_screen.dart';
+import 'ai/ai_runtime.dart';
 import 'models/user_profile.dart';
 import 'screens/onboarding/onboarding_screen.dart';
 import 'services/database_service.dart';
@@ -154,19 +156,28 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   int _currentIndex = 0;
-
-  final _screens = const [
-    HabitGridScreen(),
-    WeekListScreen(),
-    WaterTrackingScreen(),
-    SettingsScreen(),
-  ];
+  bool _aiReveal = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _syncHealthOnStart());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _syncHealthOnStart();
+      _attachAiRuntime();
+    });
+  }
+
+  Future<void> _attachAiRuntime() async {
+    try {
+      AiRuntime.instance.attach(
+        habitProvider: context.read<HabitProvider>(),
+        fitnessProvider: context.read<FitnessProvider>(),
+        waterProvider: context.read<WaterProvider>(),
+      );
+      await AiRuntime.instance.chat.restoreHistory();
+      await AiRuntime.instance.startMcpIfEnabled();
+    } catch (_) {}
   }
 
   Future<void> _syncHealthOnStart() async {
@@ -213,7 +224,16 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     final l = AppLocalizations.of(context);
 
     return Scaffold(
-      body: IndexedStack(index: _currentIndex, children: _screens),
+      body: IndexedStack(
+        index: _currentIndex,
+        children: [
+          const HabitGridScreen(),
+          const WeekListScreen(),
+          AiChatScreen(reveal: _aiReveal),
+          const WaterTrackingScreen(),
+          const SettingsScreen(),
+        ],
+      ),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
           color: AppColors.surface,
@@ -239,11 +259,17 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                 ),
                 _buildNavItem(
                   2,
+                  Icons.auto_awesome_outlined,
+                  Icons.auto_awesome,
+                  l.ai,
+                ),
+                _buildNavItem(
+                  3,
                   Icons.water_drop_outlined,
                   Icons.water_drop,
                   l.water,
                 ),
-                _buildNavItem(3, Icons.build_outlined, Icons.build, l.tools),
+                _buildNavItem(4, Icons.build_outlined, Icons.build, l.tools),
               ],
             ),
           ),
@@ -256,8 +282,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     const map = {
       0: TabId.habits,
       1: TabId.fitness,
-      2: TabId.water,
-      3: TabId.tools,
+      3: TabId.water,
+      4: TabId.tools,
     };
     final tab = map[index];
     if (tab != null) {
@@ -279,12 +305,15 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           // it as seen — the tutorial will fire again when the user returns.
           TutorialService.instance.dismissActive();
         }
-        setState(() => _currentIndex = index);
+        setState(() {
+          _currentIndex = index;
+          if (index == 2 && !_aiReveal) _aiReveal = true;
+        });
         _handleTabEntered(index);
       },
       behavior: HitTestBehavior.opaque,
       child: SizedBox(
-        width: 72,
+        width: 64,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

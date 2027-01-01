@@ -595,6 +595,76 @@ class AppLocalizations {
   String get profileCm => _t('سم', 'cm');
   String get profileKg => _t('كجم', 'kg');
   String get gender => _t('الجنس', 'Gender');
+
+  // ── AI assistant & MCP ──
+  String get ai => _t('المساعد', 'AI');
+  String get aiTitle => _t('مساعد ريفت', 'Refit Assistant');
+  String get kcal => _t('سعرة', 'kcal');
+  String get hoursShort => _t('س', 'h');
+  String get stepsUnit => _t('خطوة', 'steps');
+  String get aiHint => _t(
+    'قول لي وش سوّيت اليوم…',
+    'Tell me what you did today…',
+  );
+  String get aiEmptyTitle => _t(
+    'سجّل يومك بجملة واحدة',
+    'Log your day in one sentence',
+  );
+  String get aiEmptyBody => _t(
+    'مثال: "تمارين اليوم تمّت، شربت ٥٠٠ مل، ووزني ٨٢.٥" — أنا أسجّلها كلها وأعرضها لك كبطاقات.',
+    'Try: "Gym done, drank 500ml, weight 82.5" — I log all of it and show you the cards.',
+  );
+  String get aiNoKeyTitle => _t('تحتاج مفتاح Anthropic', 'Needs an Anthropic key');
+  String get aiNoKeyBody => _t(
+    'المساعد يعمل بمفتاحك الخاص ويرسل طلباتك مباشرة إلى Anthropic — لا يمر شيء عبر خوادمنا. الصق المفتاح هنا أو من الإعدادات.',
+    'The assistant runs on your own key and talks directly to Anthropic — nothing passes through our servers. Paste it here or in settings.',
+  );
+  String get aiKeyFieldLabel => _t('مفتاح Anthropic (sk-ant-…)', 'Anthropic key (sk-ant-…)');
+  String get aiSaveKey => _t('حفظ المفتاح', 'Save key');
+  String get aiKeySaved => _t('تم حفظ المفتاح', 'Key saved');
+  String get aiSuggestion1 => _t('شربت ٥٠٠ مل ماء', 'I drank 500ml of water');
+  String get aiSuggestion2 => _t('تمارين اليوم تمّت', 'Gym done today');
+  String get aiSuggestion3 => _t('وش يصير يومي؟', 'How is my day looking?');
+  String get aiClearChat => _t('مسح المحادثة', 'Clear chat');
+  String get aiActionFailed => _t('فشل الإجراء', 'Action failed');
+  String get aiStreakDays => _t('يوم متتابع', 'day streak');
+  String get aiWaterGoalSet => _t('تم تحديث هدف الماء', 'Water goal updated');
+  String get aiStepGoalSet => _t('تم تحديث هدف الخطوات', 'Step goal updated');
+  String get aiMacroTargetsSet => _t('تم تحديث أهداف الماكروز', 'Macro targets updated');
+  String get aiMoodSleepLogged => _t('تم تسجيل المزاج والنوم', 'Mood & sleep logged');
+  String get aiWeekCreated => _t('أُنشئ أسبوع جديد تلقائياً', 'New week created automatically');
+  String get aiDeleted => _t('تم الحذف', 'Deleted');
+  String get aiBackupExported => _t('تم تصدير النسخة الاحتياطية', 'Backup exported');
+  String get aiMood => _t('المزاج', 'Mood');
+  String get aiGoal => _t('الهدف', 'Goal');
+  String get aiErrorBanner => _t('تعذّر الوصول إلى Anthropic', 'Couldn\'t reach Anthropic');
+
+  // ── Settings: AI ──
+  String get aiSettingsSection => _t('الذكاء الاصطناعي', 'AI');
+  String get aiApiKeyTitle => _t('مفتاح Anthropic', 'Anthropic key');
+  String get aiApiKeySet => _t('محفوظ بأمان على الجهاز', 'Stored securely on device');
+  String get aiApiKeyMissing => _t('غير مضبوط', 'Not set');
+  String get aiEditKey => _t('تعديل المفتاح', 'Edit key');
+  String get aiRemoveKey => _t('إزالة', 'Remove');
+  String get aiModelTitle => _t('النموذج', 'Model');
+
+  // ── Settings: MCP server ──
+  String get mcpSection => _t('وكلاء AI الخارجيون (MCP)', 'External AI agents (MCP)');
+  String get mcpEnableTitle => _t('خادم MCP داخل التطبيق', 'Embedded MCP server');
+  String get mcpEnableSubtitleOff => _t(
+    'اسمح لـClaude Code أو Codex بالتحكم في التطبيق عبر شبكتك المحلية',
+    'Let Claude Code or Codex control the app over your local network',
+  );
+  String get mcpUrlTitle => _t('عنوان الخادم', 'Server URL');
+  String get mcpTokenTitle => _t('رمز الاقتران', 'Pairing token');
+  String get mcpTokenWarning => _t(
+    'أي شخص على شبكتك بهذا الرمز يمكنه قراءة بياناتك وتعديلها. شاركه فقط مع وكلائك.',
+    'Anyone on your network with this token can read and change your data. Share it only with your agents.',
+  );
+  String get mcpRegenerateToken => _t('توليد رمز جديد', 'Regenerate token');
+  String get mcpCopied => _t('تم النسخ', 'Copied');
+  String get mcpServerRunning => _t('يعمل', 'Running');
+  String get mcpServerStarting => _t('جارٍ التشغيل…', 'Starting…');
 }
 
 class _AppLocalizationsDelegate
