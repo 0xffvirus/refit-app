@@ -13,6 +13,7 @@ import '../../services/database_service.dart';
 import '../../services/health_service.dart';
 import '../../services/notification_service.dart';
 import '../../services/tutorial_service.dart';
+import '../../widgets/tile_card.dart';
 import '../../widgets/tutorial/tutorial_steps.dart';
 import '../../utils/app_theme.dart';
 import '../../l10n/app_localizations.dart';
@@ -219,12 +220,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
               const SizedBox(height: 10),
-              Container(
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.border, width: 0.5),
-                ),
+              TileCard(
                 child: ListTile(
                   leading: Container(
                     padding: const EdgeInsets.all(8),
@@ -265,12 +261,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              Container(
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.border, width: 0.5),
-                ),
+              TileCard(
                 child: ListTile(
                   leading: Container(
                     padding: const EdgeInsets.all(8),
@@ -311,12 +302,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              Container(
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.border, width: 0.5),
-                ),
+              TileCard(
                 child: ListTile(
                   leading: Container(
                     padding: const EdgeInsets.all(8),
@@ -357,12 +343,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              Container(
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.border, width: 0.5),
-                ),
+              TileCard(
                 child: ListTile(
                   leading: Container(
                     padding: const EdgeInsets.all(8),
@@ -401,12 +382,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              Container(
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.border, width: 0.5),
-                ),
+              TileCard(
                 child: ListTile(
                   leading: Container(
                     padding: const EdgeInsets.all(8),
@@ -445,12 +421,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              Container(
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.border, width: 0.5),
-                ),
+              TileCard(
                 child: ListTile(
                   leading: Container(
                     padding: const EdgeInsets.all(8),
@@ -537,12 +508,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           const SizedBox(height: 10),
-          Container(
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.border, width: 0.5),
-            ),
+          TileCard(
             child: Consumer<LocaleProvider>(
               builder: (context, localeProvider, _) {
                 return Column(
@@ -577,13 +543,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           const SizedBox(height: 10),
-          Container(
+          TileCard(
             key: _backupKey,
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.border, width: 0.5),
-            ),
             child: Column(
               children: [
                 ListTile(
@@ -686,12 +647,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           const SizedBox(height: 10),
-          Container(
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.border, width: 0.5),
-            ),
+          TileCard(
             child: ListTile(
               leading: Container(
                 padding: const EdgeInsets.all(8),
@@ -2453,12 +2409,7 @@ class _HealthSyncTileState extends State<_HealthSyncTile> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border, width: 0.5),
-      ),
+    return TileCard(
       child: ListTile(
         leading: Container(
           padding: const EdgeInsets.all(8),
@@ -2521,12 +2472,7 @@ class _WaterReminderTileState extends State<_WaterReminderTile> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border, width: 0.5),
-      ),
+    return TileCard(
       child: ListTile(
         leading: Container(
           padding: const EdgeInsets.all(8),
