@@ -64,6 +64,23 @@ void showCoachMarks({
   required VoidCallback onSeen,
   FutureOr<void> Function(String identify)? beforeShowTarget,
 }) {
+  // While the page slides in, everything on it is still somewhere else.
+  final route = ModalRoute.of(context)?.animation;
+  if (route != null && route.status == AnimationStatus.forward) {
+    late final AnimationStatusListener listener;
+    listener = (status) {
+      route.removeStatusListener(listener);
+      if (status != AnimationStatus.completed || !context.mounted) return;
+      showCoachMarks(
+        context: context,
+        targets: targets,
+        onSeen: onSeen,
+        beforeShowTarget: beforeShowTarget,
+      );
+    };
+    route.addStatusListener(listener);
+    return;
+  }
   final coach = TutorialCoachMark(
     targets: targets,
     colorShadow: Colors.black,

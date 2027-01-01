@@ -54,6 +54,9 @@ void main() {
     final habit = (await db.fetchAllHabits()).single;
     expect((habit.name, habit.weekdays, habit.target), ('Read', 127, 1));
     expect((await db.fetchHabitEntries()).single.completed, isTrue);
+    expect(await db.fetchRecipes(), isEmpty);
+    await db.setRecipeSaved('kabsa', true);
+    expect(await db.fetchSavedRecipes(), {'kabsa'});
 
     // The old day total stays, as an entry of its own.
     final diary = FoodProvider(clock: () => day);
@@ -115,7 +118,7 @@ void main() {
     now = DateTime(2026, 9, 30, 9);
     await diary.load();
     expect(diary.entries, isEmpty);
-    expect(await diary.copyYesterday(), 1);
+    expect(await diary.copyYesterday(), hasLength(1));
     expect(diary.entries.single.meal, 'breakfast');
   });
 

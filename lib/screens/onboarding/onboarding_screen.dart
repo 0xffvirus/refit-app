@@ -50,7 +50,7 @@ class OnboardingScreen extends StatelessWidget {
             Text(
               l.welcomeSubtitle,
               style: const TextStyle(
-                fontSize: 16,
+                fontSize: 19,
                 color: AppColors.textSecondary,
               ),
             ),

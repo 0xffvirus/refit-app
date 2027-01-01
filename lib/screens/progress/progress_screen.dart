@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../art/drawing.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/fitness_provider.dart';
 import '../../providers/food_provider.dart';
@@ -17,6 +18,7 @@ import '../../widgets/trend_chart.dart';
 import '../../widgets/ui.dart';
 import '../habit_tracker/habit_stats_screen.dart';
 import '../plus/ai_consent.dart';
+import '../settings/settings_screen.dart';
 import 'photo_compare_screen.dart';
 
 typedef _Data = ({
@@ -103,11 +105,30 @@ class _ProgressScreenState extends State<ProgressScreen> {
     final l = AppLocalizations.of(context);
     final data = _data;
     return Scaffold(
-      appBar: AppBar(title: Text(l.progressTab)),
+      appBar: AppBar(
+        title: Text(l.progressTab),
+        actions: [
+          IconButton(
+            tooltip: l.settings,
+            icon: const AppIcon(
+              'settings',
+              size: 26,
+              color: AppColors.textPrimary,
+            ),
+            onPressed: () => open(context, const SettingsScreen()),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
       body: data == null
           ? const SizedBox.shrink()
           : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+              padding: EdgeInsets.fromLTRB(
+                16,
+                0,
+                16,
+                32 + MediaQuery.paddingOf(context).bottom,
+              ),
               children: [
                 SectionLabel(l.weightTrend),
                 _weight(l, data.weight),
@@ -245,7 +266,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
           padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
           child: Text(
             l.dailyAverageNote,
-            style: const TextStyle(fontSize: 13, color: AppColors.textTertiary),
+            style: const TextStyle(fontSize: 16, color: AppColors.textTertiary),
           ),
         ),
         if (context.watch<PlusService>().hasAi &&

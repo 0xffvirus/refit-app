@@ -19,6 +19,9 @@ class HabitProvider extends ChangeNotifier {
   final _loads = RequestSequencer();
   bool _disposed = false;
 
+  /// False until the database has answered once.
+  bool loaded = false;
+
   List<Habit> _allHabits = [];
   // Entries by habit id, then by [dateKey].
   Map<String, Map<String, HabitEntry>> _entries = {};
@@ -66,6 +69,7 @@ class HabitProvider extends ChangeNotifier {
       _entries.putIfAbsent(e.habitId, () => {})[dateKey(e.date)] = e;
     }
     _logs = {for (final log in logs) dateKey(log.date): log};
+    loaded = true;
     _changed();
   }
 

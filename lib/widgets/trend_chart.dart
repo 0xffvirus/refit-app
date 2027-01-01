@@ -54,7 +54,7 @@ class TrendChart extends StatelessWidget {
 
     final step = max(1.0, ((top - bottom) / 3).ceilToDouble());
     const axis = TextStyle(
-      fontSize: 12,
+      fontSize: 15,
       color: AppColors.textTertiary,
       fontFeatures: tabularFigures,
     );
@@ -131,7 +131,7 @@ class TrendChart extends StatelessWidget {
                         LineTooltipItem(
                           '${show(t.y)}\n',
                           const TextStyle(
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w800,
                             color: AppColors.textPrimary,
                           ),
                           children: [

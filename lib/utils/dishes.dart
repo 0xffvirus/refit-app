@@ -84,3 +84,23 @@ String normalizeArabic(String text) => text
     .replaceAll('ى', 'ي')
     .replaceAll('ة', 'ه')
     .replaceAll(RegExp('[\u064B-\u0652]'), '');
+
+const _usual = {
+  'breakfast': ['Ful medames', 'Boiled egg', 'Plain yoghurt'],
+  'lunch': ['Chicken kabsa', 'Grilled fish', 'Lentil soup'],
+  'dinner': ['Chicken shawarma', 'Shakshuka', 'Lentil soup'],
+  'iftar': ['Dates', 'Lentil soup', 'Chicken kabsa'],
+};
+
+/// At least three foods to offer for [meal]: those eaten before, then dishes
+/// that are common at that hour.
+List<Food> withUsual(List<Food> known, String meal, {required bool arabic}) {
+  final foods = [...known];
+  for (final name in _usual[meal] ?? _usual['breakfast']!) {
+    final dish = dishes(arabic: arabic, query: name).first;
+    if (foods.length < 3 && foods.every((f) => f.name != dish.name)) {
+      foods.add(dish);
+    }
+  }
+  return foods;
+}

@@ -29,6 +29,7 @@ Refit is an offline-first habit tracking and fitness app built with Flutter. Hab
 
 ### Fitness
 - Food diary by meal, with common Arab dishes, product search and barcodes ([Open Food Facts](https://world.openfoodfacts.org))
+- Recipes: cook step by step with timers, save them, or write your own with photos; calories add themselves up from the ingredients
 - Workout log with last time's numbers, a rest timer and records
 - Weight, steps, body measurements and photos, week by week
 - Progress: weight trend, this week against the last, photo compare
@@ -80,12 +81,12 @@ Refit is an offline-first habit tracking and fitness app built with Flutter. Hab
 | Barcodes | `mobile_scanner` |
 | Purchases | `purchases_flutter` (RevenueCat), only in builds with keys |
 | AI server | Supabase Edge Function and Claude (`supabase/`) |
-| Font | IBM Plex Sans Arabic, bundled |
+| Font | Zain, bundled |
 
 ## Architecture
 
 - **State:** Global `ChangeNotifier` providers in `lib/providers/` for habits, fitness, food, workouts, water and language, plus `FastingService` and `PlusService`.
-- **Data:** A single `DatabaseService` singleton backed by sqflite. All tables use UUID primary keys, dates are stored as ISO 8601 strings, and inserts use `ConflictAlgorithm.replace`. The database is currently at schema version 8.
+- **Data:** A single `DatabaseService` singleton backed by sqflite. All tables use UUID primary keys, dates are stored as ISO 8601 strings, and inserts use `ConflictAlgorithm.replace`. The database is currently at schema version 9.
 - **Backup:** a zip holding `backup.json` and the progress photos. Plain JSON backups from older versions still import. Backups are validated in full (`lib/services/backup_codec.dart`) before anything is replaced, and restored in a single transaction, so an invalid file never touches existing data. Backups from older app versions are accepted.
 - **UI:** RTL/LTR is driven by `LocaleProvider` via a `Directionality` wrapper. The theme lives in `lib/utils/app_theme.dart`.
 
@@ -94,19 +95,22 @@ Refit is an offline-first habit tracking and fitness app built with Flutter. Hab
 ```
 lib/
 ├── main.dart              # App entry, providers, and tab shell
+├── art/                   # Drawn objects and icons
+├── pet/                   # The pet: pose, moves and painter
 ├── l10n/                  # Arabic & English strings
 ├── models/                # Immutable models with toMap/fromMap + copyWith
 ├── providers/             # ChangeNotifier state (habit, fitness, food, workout, water, locale)
 ├── screens/
-│   ├── today/             # The day at a glance
+│   ├── today/             # Home: the pet asks one thing at a time
 │   ├── habit_tracker/     # Habits, editor, stats, mood & sleep
 │   ├── food/              # Diary, search, barcode, meal estimates
+│   ├── recipes/           # Browse, cook and write recipes
 │   ├── fitness_tracker/   # Workouts, weeks, weight, steps, measurements
 │   ├── fasting/           # Fasting mode
 │   ├── progress/          # Trends and photo compare
 │   ├── plus/              # Refit Plus and consent
 │   ├── water_tracker/     # Water intake
-│   ├── settings/          # More: calculators, settings, backup, profile
+│   ├── settings/          # Calculators, settings, backup, profile
 │   └── onboarding/        # First-run onboarding
 ├── services/              # Database, health, notifications, widgets, tutorials
 ├── utils/                 # Theme and colors

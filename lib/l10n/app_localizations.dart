@@ -1,4 +1,6 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
+import '../utils/number_input.dart';
 
 class AppLocalizations {
   final Locale locale;
@@ -63,11 +65,6 @@ class AppLocalizations {
       if (m > 0 || h == 0) _t('$m د', '$m min'),
     ].join(' ');
   }
-
-  String get dayLineLabel => _t(
-    'يومك: الماء فوق الخط والأكل تحته',
-    'Your day: water above the line, food below it',
-  );
 
   // ── Habit editor ──
   String get newHabit => _t('عادة جديدة', 'New habit');
@@ -134,7 +131,277 @@ class AppLocalizations {
     ('walk', _t('المشي بعد الإفطار', 'Walk after iftar')),
   ];
 
+  // ── Home ──
+  String get addSomething => _t('أضف شيئاً', 'Add something');
+  String get whatDidYouDo => _t('ماذا فعلت؟', 'What did you do?');
+  String slideToOne({required bool tell}) => tell
+      ? _t('مرّر إلى واحدة، أو قلها لدبس', 'Slide to one, or just tell Dibs')
+      : _t('اضغط واحدة أو مرّر إليها', 'Tap one, or slide to it');
+  String dropName(String drop) => switch (drop) {
+    'water' => water,
+    'food' => food,
+    'tell' => _t('قل لدبس', 'Tell Dibs'),
+    'habit' => _t('عادة', 'Habit'),
+    _ => workout,
+  };
+  String dropHint(String drop) => switch (drop) {
+    'water' => _t(
+      'كأس أو قارورة أو أي كمية',
+      'A glass, a bottle or any amount',
+    ),
+    'food' => _t(
+      'وجباتك المعتادة أو بحث أو مسح',
+      'Your usual meals, search or scan',
+    ),
+    'tell' => _t('«بيضتان وكأس لبن»', '“Two eggs and a glass of laban”'),
+    'habit' => _t('أنجز عادة من عادات اليوم', 'Tick one for today'),
+    _ => _t('أكمل تمرين اليوم', 'Carry on with today’s workout'),
+  };
+  String get seeWholeDay => _t('اليوم كاملاً', 'See the whole day');
+  String soFar(String day) => _t('$day حتى الآن', '$day, so far');
+  String yes(String what) => _t('نعم، $what', 'Yes, $what');
+  String get yesPlain => _t('نعم', 'Yes');
+  String get yesDone => _t('نعم، تم', 'Yes, done');
+  String get later => _t('لاحقاً', 'Later');
+  String get somethingElse => _t('شيء آخر', 'Something else');
+  String get askWater => _t('تشرب ماء؟', 'Some water?');
+  String get askStart => _t('بماذا تبدأ؟', 'Where do we start?');
+  String get askStartBody =>
+      _t('اختر عادة واحدة تكفي', 'One habit is enough for now');
+  String get pickHabit => _t('اختر عادة', 'Pick a habit');
+  String askMeal(String meal) => switch (meal) {
+    'breakfast' => _t('أفطرت؟', 'Had breakfast?'),
+    'lunch' => _t('تغدّيت؟', 'Had lunch?'),
+    'dinner' => _t('تعشّيت؟', 'Had dinner?'),
+    _ => _t('أفطرت؟', 'Broke your fast?'),
+  };
+  static const _habitQuestions = [
+    ('الذهاب للنادي', 'Go to the gym', 'ذهبت إلى النادي؟', 'Gym today?'),
+    ('المشي', 'Walk', 'مشيت اليوم؟', 'Walked today?'),
+    ('القراءة', 'Read', 'قرأت اليوم؟', 'Read today?'),
+    ('ورد القرآن', 'Read Quran', 'قرأت وردك اليوم؟', 'Quran today?'),
+    ('النوم مبكراً', 'Sleep early', 'نمت مبكراً؟', 'Slept early?'),
+    (
+      'عشر دقائق هدوء',
+      'Ten quiet minutes',
+      'أخذت عشر دقائق هدوء؟',
+      'Ten quiet minutes?',
+    ),
+    ('الدراسة', 'Study', 'درست اليوم؟', 'Studied today?'),
+    ('بدون سكر', 'No sugar', 'يوم بلا سكر؟', 'No sugar today?'),
+    ('التراويح', 'Taraweeh', 'صلّيت التراويح؟', 'Prayed Taraweeh?'),
+    ('صدقة', 'Charity', 'تصدّقت اليوم؟', 'Gave charity today?'),
+    (
+      'المشي بعد الإفطار',
+      'Walk after iftar',
+      'مشيت بعد الإفطار؟',
+      'Walked after iftar?',
+    ),
+  ];
+
+  /// The ready-made habits are asked about in a proper sentence, and other
+  /// names as they are.
+  String askHabit(String name) {
+    for (final (ar, en, askAr, askEn) in _habitQuestions) {
+      if (name == ar || name == en) return _t(askAr, askEn);
+    }
+    return _t('$name، تم؟', '$name, done?');
+  }
+
+  String mlToGoToday(String ml) => _t('بقي $ml مل اليوم', '$ml ml to go today');
+  String ofMl(String ml) => _t('من $ml مل', 'of $ml ml');
+  String ofKcal(String kcal) => _t('من $kcal سعرة', 'of $kcal kcal');
+  String get kcalToday => _t('سعرة اليوم', 'kcal today');
+  String dayCount(int n) => _t(
+    n == 1
+        ? 'اليوم الأول'
+        : n == 2
+        ? 'يومان'
+        : n <= 10
+        ? '$n أيام'
+        : '$n يوماً',
+    n == 1 ? 'Day one' : '$n days',
+  );
+  String get inARow => _t('على التوالي', 'in a row');
+  String get goodStart => _t('بداية جيدة', 'A good start');
+  String get thisWeekSmall => _t('هذا الأسبوع', 'this week');
+  String waterLogged(int ml) => _t('سُجّل $ml مل ماء', '$ml ml of water');
+  String logged(String what) => _t('سُجّل: $what', '$what logged');
+  String habitLogged(String name) => _t('تم: $name', '$name, done');
+  String askedAgainAt(String time) =>
+      _t('أسألك الساعة $time', 'Asked again at $time');
+  String get skippedToday => _t('لن أسألك اليوم', 'Skipped for today');
+  String get allDone => _t('اكتمل يومك.', 'All done.');
+  String get thatsAll => _t('هذا كل شيء الآن.', 'That’s all for now.');
+  String nextAt(String time) => _t('التالي الساعة $time', 'Next, at $time');
+  String get seeYouTomorrow => _t('نلتقي غداً', 'See you tomorrow');
+  String get thenFree => _t('ثم ينتهي كل شيء الآن', 'Then you’re free');
+  String get petTitle => _t('دبس', 'Dibs');
+  String get petDesc =>
+      _t('كم يظهر اليربوع في التطبيق', 'How much of the jerboa you see');
+  String petMode(String mode) => switch (mode) {
+    'full' => _t('كامل', 'Full'),
+    'small' => _t('صغير', 'Small'),
+    _ => _t('مخفي', 'Off'),
+  };
+  String get glass => _t('كأس', 'Glass');
+  String get smallBottle => _t('صغيرة', 'Small');
+  String get bigBottle => _t('كبيرة', 'Big');
+  String get other => _t('أخرى', 'Other');
+  String get anyAmount => _t('أي كمية', 'Any amount');
+  String get howMuchWater => _t('كم شربت؟', 'How much?');
+  String logMl(String ml) => _t('سجّل $ml مل', 'Log $ml ml');
+  String get yourDailyGoal => _t('هدفك اليومي', 'Your daily goal');
+  String get saveGoal => _t('احفظ الهدف', 'Save goal');
+  String get todaysWater => _t('ماء اليوم', 'Today’s water');
+  String get typeNumber => _t('اكتب الرقم', 'Type the number');
+
   // ── Food diary ──
+  String get whatDidYouEat => _t('ماذا أكلت؟', 'What did you eat?');
+  String forMeal(String meal) => meal == 'snack'
+      ? _t('كوجبة خفيفة', 'For a snack')
+      : _t('على ${mealName(meal)}', 'For ${mealName(meal).toLowerCase()}');
+  String get whichMeal => _t('أي وجبة؟', 'Which meal?');
+  String addedCount(int n) => _t(
+    n == 1
+        ? 'أُضيف صنف'
+        : n == 2
+        ? 'أُضيف صنفان'
+        : 'أُضيف $n أصناف',
+    '$n added',
+  );
+  String get eatAgain => _t('مرة ثانية؟', 'Again?');
+  String get sameAsYesterday => _t('مثل أمس', 'Same as yesterday');
+  String get addMore => _t('أضف المزيد', 'Add more');
+  String addToMeal(String meal) => meal == 'snack'
+      ? _t('أضف وجبة خفيفة', 'Add a snack')
+      : _t('أضف ${mealName(meal)}', 'Add ${mealName(meal).toLowerCase()}');
+  String gramsOfProtein(String grams, [String? goal]) => goal == null
+      ? _t('$grams جم بروتين', '$grams g protein')
+      : _t('$grams من $goal جم بروتين', '$grams of $goal g protein');
+  String portionWord(double n) => _t('حصة', n > 1 ? 'portions' : 'portion');
+  String portionCount(double n) {
+    final text = n % 1 == 0 ? '${n.toInt()}' : '$n';
+    return _t(
+      n == 0.5
+          ? 'نصف حصة'
+          : n == 1
+          ? 'حصة واحدة'
+          : n == 2
+          ? 'حصتان'
+          : n % 1 == 0 && n < 11
+          ? '$text حصص'
+          : '$text حصة',
+      '$text ${portionWord(n)}',
+    );
+  }
+
+  String logKcal(String kcal) => _t('سجّل $kcal سعرة', 'Log $kcal kcal');
+  String get changeNumbers => _t('غيّر الأرقام', 'Change the numbers');
+  String get doorScan => _t('امسح', 'Scan');
+  String get doorSay => _t('قل أو صوّر', 'Say or snap');
+  String get doorType => _t('اكتب', 'Type');
+  String notHereYet(String q) =>
+      _t('«$q» غير موجود هنا بعد', '“$q” isn’t here yet');
+  String get pullForMore =>
+      _t('اسحب للمزيد، واترك للتسجيل', 'Pull for more, let go to log');
+  String get howMuchEaten => _t('كم أكلت؟', 'How much you had');
+  String get pointAtCode =>
+      _t('وجّه الكاميرا إلى الباركود', 'Point it at a barcode');
+  String get looking => _t('أبحث عنه', 'Looking it up');
+  String get codeTrouble => _t('لم يعمل الرمز؟', 'No luck with the code?');
+  String get numberUnderCode =>
+      _t('اكتب الرقم الذي تحته', 'Type the number under it');
+  String get codeLength => _t('فيه من 8 إلى 14 رقماً', 'It has 8 to 14 digits');
+  String get findIt => _t('ابحث عنه', 'Find it');
+  String get cameraOff => _t('الكاميرا مغلقة', 'The camera is off');
+  String get findByName => _t('ابحث بالاسم', 'Find it by name');
+  String get doneWord => _t('تم', 'Done');
+  String get recipes => _t('الوصفات', 'Recipes');
+  String get recipesDesc =>
+      _t('اطبخ منها وسجّلها بلمسة', 'Cook from them, log in one tap');
+  String get makeThis => _t('اطبخها', 'Make this');
+  String get cook => _t('اطبخ', 'Cook');
+  String get logIt => _t('سجّلها', 'Log it');
+  String get keepRecipe => _t('احفظ الوصفة', 'Save the recipe');
+  String recipeKept(String name) => _t('حُفظت: $name', '$name saved');
+  String get findRecipe => _t('ابحث عن وصفة', 'Find a recipe');
+  String get aDish => _t('اسم الطبق', 'A dish');
+  String get savedOnes => _t('المحفوظة', 'Saved');
+  String get yours => _t('وصفاتك', 'Yours');
+  String get quickOnes => _t('30 دقيقة أو أقل', '30 min or less');
+  String get highProtein => _t('بروتين عالٍ', 'High protein');
+  String get noRecipe => _t(
+    'لا توجد وصفة كهذه بعد. يمكنك كتابتها.',
+    'No recipe like that yet. You could write it.',
+  );
+  String get writeRecipe => _t('اكتب وصفة', 'Write a recipe');
+  String minutesWord(int n) => _t(n > 2 && n < 11 ? 'دقائق' : 'دقيقة', 'min');
+  String minutes(int n) => '${formatNumber(n)} ${minutesWord(n)}';
+  String get inOnePortion => _t('في الحصة الواحدة', 'In one portion');
+  String get cookFor => _t('عدد الحصص', 'Cook for');
+  String get fewer => _t('أقل', 'Less');
+  String get moreOf => _t('أكثر', 'More');
+  String get stepBack => _t('الخطوة السابقة', 'Step back');
+  String get next => _t('التالي', 'Next');
+  String stepOf(int n, int all) => _t('الخطوة $n من $all', 'Step $n of $all');
+  String startTimer(int minutes) => _t(
+    'ابدأ مؤقتاً: $minutes ${minutesWord(minutes)}',
+    'Start a $minutes minute timer',
+  );
+  String get ready => _t('جاهز', 'Ready');
+  String get enjoyIt => _t('بالعافية', 'Enjoy it');
+  String get logWhatIAte => _t('سجّل ما أكلت', 'Log what I ate');
+  String get changeRecipe => _t('عدّلها', 'Change it');
+  String get whatDidYouCook => _t('ماذا طبخت؟', 'What did you cook?');
+  String get addYourPhotos => _t('أضف صورك', 'Add your photos');
+  String get addMorePhotos => _t('أضف صوراً أخرى', 'Add more photos');
+  String photoNumber(int n) => _t('الصورة $n', 'Photo $n');
+  String get theCover => _t('الغلاف', 'The cover');
+  String get makeCover => _t('اجعلها الغلاف', 'Make it the cover');
+  String get photo => _t('الصورة', 'the photo');
+  String get itsName => _t('اسمها', 'Its name');
+  String get recipeNameHint => _t('جريش أمي', 'My mother’s jareesh');
+  String get whatWentIn => _t('ماذا وضعت فيها؟', 'What went in?');
+  String kcalAPortion(String protein) => _t(
+    'سعرة في الحصة\n$protein جم بروتين',
+    'kcal a portion\n$protein g protein',
+  );
+  String get portionsLabel => _t('الحصص', 'Portions');
+  String get addIngredient => _t('أضف مكوّناً', 'Add an ingredient');
+  String addWithValues(String name) =>
+      _t('أضف «$name» بقيمه', 'Add “$name” with its values');
+  String get valuesForAll => _t(
+    'القيم لكل الكمية التي وضعتها في القدر.',
+    'The values for all of it that went in the pot.',
+  );
+  String get howIsItMade => _t('كيف تُطبخ؟', 'How do you make it?');
+  String get theNextStep => _t('الخطوة التالية', 'The next step');
+  String get stepHint =>
+      _t('شوّح البصل في الزيت', 'Soften the onions in the oil');
+  String get addThisStep => _t('أضف الخطوة', 'Add this step');
+  String get theStep => _t('الخطوة', 'the step');
+  String get howLong => _t('كم تستغرق؟', 'How long does it take?');
+  String get ifYouKnow => _t('إن كنت تعرف', 'If you know');
+  String ingredientAmount(double amount, String unit) {
+    if (unit == 'g') {
+      final grams = amount > 50 ? (amount / 5).round() * 5 : amount.round();
+      return '${formatNumber(grams)} $gram';
+    }
+    final halves = max(0.5, (amount * 2).round() / 2);
+    final text = formatNumber(halves, decimals: 1);
+    if (unit.isEmpty) return text;
+    final big = unit == 'tbsp';
+    final ar = halves == 1
+        ? (big ? 'ملعقة كبيرة' : 'ملعقة صغيرة')
+        : halves == 2
+        ? (big ? 'ملعقتان كبيرتان' : 'ملعقتان صغيرتان')
+        : halves > 2 && halves < 11 && halves % 1 == 0
+        ? '$text ${big ? 'ملاعق كبيرة' : 'ملاعق صغيرة'}'
+        : '$text ${big ? 'ملعقة كبيرة' : 'ملعقة صغيرة'}';
+    return _t(ar, '$text $unit');
+  }
+
   String get foodDiary => _t('يوميات الأكل', 'Food diary');
   String mealName(String meal) => switch (meal) {
     'breakfast' => _t('الفطور', 'Breakfast'),
@@ -147,13 +414,9 @@ class AppLocalizations {
   String get earlierTotal => _t('مجموع مسجّل سابقاً', 'Total logged earlier');
   String ofTarget(String target) => _t('من $target', 'of $target');
   String get copyYesterday => _t('انسخ أكل الأمس', "Copy yesterday's food");
-  String get nothingYesterday =>
-      _t('لا يوجد أكل مسجّل بالأمس', 'Nothing was logged yesterday');
-  String foodsAdded(int n) => _t('أُضيف $n', 'Added $n');
   String get searchFood => _t('ابحث عن طعام', 'Search food');
   String get scanBarcode => _t('امسح الباركود', 'Scan barcode');
   String get typeItIn => _t('أدخل القيم بنفسك', 'Enter values yourself');
-  String get eatenBefore => _t('أكلته من قبل', 'Eaten before');
   String get dishes => _t('أطباق شائعة', 'Common dishes');
   String get dishesNote => _t(
     'قيم تقريبية لحصة واحدة. عدّلها إن لزم.',
@@ -552,12 +815,10 @@ class AppLocalizations {
 
   // ── Water Tracker ──
   String mlLeft(String ml) => _t('باقي $ml مل', '$ml ml to go');
-  String get waterTracking => _t('الماء', 'Water');
   String get goalReached => _t('وصلت إلى هدفك', 'Goal reached');
   String get customAmount => _t('كمية مخصصة', 'Custom amount');
   String get noWaterYet =>
       _t('لم تشرب شيئاً بعد', "You haven't drunk anything yet");
-  String get todayLog => _t('سجل اليوم', "Today's log");
   String get dailyGoal => _t('هدف الشرب اليومي', 'Daily water goal');
   String get ml => _t('مل', 'ml');
   String mlAmount(int amount) => _t('$amount مل', '$amount ml');

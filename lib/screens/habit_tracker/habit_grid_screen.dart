@@ -282,7 +282,7 @@ class _HabitGridScreenState extends State<HabitGridScreen>
                     child: Text(
                       l.weekdaysShort[date.weekday % 7],
                       style: const TextStyle(
-                        fontSize: 12,
+                        fontSize: 15,
                         color: AppColors.textTertiary,
                       ),
                     ),
@@ -303,7 +303,7 @@ class _HabitGridScreenState extends State<HabitGridScreen>
                             '${date.day}',
                             style: TextStyle(
                               fontWeight: isSameDay(date, _today)
-                                  ? FontWeight.w600
+                                  ? FontWeight.w800
                                   : FontWeight.w400,
                               color: isSameDay(date, _today)
                                   ? AppColors.accent

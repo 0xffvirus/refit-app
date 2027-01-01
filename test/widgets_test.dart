@@ -5,6 +5,7 @@ import 'package:habit_game/l10n/app_localizations.dart';
 import 'package:habit_game/models/food_entry.dart';
 import 'package:habit_game/providers/habit_provider.dart';
 import 'package:habit_game/screens/food/food_sheets.dart';
+import 'package:habit_game/widgets/ui.dart';
 import 'package:habit_game/screens/habit_tracker/habit_grid_screen.dart';
 import 'package:habit_game/services/app_lock_service.dart';
 import 'package:habit_game/services/database_service.dart';

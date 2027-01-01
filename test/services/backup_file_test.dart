@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:archive/archive_io.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:habit_game/models/body_measurement.dart';
+import 'package:habit_game/models/recipe.dart';
+import 'package:habit_game/providers/recipe_provider.dart';
 import 'package:habit_game/services/backup_codec.dart';
 import 'package:habit_game/services/database_service.dart';
 import 'package:habit_game/services/photo_store.dart';
@@ -25,6 +27,7 @@ class _Paths extends PathProviderPlatform {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   final db = DatabaseService();
   late Directory root;
   late Directory photos;
@@ -76,6 +79,47 @@ void main() {
     final photo = PhotoStore.resolve(photos, m.frontPhotoPath!);
     expect(await photo.readAsBytes(), [1, 2, 3]);
     expect(await photos.list().length, 1);
+  });
+
+  test('own recipes come back with their photos', () async {
+    final picked = File(p.join(root.path, 'picked.jpg'));
+    await picked.writeAsBytes([7, 8, 9]);
+    final recipes = RecipeProvider();
+    final photo = await recipes.addPhoto(picked.path);
+    final stray = await recipes.addPhoto(picked.path);
+    final recipe = Recipe(
+      id: 'r',
+      name: 'Jareesh',
+      portions: 4,
+      ingredients: const [Ingredient(name: 'Wheat', calories: 800)],
+      steps: const [RecipeStep('Simmer', minutes: 40)],
+      photos: [photo],
+      createdAt: DateTime(2027),
+    );
+    await recipes.save(recipe);
+    await recipes.setSaved(recipe, true);
+
+    // Only the photo nothing uses goes, and only recipe photos.
+    await recipes.tidy();
+    expect(await recipes.photo(stray)!.exists(), isFalse);
+    expect(await PhotoStore.resolve(photos, 'front.jpg').exists(), isTrue);
+
+    // Removing keeps the photo, so undo brings all of it back.
+    await recipes.remove(recipe);
+    expect(recipes.own, isEmpty);
+    await recipes.save(recipe);
+    expect(await recipes.photo(photo)!.exists(), isTrue);
+
+    final file = await db.exportToFile();
+    await photos.delete(recursive: true);
+    await DatabaseService.resetForTesting(path: inMemoryDatabasePath);
+    await db.importFromFile(file);
+
+    final back = RecipeProvider();
+    await back.load();
+    expect(back.own.single.toMap(), recipe.toMap());
+    expect(back.saved, {'r'});
+    expect(await back.photo(photo)!.readAsBytes(), [7, 8, 9]);
   });
 
   test('older plain JSON backups still import', () async {

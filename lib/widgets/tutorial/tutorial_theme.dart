@@ -47,8 +47,8 @@ class TutorialTooltip extends StatelessWidget {
           Text(
             title,
             style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
+              fontSize: 19,
+              fontWeight: FontWeight.w800,
               color: AppColors.textPrimary,
             ),
           ),
@@ -56,7 +56,7 @@ class TutorialTooltip extends StatelessWidget {
           Text(
             body,
             style: const TextStyle(
-              fontSize: 14,
+              fontSize: 17,
               color: AppColors.textSecondary,
               height: 1.35,
             ),
@@ -77,7 +77,7 @@ class TutorialTooltip extends StatelessWidget {
                   l.tutorialSkip,
                   style: const TextStyle(
                     color: AppColors.textSecondary,
-                    fontSize: 13,
+                    fontSize: 16,
                   ),
                 ),
               ),
@@ -85,7 +85,7 @@ class TutorialTooltip extends StatelessWidget {
               Text(
                 '$currentStep / $totalSteps',
                 style: const TextStyle(
-                  fontSize: 12,
+                  fontSize: 15,
                   color: AppColors.textTertiary,
                 ),
               ),
@@ -104,8 +104,8 @@ class TutorialTooltip extends StatelessWidget {
                 child: Text(
                   isLast ? l.tutorialDone : l.tutorialNext,
                   style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),

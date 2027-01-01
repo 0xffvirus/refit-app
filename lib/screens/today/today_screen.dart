@@ -1,45 +1,77 @@
 import 'dart:async';
+import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../l10n/app_localizations.dart';
-import '../../models/daily_log.dart';
+import '../../models/food_entry.dart';
+import '../../models/habit.dart';
 import '../../providers/fitness_provider.dart';
 import '../../providers/food_provider.dart';
 import '../../providers/habit_provider.dart';
 import '../../providers/water_provider.dart';
-import '../../providers/workout_provider.dart';
+import '../../services/database_service.dart';
 import '../../services/fasting_service.dart';
-import '../../utils/app_theme.dart';
 import '../../utils/dates.dart';
+import '../../utils/dishes.dart';
+import '../../utils/food_art.dart';
+import '../../utils/habit_icons.dart';
 import '../../utils/number_input.dart';
+import '../../utils/world.dart';
+import '../../widgets/day_bar.dart';
+import '../../widgets/dock.dart';
 import '../../widgets/habit_row.dart';
 import '../../widgets/ui.dart';
 import '../fasting/fasting_screen.dart';
-import '../fitness_tracker/workout_screen.dart';
 import '../food/add_food_screen.dart';
-import '../food/food_diary_screen.dart';
 import '../habit_tracker/habit_editor_screen.dart';
-import '../habit_tracker/habit_grid_screen.dart';
-import '../habit_tracker/mood_sleep_screen.dart';
-import '../water_tracker/water_tracking_screen.dart';
-import 'day_line.dart';
+import '../water_tracker/water_tracking_screen.dart' show vesselFor;
+import 'ask.dart';
+import 'ask_card.dart';
+import 'day_sheet.dart';
+import 'rest_card.dart';
 
-/// Everything about today, and the quickest way to log any of it.
+/// The meals Home asks about.
+const _meals = ['breakfast', 'lunch', 'dinner', 'iftar'];
+
+/// Home: the pet asks one thing at a time. The bar at the top opens the whole
+/// day.
 class TodayScreen extends StatefulWidget {
   final DateTime Function() clock;
 
-  const TodayScreen({super.key, this.clock = DateTime.now});
+  /// Told which world shows behind the dock.
+  final ValueNotifier<World>? under;
+
+  const TodayScreen({super.key, this.clock = DateTime.now, this.under});
 
   @override
   State<TodayScreen> createState() => _TodayScreenState();
 }
 
+typedef _Card = ({int key, Ask ask, AskFace face, bool returning});
+
 class _TodayScreenState extends State<TodayScreen> {
   static const _promptKey = 'ramadan_prompt_dismissed';
 
   late final Timer _minute;
-  bool _showRamadan = false;
+  bool _ramadan = false;
+
+  /// Put off: when to ask again, or null for not today.
+  final _again = <String, DateTime?>{};
+  String _day = '';
+
+  Map<String, List<Food>> _usual = const {};
+
+  _Card? _card;
+  final _leaving = <_Card>[];
+  int _keys = 0;
+
+  /// While he does something with you, the card stays whatever changes.
+  bool _busy = false;
+
+  /// Said once the card has gone.
+  ({String text, VoidCallback undo})? _said;
 
   @override
   void initState() {
@@ -49,6 +81,7 @@ class _TodayScreenState extends State<TodayScreen> {
       (_) => setState(() {}),
     );
     _checkRamadan();
+    _loadUsual();
   }
 
   @override
@@ -64,453 +97,563 @@ class _TodayScreenState extends State<TodayScreen> {
     final prefs = await SharedPreferences.getInstance();
     final last = DateTime.tryParse(prefs.getString(_promptKey) ?? '');
     if (!mounted || last != null && now.difference(last).inDays < 60) return;
-    setState(() => _showRamadan = true);
+    setState(() => _ramadan = true);
   }
 
   Future<void> _dismissRamadan() async {
-    setState(() => _showRamadan = false);
+    setState(() => _ramadan = false);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_promptKey, dateKey(widget.clock()));
+  }
+
+  /// The three foods offered for each meal: what is eaten most, then dishes
+  /// that are common at that hour.
+  Future<void> _loadUsual() async {
+    final usual = <String, List<Food>>{};
+    for (final meal in _meals) {
+      usual[meal] = await DatabaseService().fetchKnownFoods(
+        meal: meal,
+        limit: 3,
+      );
+    }
+    if (mounted) setState(() => _usual = usual);
+  }
+
+  List<Food> _foodsFor(String meal, AppLocalizations l) {
+    return withUsual(_usual[meal] ?? const [], meal, arabic: l.isArabic);
+  }
+
+  // ── What to ask ──
+
+  DayPlan _plan(DateTime now, DateTime today) {
+    final habits = context.read<HabitProvider>();
+    final water = context.read<WaterProvider>();
+    final food = context.read<FoodProvider>();
+    final fasting = context.read<FastingService>();
+    return planDay(
+      now: now,
+      today: today,
+      iftar: fasting.isFastDay(today) ? fasting.timesFor(today).iftar : null,
+      hasHabits: habits.habits.isNotEmpty,
+      undone: [
+        for (final h in habits.habitsFor(today))
+          if (!habits.isHabitCompletedOnDate(h.id, today) &&
+              !(h.isWeekly &&
+                  habits.timesInWeek(h.id, today) >= h.weeklyTarget))
+            h,
+      ],
+      needsWater: water.totalMl < water.dailyGoalMl,
+      // Another day may be open in the food diary.
+      mealsLogged: isSameDay(food.date, today)
+          ? {for (final e in food.entries) e.meal}
+          : _meals.toSet(),
+      ramadan: _ramadan && !fasting.enabled,
+      again: _again,
+    );
+  }
+
+  AskFace _face(Ask ask, AppLocalizations l, DateTime today) {
+    switch (ask.kind) {
+      case AskKind.ramadan:
+        return AskFace(
+          world: World.wine,
+          question: l.ramadanNear,
+          note: l.ramadanNearBody,
+          yes: l.setUp,
+          later: l.notNow,
+          options: const [
+            (art: 'mosque', size: 1, name: '', note: '', yes: ''),
+          ],
+          sacred: true,
+          throwable: false,
+        );
+      case AskKind.start:
+        return AskFace(
+          world: World.calm,
+          question: l.askStart,
+          note: l.askStartBody,
+          yes: l.pickHabit,
+          later: l.later,
+          options: const [(art: 'plant', size: 1, name: '', note: '', yes: '')],
+          throwable: false,
+        );
+      case AskKind.water:
+        final water = context.read<WaterProvider>();
+        final left = formatNumber(water.dailyGoalMl - water.totalMl);
+        return AskFace(
+          world: World.water,
+          question: l.askWater,
+          yes: l.yesPlain,
+          later: l.later,
+          deed: Deed.drink,
+          options: [
+            for (final (ml, size) in const [
+              (200, .95),
+              (330, 1.05),
+              (600, 1.15),
+            ])
+              (
+                art: vesselFor(ml),
+                size: size,
+                name: l.mlAmount(ml),
+                note: l.mlToGoToday(left),
+                yes: l.yes(l.mlAmount(ml)),
+              ),
+          ],
+        );
+      case AskKind.meal:
+        return AskFace(
+          world: World.food,
+          question: l.askMeal(ask.meal!),
+          yes: l.yesPlain,
+          later: l.somethingElse,
+          deed: Deed.eat,
+          options: [
+            for (final f in _foodsFor(ask.meal!, l))
+              (
+                art: foodArt(f.name),
+                size: 1.1,
+                name: f.name,
+                note:
+                    '${f.name}${l.isArabic ? '،' : ','} '
+                    '${formatNumber(f.calories)} ${l.kcal}',
+                yes: l.yesPlain,
+              ),
+          ],
+        );
+      case AskKind.habit:
+        final habit = ask.habit!;
+        final provider = context.read<HabitProvider>();
+        final streak = provider.streaks[habit.id] ?? 0;
+        final amount = provider.amountOn(habit.id, today);
+        final icon = habit.icon;
+        final sacred = isPrayer(habit.icon, habit.name);
+        final (world, deed) = switch (icon) {
+          _ when sacred => (World.calm, Deed.cheer),
+          'gym' => (World.move, Deed.gym),
+          'walk' => (World.wine, Deed.run),
+          'run' => (World.move, Deed.run),
+          'book' || 'study' => (World.calm, Deed.read),
+          _ => (World.calm, Deed.cheer),
+        };
+        return AskFace(
+          world: world,
+          question: l.askHabit(habit.name),
+          note: [
+            if (amount > 0) '${l.doneOf(amount, habit.target)} ${habit.unit}',
+            if (habit.isWeekly)
+              l.timesThisWeek(
+                provider.timesInWeek(habit.id, today),
+                habit.weeklyTarget,
+              )
+            else if (streak > 1)
+              l.streakDays(streak),
+          ].join(' · '),
+          yes: habit.target > 1
+              ? l.yes('${formatNumber(habit.target)} ${habit.unit}'.trim())
+              : l.yesDone,
+          later: l.later,
+          options: [
+            (
+              art: habitArt(habit.icon, habit.name),
+              size: 1,
+              name: '',
+              note: '',
+              yes: '',
+            ),
+          ],
+          deed: deed,
+          sacred: sacred,
+        );
+    }
+  }
+
+  // ── Answers ──
+
+  Future<Answer?> _yes(Ask ask, int option) async {
+    final l = AppLocalizations.of(context);
+    final today = context.read<HabitProvider>().today;
+    switch (ask.kind) {
+      case AskKind.ramadan:
+        await Navigator.push<void>(
+          context,
+          MaterialPageRoute(builder: (_) => const FastingScreen()),
+        );
+        return null;
+      case AskKind.start:
+        await showSheet<void>(
+          context,
+          Builder(
+            builder: (sheet) => HabitIdeas(
+              onPicked: () => Navigator.pop(sheet),
+              onOwn: () {
+                Navigator.pop(sheet);
+                open(context, const HabitEditorScreen());
+              },
+            ),
+          ),
+          title: l.pickToStart,
+        );
+        return null;
+      case AskKind.water:
+        final water = context.read<WaterProvider>();
+        final ml = const [200, 330, 600][option];
+        final known = {for (final e in water.entries) e.id};
+        await water.addWater(ml);
+        final added = [
+          for (final e in water.entries)
+            if (!known.contains(e.id)) e,
+        ];
+        _again[ask.id] = askAgainAt(widget.clock(), minutes: 90);
+        _said = (
+          text: l.waterLogged(ml),
+          undo: () async {
+            for (final e in added) {
+              await water.removeEntry(e.id);
+            }
+            _bringBack(ask);
+          },
+        );
+        return (
+          big: formatNumber(water.totalMl),
+          small: l.ofMl(formatNumber(water.dailyGoalMl)),
+        );
+      case AskKind.meal:
+        final provider = context.read<FoodProvider>();
+        final target =
+            context.read<FitnessProvider>().macroTargets['calories'] ?? 0;
+        final food = _foodsFor(ask.meal!, l)[option];
+        final entry = await provider.add(food, meal: ask.meal!);
+        _said = (
+          text: l.logged(food.name),
+          undo: () async {
+            await provider.remove(entry);
+            _bringBack(ask);
+          },
+        );
+        return (
+          big: formatNumber(provider.total.calories),
+          small: target > 0 ? l.ofKcal(formatNumber(target)) : l.kcalToday,
+        );
+      case AskKind.habit:
+        final provider = context.read<HabitProvider>();
+        final habit = ask.habit!;
+        final before = provider.amountOn(habit.id, today);
+        await provider.setAmount(habit, today, habit.target);
+        _said = (
+          text: l.habitLogged(habit.name),
+          undo: () async {
+            await provider.setAmount(habit, today, before);
+            _bringBack(ask);
+          },
+        );
+        if (habit.isWeekly) {
+          return (
+            big: l.doneOf(
+              provider.timesInWeek(habit.id, today),
+              habit.weeklyTarget,
+            ),
+            small: l.thisWeekSmall,
+          );
+        }
+        final streak = max(1, provider.streaks[habit.id] ?? 1);
+        return (
+          big: l.dayCount(streak),
+          small: streak == 1 ? l.goodStart : l.inARow,
+        );
+    }
+  }
+
+  void _later(Ask ask) {
+    final l = AppLocalizations.of(context);
+    if (ask.kind == AskKind.ramadan) {
+      _dismissRamadan();
+      return;
+    }
+    if (ask.kind == AskKind.meal) {
+      _again[ask.id] = askAgainAt(widget.clock());
+      open(context, const AddFoodScreen());
+      return;
+    }
+    final at = _again[ask.id] = askAgainAt(widget.clock());
+    _said = (
+      text: at == null ? l.skippedToday : l.askedAgainAt(clockTime(at)),
+      undo: () => _bringBack(ask),
+    );
+  }
+
+  /// Undo: the card comes back with its question.
+  void _bringBack(Ask ask) {
+    if (!mounted) return;
+    setState(() {
+      _again[ask.id] = widget.clock();
+      _busy = false;
+      _card = _deal(ask, returning: true);
+    });
+  }
+
+  /// Asks about something from the list of what comes later.
+  void _askNow(Ask ask) => setState(() {
+    _again[ask.id] = widget.clock();
+    _card = _deal(ask);
+  });
+
+  _Card _deal(Ask ask, {bool returning = false}) => (
+    key: _keys++,
+    ask: ask,
+    face: _face(
+      ask,
+      AppLocalizations.of(context),
+      context.read<HabitProvider>().today,
+    ),
+    returning: returning,
+  );
+
+  void _onLeaving(_Card card) {
+    final said = _said;
+    _said = null;
+    setState(() {
+      _leaving.add(card);
+      _card = null;
+      _busy = false;
+    });
+    if (said != null) showMessage(context, said.text, onUndo: said.undo);
   }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final fasting = context.watch<FastingService>();
+    final habits = context.watch<HabitProvider>();
+    final water = context.watch<WaterProvider>();
+    final food = context.watch<FoodProvider>();
+    context.watch<FastingService>();
     final now = widget.clock();
-    final today = fasting.dayOf(now);
+    final today = FastingService.instance.dayOf(now);
+    final ready = habits.loaded && water.initialized && food.loaded;
 
-    return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Semantics(
-                header: true,
-                child: Text.rich(
-                  TextSpan(
-                    text: l.weekdays[today.weekday % 7],
-                    children: [
-                      TextSpan(
-                        text: '  ${l.longDate(today)}',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w400,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
+    if (_day != dateKey(today)) {
+      _day = dateKey(today);
+      _again.clear();
+    }
+
+    final plan = ready ? _plan(now, today) : null;
+    if (plan != null && !_busy) {
+      // Keep asking the same thing for as long as it makes sense.
+      final shown = _card;
+      final still = plan.now.any((a) => a.id == shown?.ask.id);
+      if (shown != null && still) {
+        _card = (
+          key: shown.key,
+          ask: shown.ask,
+          face: _face(shown.ask, l, today),
+          returning: shown.returning,
+        );
+      } else {
+        _card = plan.now.isEmpty ? null : _deal(plan.now.first);
+      }
+    }
+    final card = _card;
+    final next = plan?.now.where((a) => a.id != card?.ask.id).firstOrNull;
+    final nextFace = next == null ? null : _face(next, l, today);
+    final done =
+        ready &&
+        habits.habits.isNotEmpty &&
+        habits
+            .habitsFor(today)
+            .every(
+              (h) =>
+                  habits.isHabitCompletedOnDate(h.id, today) ||
+                  h.isWeekly &&
+                      habits.timesInWeek(h.id, today) >= h.weeklyTarget,
+            ) &&
+        water.goalReached;
+    final resting = card == null && ready;
+    final world =
+        card?.face.world ?? (resting && done ? World.done : World.night);
+    final under = card == null ? World.night : nextFace?.world ?? World.night;
+    if (widget.under case final tint? when tint.value != under) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) tint.value = under;
+      });
+    }
+
+    final safe = MediaQuery.viewPaddingOf(context).top;
+    final barTop = max(safe + 6, 16.0);
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: world.isDark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: under.field,
+        body: LayoutBuilder(
+          builder: (context, box) {
+            final cardHeight = box.maxHeight - Dock.spaceOf(context) - 48;
+            Widget place(_Card c, {required bool live}) => Positioned(
+              key: ValueKey(c.key),
+              left: 0,
+              right: 0,
+              top: 0,
+              height: cardHeight,
+              child: IgnorePointer(
+                ignoring: !live,
+                child: ExcludeSemantics(
+                  excluding: !live,
+                  child: AskCard(
+                    face: c.face,
+                    returning: c.returning,
+                    top: barTop + 62,
+                    onYes: (option) => _yes(c.ask, option),
+                    onLater: () => _later(c.ask),
+                    onBusy: () => _busy = true,
+                    onKept: () => setState(() => _busy = false),
+                    onLeaving: () => _onLeaving(c),
+                    onGone: () => setState(
+                      () => _leaving.removeWhere((x) => x.key == c.key),
+                    ),
                   ),
-                  style: Theme.of(context).textTheme.headlineLarge,
                 ),
               ),
-            ),
-            if (_showRamadan && !fasting.enabled) ...[
-              const SizedBox(height: 16),
-              _ramadanPrompt(l),
-            ],
-            const SizedBox(height: 16),
-            _DayPanel(now: now),
-            _habits(l, today),
-            SectionLabel(l.log),
-            _logRows(l, today),
-          ],
+            );
+            return Stack(
+              children: [
+                if (resting)
+                  Positioned.fill(
+                    key: const ValueKey('rest'),
+                    child: RestCard(
+                      done: done,
+                      later: plan!.later,
+                      top: barTop + 62,
+                      label: (ask) => _face(ask, l, today),
+                      onPick: _askNow,
+                      now: now,
+                    ),
+                  ),
+                if (card != null)
+                  Positioned(
+                    key: const ValueKey('under'),
+                    left: 0,
+                    right: 0,
+                    top: cardHeight,
+                    height: 58,
+                    child: InWorld(
+                      under,
+                      child: _Next(
+                        text: nextFace?.question ?? l.thenFree,
+                        onTap: next == null || _busy
+                            ? null
+                            : () => setState(() => _card = _deal(next)),
+                      ),
+                    ),
+                  ),
+                if (card != null) place(card, live: true),
+                for (final c in _leaving) place(c, live: false),
+                Positioned(
+                  key: const ValueKey('bar'),
+                  left: 16,
+                  right: 16,
+                  top: barTop,
+                  child: InWorld(
+                    world,
+                    paint: false,
+                    child: _DayBar(clock: widget.clock),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
   }
-
-  Widget _ramadanPrompt(AppLocalizations l) => Panel(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(l.ramadanNear, style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 4),
-        Text(
-          l.ramadanNearBody,
-          style: const TextStyle(color: AppColors.textSecondary),
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            SoftButton(
-              l.setUp,
-              onPressed: () => open(context, const FastingScreen()),
-            ),
-            const SizedBox(width: 8),
-            TextButton(onPressed: _dismissRamadan, child: Text(l.notNow)),
-          ],
-        ),
-      ],
-    ),
-  );
-
-  Widget _habits(AppLocalizations l, DateTime today) {
-    final provider = context.watch<HabitProvider>();
-    final due = provider.habitsFor(today);
-    final none = provider.habits.isEmpty;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionLabel(
-          none
-              ? l.pickToStart
-              : '${l.habits} · ${l.doneOf(provider.completedCountForDate(today), due.length)}',
-          trailing: none
-              ? null
-              : _Link(
-                  l.allHabits,
-                  () => open(context, const HabitGridScreen()),
-                ),
-        ),
-        if (none)
-          HabitIdeas(onOwn: () => open(context, const HabitEditorScreen()))
-        else if (due.isEmpty)
-          Panel(
-            child: Text(
-              l.nothingDueToday,
-              style: const TextStyle(color: AppColors.textSecondary),
-            ),
-          )
-        else
-          Panel.rows(
-            children: [
-              for (final habit in due)
-                HabitRow(key: ValueKey(habit.id), habit: habit, date: today),
-            ],
-          ),
-      ],
-    );
-  }
-
-  Widget _logRows(AppLocalizations l, DateTime today) {
-    final fitness = context.watch<FitnessProvider>();
-    final habits = context.watch<HabitProvider>();
-    final workouts = context.watch<WorkoutProvider>();
-    final weight = fitness.latestWeight;
-    final log = habits.getDailyLogForDate(today);
-    // Weight and steps come from the calendar day, like Apple Health's.
-    final date = addDays(widget.clock(), 0);
-
-    return Panel.rows(
-      children: [
-        ItemRow(
-          icon: Icons.fitness_center_outlined,
-          title: l.workout,
-          subtitle: workouts.active == null
-              ? null
-              : l.setCount(workouts.setsOf(workouts.active!.id).length),
-          trailing: Text(
-            workouts.active == null ? l.start : l.resume,
-            style: const TextStyle(fontWeight: FontWeight.w500),
-          ),
-          onTap: () async {
-            final workout = await workouts.start();
-            if (mounted) open(context, WorkoutScreen(workoutId: workout.id));
-          },
-        ),
-        ItemRow(
-          icon: Icons.monitor_weight_outlined,
-          title: l.weight,
-          subtitle: weight == null || isSameDay(weight.date, date)
-              ? null
-              : l.asOf(l.longDate(weight.date)),
-          value: weight == null
-              ? null
-              : '${formatNumber(weight.weight, decimals: 1)} ${l.kg}',
-          onTap: () async {
-            final kg = await askNumber(
-              context,
-              title: l.weight,
-              unit: l.kg,
-              initial: weight?.weight,
-            );
-            if (kg != null) await fitness.logWeight(date, kg);
-          },
-        ),
-        ItemRow(
-          icon: Icons.directions_walk_outlined,
-          title: l.steps,
-          subtitle: l.ofTarget(formatNumber(fitness.stepGoal)),
-          value: formatNumber(fitness.todaySteps),
-          onTap: () async {
-            final steps = await askNumber(
-              context,
-              title: l.steps,
-              unit: l.step,
-              initial: fitness.todaySteps > 0 ? fitness.todaySteps : null,
-              whole: true,
-            );
-            if (steps != null) await fitness.logSteps(date, steps.toInt());
-          },
-        ),
-        ItemRow(
-          icon: Icons.bedtime_outlined,
-          title: l.sleep,
-          value: log == null || log.sleepHours == 0
-              ? null
-              : l.duration(Duration(minutes: (log.sleepHours * 60).round())),
-          onTap: () async {
-            final hours = await askNumber(
-              context,
-              title: l.sleepHours,
-              unit: l.hour,
-              initial: log == null || log.sleepHours == 0
-                  ? null
-                  : log.sleepHours,
-              max: 24,
-            );
-            if (hours != null) {
-              await habits.saveDailyLog(date: today, sleepHours: hours);
-            }
-          },
-        ),
-        _moodRow(l, habits, log, today),
-      ],
-    );
-  }
-
-  Widget _moodRow(
-    AppLocalizations l,
-    HabitProvider habits,
-    DailyLog? log,
-    DateTime today,
-  ) => Padding(
-    padding: const EdgeInsetsDirectional.fromSTEB(16, 6, 4, 6),
-    child: Row(
-      children: [
-        const Icon(
-          Icons.sentiment_satisfied_outlined,
-          size: 20,
-          color: AppColors.textSecondary,
-        ),
-        const SizedBox(width: 12),
-        Expanded(child: Text(l.mood, style: const TextStyle(fontSize: 15))),
-        MoodPicker(
-          value: log?.mood ?? 0,
-          onChanged: (mood) => habits.saveDailyLog(date: today, mood: mood),
-        ),
-      ],
-    ),
-  );
 }
 
-class _Link extends StatelessWidget {
+class _Next extends StatelessWidget {
   final String text;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
-  const _Link(this.text, this.onTap);
+  const _Next({required this.text, required this.onTap});
 
   @override
-  Widget build(BuildContext context) => TextButton(
-    onPressed: onTap,
-    style: TextButton.styleFrom(
-      foregroundColor: AppColors.textPrimary,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(
+          text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 25,
+            height: 1.25,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
     ),
-    child: Text(text),
   );
 }
 
-/// Water and food so far, with the day line between them.
-class _DayPanel extends StatelessWidget {
-  final DateTime now;
+/// Water, food and habits so far. Opens the whole day.
+class _DayBar extends StatelessWidget {
+  final DateTime Function() clock;
 
-  const _DayPanel({required this.now});
+  const _DayBar({required this.clock});
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final water = context.watch<WaterProvider>();
     final food = context.watch<FoodProvider>();
-    final targets = context.watch<FitnessProvider>().macroTargets;
-    final target = targets['calories'] ?? 0;
-    final phase = FastingService.instance.phaseAt(now);
-
-    return Panel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (phase != null) ...[
-            _FastCountdown(phase: phase, now: now),
-            const SizedBox(height: 16),
-          ],
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: _Figure(
-                  color: AppColors.water,
-                  label: l.water,
-                  value: formatNumber(water.totalMl),
-                  unit: l.ml,
-                  note: l.ofTarget(formatNumber(water.dailyGoalMl)),
-                  onTap: () => open(context, const WaterTrackingScreen()),
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: _Figure(
-                  color: AppColors.food,
-                  label: l.food,
-                  value: formatNumber(food.total.calories),
-                  unit: l.kcal,
-                  note: target > 0
-                      ? l.ofTarget(formatNumber(target))
-                      : '${l.protein} ${formatNumber(food.total.protein)} ${l.gram}',
-                  onTap: () => open(context, const FoodDiaryScreen()),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          DayLine(now: now),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              for (final ml in const [200, 330]) ...[
-                Expanded(
-                  child: Semantics(
-                    label: l.addMl(ml),
-                    excludeSemantics: true,
-                    button: true,
-                    onTap: () => _addWater(context, ml),
-                    child: SoftButton(
-                      signed(ml),
-                      onPressed: () => _addWater(context, ml),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-              ],
-              const SizedBox(width: 8),
-              Expanded(
-                flex: 2,
-                child: SoftButton(
-                  l.addFood,
-                  icon: Icons.add,
-                  onPressed: () => open(context, const AddFoodScreen()),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _addWater(BuildContext context, int ml) async {
-    final water = context.read<WaterProvider>();
-    await water.addWater(ml);
-    if (!context.mounted) return;
-    final added = water.entries.firstOrNull;
-    showMessage(
-      context,
-      AppLocalizations.of(context).mlAmount(ml),
-      onUndo: added == null ? null : () => water.removeEntry(added.id),
-    );
-  }
-}
-
-class _Figure extends StatelessWidget {
-  final Color color;
-  final String label;
-  final String value;
-  final String unit;
-  final String note;
-  final VoidCallback onTap;
-
-  const _Figure({
-    required this.color,
-    required this.label,
-    required this.value,
-    required this.unit,
-    required this.note,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(8),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-            ),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                label,
-                style: const TextStyle(color: AppColors.textSecondary),
-              ),
-            ),
-            const Icon(
-              Icons.chevron_right,
-              size: 16,
-              color: AppColors.textTertiary,
-            ),
-          ],
-        ),
-        FittedBox(fit: BoxFit.scaleDown, child: BigNumber(value, unit)),
-        Text(
-          note,
-          style: const TextStyle(fontSize: 13, color: AppColors.textTertiary),
-        ),
-      ],
-    ),
-  );
-}
-
-class _FastCountdown extends StatelessWidget {
-  final FastPhase phase;
-  final DateTime now;
-
-  const _FastCountdown({required this.phase, required this.now});
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final left = phase.to.difference(now);
-    return InkWell(
-      onTap: () => open(context, const FastingScreen()),
+    final habits = context.watch<HabitProvider>();
+    final target =
+        context.watch<FitnessProvider>().macroTargets['calories'] ?? 0;
+    final today = habits.today;
+    final List<Habit> due = habits.habitsFor(today);
+    final done = habits.completedCountForDate(today);
+    return Pressable(
+      label:
+          '${l.seeWholeDay}. ${l.water} ${l.mlAmount(water.totalMl)}, '
+          '${l.food} ${formatNumber(food.total.calories)} ${l.kcal}, '
+          '${l.habits} ${l.doneOf(done, due.length)}',
+      onTap: () => showDaySheet(context, clock: clock),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  // Rounded up, so it never says 0 min before the time.
-                  l.duration(Duration(minutes: (left.inSeconds / 60).ceil())),
-                  style: const TextStyle(
-                    fontSize: 32,
-                    height: 1.25,
-                    fontWeight: FontWeight.w600,
-                    fontFeatures: tabularFigures,
-                  ),
-                ),
-                Text(
-                  phase.fasting ? l.untilIftar : l.untilSuhoorEnds,
-                  style: const TextStyle(color: AppColors.textSecondary),
-                ),
-              ],
+            flex: 114,
+            child: FillBar(
+              value: water.percentage,
+              text: '${formatNumber(water.totalMl)} ${l.ml}',
+              world: World.water,
+              radius: const BorderRadiusDirectional.horizontal(
+                start: Radius.circular(18),
+                end: Radius.circular(6),
+              ),
             ),
           ),
-          Text(
-            clockTime(phase.to),
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w500,
-              fontFeatures: tabularFigures,
+          const SizedBox(width: 3),
+          Expanded(
+            flex: 114,
+            child: FillBar(
+              value: target > 0 ? food.total.calories / target : 0,
+              text: '${formatNumber(food.total.calories)} ${l.kcal}',
+              world: World.food,
+              radius: BorderRadius.circular(6),
+            ),
+          ),
+          const SizedBox(width: 3),
+          Expanded(
+            flex: 100,
+            child: FillBar(
+              value: due.isEmpty ? 0 : done / due.length,
+              text: due.isEmpty ? l.habits : l.doneOf(done, due.length),
+              world: World.done,
+              radius: const BorderRadiusDirectional.horizontal(
+                start: Radius.circular(6),
+                end: Radius.circular(18),
+              ),
             ),
           ),
         ],

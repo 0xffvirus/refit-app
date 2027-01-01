@@ -10,7 +10,6 @@ import '../../utils/exercises.dart';
 import '../../utils/number_input.dart';
 import '../../widgets/tutorial/tutorial_steps.dart';
 import '../../widgets/ui.dart';
-import '../food/food_diary_screen.dart';
 import 'week_detail_screen.dart';
 import 'week_list_screen.dart';
 import 'workout_screen.dart';
@@ -51,11 +50,6 @@ class _FitnessScreenState extends State<FitnessScreen> {
     });
   }
 
-  Future<void> _start() async {
-    final workout = await context.read<WorkoutProvider>().start();
-    if (mounted) open(context, WorkoutScreen(workoutId: workout.id));
-  }
-
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -72,12 +66,17 @@ class _FitnessScreenState extends State<FitnessScreen> {
     final records = provider.records;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l.fitness)),
+      appBar: AppBar(title: Text(l.workout)),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          8,
+          16,
+          32 + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
           FilledButton(
-            onPressed: _start,
+            onPressed: () => openWorkout(context),
             child: Text(
               provider.active == null ? l.startWorkout : l.resumeWorkout,
             ),
@@ -93,11 +92,6 @@ class _FitnessScreenState extends State<FitnessScreen> {
                   subtitle: l.weekContents,
                   onTap: () => open(context, WeekDetailScreen(week: week)),
                 ),
-              ItemRow(
-                icon: Icons.restaurant_outlined,
-                title: l.foodDiary,
-                onTap: () => open(context, const FoodDiaryScreen()),
-              ),
               ItemRow(
                 icon: Icons.history,
                 title: l.weeklyRecords,

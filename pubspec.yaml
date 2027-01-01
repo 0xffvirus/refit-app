@@ -66,12 +66,12 @@ flutter:
   uses-material-design: true
   assets:
     - images/splash/
-    - assets/fonts/IBMPlexSansArabic-OFL.txt
+    - assets/fonts/Zain-OFL.txt
   fonts:
-    - family: IBMPlexSansArabic
+    - family: Zain
       fonts:
-        - asset: assets/fonts/IBMPlexSansArabic-Regular.ttf
-        - asset: assets/fonts/IBMPlexSansArabic-Medium.ttf
-          weight: 500
-        - asset: assets/fonts/IBMPlexSansArabic-SemiBold.ttf
-          weight: 600
+        - asset: assets/fonts/Zain-Regular.ttf
+        - asset: assets/fonts/Zain-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Zain-ExtraBold.ttf
+          weight: 800

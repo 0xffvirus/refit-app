@@ -294,7 +294,7 @@ class _MacroCalculatorScreenState extends State<MacroCalculatorScreen> {
           padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
           child: Text(
             _katch ? l.katchAccuracy : l.mifflinAccuracy,
-            style: const TextStyle(fontSize: 13, color: AppColors.textTertiary),
+            style: const TextStyle(fontSize: 16, color: AppColors.textTertiary),
           ),
         ),
         if (bmr != null) _result(l, bmr),

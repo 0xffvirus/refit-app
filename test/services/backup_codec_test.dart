@@ -1,9 +1,10 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:habit_game/models/recipe.dart';
 import 'package:habit_game/services/backup_codec.dart';
 
-const _currentVersion = 8;
+const _currentVersion = 9;
 
 // Round-tripped through JSON so nested collections are mutable and dynamic,
 // exactly like a decoded backup file.
@@ -11,7 +12,7 @@ Map<String, dynamic> _validBackup() =>
     jsonDecode(jsonEncode(_rawBackup())) as Map<String, dynamic>;
 
 Map<String, Object?> _rawBackup() => {
-  'version': 8,
+  'version': 9,
   'exported_at': '2026-10-18T10:00:00.000',
   'habits': [
     {
@@ -143,6 +144,19 @@ Map<String, Object?> _rawBackup() => {
   'fasting_days': [
     {'id': 'fd1', 'date': '2026-10-01', 'status': 'fasted'},
   ],
+  'recipes': [
+    Recipe(
+      id: 'r1',
+      name: 'Jareesh',
+      portions: 4,
+      ingredients: const [Ingredient(name: 'Wheat', calories: 800)],
+      steps: const [RecipeStep('Simmer', minutes: 40)],
+      createdAt: DateTime(2027),
+    ).toMap(),
+  ],
+  'saved_recipes': [
+    {'id': 'kabsa'},
+  ],
 };
 
 ParsedBackup _parse(Object? json) =>
@@ -160,7 +174,7 @@ void main() {
   group('parseBackup accepts', () {
     test('a full current-version backup', () {
       final parsed = _parse(_validBackup());
-      expect(parsed.version, 8);
+      expect(parsed.version, 9);
       for (final table in backupTables) {
         expect(parsed.tables[table], hasLength(1), reason: table);
       }
@@ -229,7 +243,7 @@ void main() {
 
     test('a version newer than the app supports', () {
       expect(
-        () => _parse(_validBackup()..['version'] = 9),
+        () => _parse(_validBackup()..['version'] = 10),
         _throwsFormat('newer'),
       );
     });
@@ -326,6 +340,18 @@ void main() {
       (backup2['step_entries'] as List).first['week_id'] = 'nope';
       expect(() => _parse(backup2), _throwsFormat('nope'));
     });
+  });
+
+  test('parseBackup rejects a damaged recipe', () {
+    for (final (column, bad) in [
+      ('ingredients', '[{"name": 1}]'),
+      ('steps', 'not json'),
+      ('portions', 0),
+    ]) {
+      final backup = _validBackup();
+      (backup['recipes'] as List).first[column] = bad;
+      expect(() => _parse(backup), _throwsFormat('r1'), reason: column);
+    }
   });
 
   test('singletonDefaults covers every singleton table with id 1', () {

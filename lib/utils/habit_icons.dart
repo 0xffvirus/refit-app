@@ -48,3 +48,37 @@ const habitColors = [
 
 Color habitColor(int index) =>
     habitColors[index >= 0 && index < habitColors.length ? index : 0];
+
+final _prayer = RegExp(
+  r'قر[آا]ن|(^|\s|ال)صلا|صلّ|تراويح|[أا]ذكار|تهجد|قيام الليل|quran|\bpray|'
+  r'\bsalah|taraweeh|dhikr|athkar',
+  caseSensitive: false,
+);
+
+/// Quran and prayer have their own places, and the pet stays away from them.
+bool isPrayer(String icon, String name) =>
+    icon == 'quran' || icon == 'mosque' || _prayer.hasMatch(name);
+
+/// The drawn object of a habit.
+String habitArt(String icon, String name) => switch (icon) {
+  'mosque' => 'mosque',
+  _ when isPrayer(icon, name) => 'stand',
+  'gym' => 'dumbbell',
+  'walk' || 'run' => 'shoes',
+  'bike' => 'bicycle',
+  'book' => 'bookOpen',
+  'study' => 'book',
+  'write' => 'pen',
+  'sleep' => 'bed',
+  'sun' => 'sun',
+  'water' || 'swim' => 'glass',
+  'food' => 'kabsa',
+  'nosugar' => 'cup',
+  'pill' => 'pills',
+  'money' => 'coinjar',
+  'phone' => 'phone',
+  'family' => 'letter',
+  'home' => 'key',
+  'code' || 'check' || '' => 'clipboard',
+  _ => 'plant',
+};

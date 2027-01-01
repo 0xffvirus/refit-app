@@ -10,7 +10,6 @@ import '../../services/notification_service.dart';
 import '../../utils/app_theme.dart';
 import '../../utils/dates.dart';
 import '../../widgets/ui.dart';
-import '../food/food_sheets.dart' show showSheet;
 
 /// Fasting mode: times, the days fasted and the ones to make up.
 class FastingScreen extends StatefulWidget {
@@ -164,7 +163,7 @@ class _FastingScreenState extends State<FastingScreen> {
               child: Text(
                 l.timesNote,
                 style: const TextStyle(
-                  fontSize: 13,
+                  fontSize: 16,
                   color: AppColors.textTertiary,
                 ),
               ),
@@ -188,7 +187,7 @@ class _FastingScreenState extends State<FastingScreen> {
               child: Text(
                 l.notFastedNote,
                 style: const TextStyle(
-                  fontSize: 13,
+                  fontSize: 16,
                   color: AppColors.textTertiary,
                 ),
               ),
@@ -241,7 +240,7 @@ class _FastingScreenState extends State<FastingScreen> {
         clockTime(time),
         style: const TextStyle(
           fontSize: 28,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w800,
           fontFeatures: tabularFigures,
         ),
       ),
@@ -260,7 +259,7 @@ class _FastingScreenState extends State<FastingScreen> {
             color: AppColors.textSecondary,
           ),
           const SizedBox(width: 12),
-          Expanded(child: Text(label, style: const TextStyle(fontSize: 15))),
+          Expanded(child: Text(label, style: const TextStyle(fontSize: 18))),
           IconButton(
             icon: const Icon(Icons.remove, size: 20),
             tooltip: '$label -1',
@@ -293,7 +292,7 @@ class _FastingScreenState extends State<FastingScreen> {
       child: Row(
         children: [
           Expanded(
-            child: Text(l.shortDate(day), style: const TextStyle(fontSize: 15)),
+            child: Text(l.shortDate(day), style: const TextStyle(fontSize: 18)),
           ),
           SizedBox(
             width: 88,

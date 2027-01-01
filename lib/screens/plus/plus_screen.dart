@@ -160,7 +160,7 @@ class _PlusScreenState extends State<PlusScreen> {
     padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
     child: Text(
       text,
-      style: const TextStyle(fontSize: 13, color: AppColors.textTertiary),
+      style: const TextStyle(fontSize: 16, color: AppColors.textTertiary),
     ),
   );
 }

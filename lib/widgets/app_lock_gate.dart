@@ -119,7 +119,7 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
             const Icon(Icons.lock_rounded, size: 48, color: AppColors.accent),
             if (_locked) ...[
               const SizedBox(height: 16),
-              Text(l.appLocked, style: const TextStyle(fontSize: 16)),
+              Text(l.appLocked, style: const TextStyle(fontSize: 19)),
               const SizedBox(height: 16),
               FilledButton(onPressed: _unlock, child: Text(l.unlock)),
             ],

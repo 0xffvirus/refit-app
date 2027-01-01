@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import '../art/drawing.dart';
 import '../l10n/app_localizations.dart';
 import '../models/habit.dart';
 import '../providers/habit_provider.dart';
@@ -64,8 +65,7 @@ class HabitRow extends StatelessWidget {
       child: Semantics(
         checked: done,
         child: ItemRow(
-          icon: habitIcon(habit.icon),
-          iconColor: habitColor(habit.color),
+          art: habitArt(habit.icon, habit.name),
           title: habit.name,
           subtitle: detail.isEmpty ? null : detail,
           onTap: () => _tap(context, amount),
@@ -79,7 +79,13 @@ class HabitRow extends StatelessWidget {
                   tooltip: l.edit,
                   onPressed: onEdit,
                 ),
-              _Tick(done: done, progress: counted ? amount / habit.target : 0),
+              _Tick(
+                done: done,
+                progress: counted ? amount / habit.target : 0,
+                color: habit.color == 0
+                    ? AppColors.accent
+                    : habitColor(habit.color),
+              ),
             ],
           ),
         ),
@@ -91,30 +97,35 @@ class HabitRow extends StatelessWidget {
 class _Tick extends StatelessWidget {
   final bool done;
   final double progress;
+  final Color color;
 
-  const _Tick({required this.done, required this.progress});
+  const _Tick({
+    required this.done,
+    required this.progress,
+    required this.color,
+  });
 
   @override
   Widget build(BuildContext context) => SizedBox.square(
-    dimension: 28,
+    dimension: 36,
     child: Stack(
       fit: StackFit.expand,
       children: [
         CircularProgressIndicator(
           value: progress.clamp(0, 1),
-          strokeWidth: 2,
+          strokeWidth: 4,
+          color: color,
           backgroundColor: AppColors.borderLight,
         ),
         AnimatedScale(
           scale: done ? 1 : 0,
           duration: const Duration(milliseconds: 180),
           curve: Curves.easeOutCubic,
-          child: const DecoratedBox(
-            decoration: BoxDecoration(
-              color: AppColors.accent,
-              shape: BoxShape.circle,
+          child: DecoratedBox(
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            child: const Center(
+              child: AppIcon('check', size: 22, color: AppColors.background),
             ),
-            child: Icon(Icons.check, size: 18, color: AppColors.background),
           ),
         ),
       ],
@@ -125,24 +136,27 @@ class _Tick extends StatelessWidget {
 /// Ready-made habits to start from.
 class HabitIdeas extends StatelessWidget {
   final VoidCallback onOwn;
+  final VoidCallback? onPicked;
 
-  const HabitIdeas({super.key, required this.onOwn});
+  const HabitIdeas({super.key, required this.onOwn, this.onPicked});
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    const plus = Icon(Icons.add, size: 20, color: AppColors.textSecondary);
+    const plus = AppIcon('plus', color: AppColors.textSecondary);
     return Panel.rows(
       children: [
         for (final (icon, name) in l.habitIdeas)
           ItemRow(
-            icon: habitIcon(icon),
+            art: habitArt(icon, name),
             title: name,
             trailing: plus,
-            onTap: () =>
-                context.read<HabitProvider>().addHabit(name, icon: icon),
+            onTap: () {
+              context.read<HabitProvider>().addHabit(name, icon: icon);
+              onPicked?.call();
+            },
           ),
-        ItemRow(icon: Icons.edit_outlined, title: l.ownHabit, onTap: onOwn),
+        ItemRow(art: 'pen', title: l.ownHabit, onTap: onOwn),
       ],
     );
   }

@@ -91,7 +91,7 @@ class StepsTab extends StatelessWidget {
                 Expanded(
                   child: Text(
                     l.shortDate(date),
-                    style: const TextStyle(fontSize: 15),
+                    style: const TextStyle(fontSize: 18),
                   ),
                 ),
                 Text(

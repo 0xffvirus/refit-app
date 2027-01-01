@@ -8,13 +8,18 @@ import 'l10n/app_localizations.dart';
 import 'providers/habit_provider.dart';
 import 'providers/fitness_provider.dart';
 import 'providers/food_provider.dart';
+import 'providers/recipe_provider.dart';
 import 'providers/water_provider.dart';
 import 'providers/locale_provider.dart';
 import 'providers/workout_provider.dart';
 import 'screens/fitness_tracker/fitness_screen.dart';
+import 'screens/food/add_food_screen.dart';
+import 'screens/food/food_diary_screen.dart';
+import 'screens/fitness_tracker/workout_screen.dart';
+import 'screens/habit_tracker/habit_grid_screen.dart';
 import 'screens/progress/progress_screen.dart';
 import 'screens/today/today_screen.dart';
-import 'screens/settings/settings_screen.dart';
+import 'screens/water_tracker/water_tracking_screen.dart';
 import 'models/user_profile.dart';
 import 'screens/onboarding/onboarding_screen.dart';
 import 'services/app_lock_service.dart';
@@ -23,11 +28,15 @@ import 'services/fasting_service.dart';
 import 'services/widget_service.dart';
 import 'services/health_service.dart';
 import 'services/notification_service.dart';
+import 'services/pet_service.dart';
 import 'services/plus_service.dart';
 import 'services/tutorial_service.dart';
 import 'utils/app_theme.dart';
 import 'utils/dates.dart';
+import 'utils/world.dart';
 import 'widgets/app_lock_gate.dart';
+import 'widgets/dock.dart';
+import 'widgets/ui.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -39,6 +48,7 @@ void main() async {
   await NotificationService.instance.initialize();
   await TutorialService.instance.reload();
   await AppLockService.instance.initialize();
+  await PetService.instance.load();
   final savedLocale = await LocaleProvider.getSavedLocale();
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
@@ -66,8 +76,10 @@ class HabitGameApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => FitnessProvider()),
         ChangeNotifierProvider(create: (_) => WaterProvider()),
         ChangeNotifierProvider(create: (_) => FoodProvider()),
+        ChangeNotifierProvider(create: (_) => RecipeProvider()),
         ChangeNotifierProvider(create: (_) => WorkoutProvider()),
         ChangeNotifierProvider.value(value: FastingService.instance),
+        ChangeNotifierProvider.value(value: PetService.instance),
         ChangeNotifierProvider.value(value: PlusService.instance),
         ChangeNotifierProvider(create: (_) => LocaleProvider(initialLocale)),
       ],
@@ -170,11 +182,14 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
-  static const _screens = [
-    TodayScreen(),
-    FitnessScreen(),
-    ProgressScreen(),
-    SettingsScreen(),
+  /// The world that shows behind the dock on Home.
+  final _under = ValueNotifier(World.night);
+
+  late final _screens = [
+    TodayScreen(under: _under),
+    const FoodDiaryScreen(),
+    const FitnessScreen(),
+    const ProgressScreen(),
   ];
 
   late final _habits = context.read<HabitProvider>();
@@ -195,6 +210,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   Future<void> _start() async {
     context.read<WorkoutProvider>().load();
+    unawaited(_loadRecipes(context.read<RecipeProvider>()));
     await Future.wait([
       _habits.initialize(),
       _fitness.initialize(),
@@ -202,6 +218,15 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       _food.load(),
     ]);
     await _syncHealth();
+  }
+
+  Future<void> _loadRecipes(RecipeProvider recipes) async {
+    await recipes.load();
+    try {
+      await recipes.tidy();
+    } catch (e) {
+      debugPrint('Recipe photos not tidied: $e');
+    }
   }
 
   Future<void> _syncHealth() async {
@@ -229,6 +254,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   void dispose() {
     _water.removeListener(_onWater);
     WidgetsBinding.instance.removeObserver(this);
+    _under.dispose();
     super.dispose();
   }
 
@@ -256,37 +282,55 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       // Dismiss any in-flight tour on the old tab without marking it as
       // seen. It starts again when the person returns.
       TutorialService.instance.dismissActive();
+      // Home shows the same diary, so it goes back to today.
+      if (_index == 1) _food.setDate(null);
       setState(() => _index = index);
     }
-    const tours = {1: TabId.fitness, 3: TabId.tools};
-    if (tours[index] case final tab?) {
-      TutorialService.instance.onTabEntered(tab);
+    if (index == 2) TutorialService.instance.onTabEntered(TabId.fitness);
+  }
+
+  Future<void> _drop(Drop drop) async {
+    switch (drop) {
+      case Drop.water:
+        open(context, const WaterTrackingScreen());
+      case Drop.food:
+        open(context, const AddFoodScreen());
+      case Drop.tell:
+        await describeMeal(context, meal: _food.suggestedMeal);
+      case Drop.habit:
+        open(context, const HabitGridScreen());
+      case Drop.workout:
+        await openWorkout(context);
     }
   }
 
   @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    return Scaffold(
-      body: IndexedStack(index: _index, children: _screens),
-      bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.border)),
-        ),
-        child: NavigationBar(
-          selectedIndex: _index,
-          onDestinationSelected: _select,
-          destinations: [
-            for (final (icon, label) in [
-              (Icons.today_outlined, l.today),
-              (Icons.fitness_center_outlined, l.fitness),
-              (Icons.show_chart, l.progressTab),
-              (Icons.more_horiz, l.more),
-            ])
-              NavigationDestination(icon: Icon(icon), label: label),
+  Widget build(BuildContext context) => Scaffold(
+    extendBody: true,
+    // Keeps lists and messages clear of the dock, which is drawn over them.
+    bottomNavigationBar: IgnorePointer(
+      child: SizedBox(height: Dock.spaceOf(context)),
+    ),
+    body: Stack(
+      children: [
+        IndexedStack(
+          index: _index,
+          children: [
+            for (final (i, screen) in _screens.indexed)
+              TickerMode(enabled: i == _index, child: screen),
           ],
         ),
-      ),
-    );
-  }
+        ValueListenableBuilder(
+          valueListenable: _under,
+          builder: (context, under, _) => Dock(
+            index: _index,
+            onTab: _select,
+            onDrop: _drop,
+            world: _index == 0 ? under : World.night,
+            canTell: context.watch<PlusService>().hasAi,
+          ),
+        ),
+      ],
+    ),
+  );
 }

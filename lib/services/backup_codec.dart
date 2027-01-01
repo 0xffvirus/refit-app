@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../models/recipe.dart';
 
 /// Validation for JSON backups produced by [DatabaseService.exportToJson].
 ///
@@ -249,6 +250,25 @@ const _specs = <String, _TableSpec>{
     columns: {'id': _text, 'date': _date, 'status': _text},
     required: {'id', 'date', 'status'},
   ),
+  'recipes': _TableSpec(
+    sinceVersion: 9,
+    columns: {
+      'id': _text,
+      'name': _text,
+      'portions': _int,
+      'minutes': _int,
+      'ingredients': _text,
+      'steps': _text,
+      'photos': _text,
+      'created_at': _date,
+    },
+    required: {'id', 'name', 'portions', 'ingredients', 'steps', 'created_at'},
+  ),
+  'saved_recipes': _TableSpec(
+    sinceVersion: 9,
+    columns: {'id': _text},
+    required: {'id'},
+  ),
 };
 
 /// Tables included in a backup, in insertion (parent-before-child) order.
@@ -329,6 +349,7 @@ ParsedBackup parseBackup(String jsonStr, {required int currentVersion}) {
   _checkSingletons(tables);
   _checkPrimaryKeys(tables);
   _checkReferences(tables);
+  _checkRecipes(tables['recipes'] ?? const []);
 
   return ParsedBackup(version: version, tables: tables);
 }
@@ -387,6 +408,17 @@ Object? _coerce(String where, String name, _Col col, Object? value) {
   throw BackupFormatException(
     'Column "$name" in $where has invalid value ${jsonEncode(value)}',
   );
+}
+
+/// The lists inside a recipe are text, so only reading one shows it is whole.
+void _checkRecipes(List<Map<String, Object?>> rows) {
+  for (final row in rows) {
+    try {
+      Recipe.fromMap(row);
+    } catch (_) {
+      throw BackupFormatException('Recipe "${row['id']}" is damaged');
+    }
+  }
 }
 
 void _checkSingletons(Map<String, List<Map<String, Object?>>> tables) {

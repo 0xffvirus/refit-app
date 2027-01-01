@@ -15,6 +15,12 @@ String setLabel(AppLocalizations l, WorkoutSet s) => s.weight == 0
     ? '${l.bodyweight} × ${s.reps}'
     : '${formatNumber(s.weight, decimals: 2)} ${l.kg} × ${s.reps}';
 
+/// Carries on with the workout that is open, or starts one.
+Future<void> openWorkout(BuildContext context) async {
+  final workout = await context.read<WorkoutProvider>().start();
+  if (context.mounted) open(context, WorkoutScreen(workoutId: workout.id));
+}
+
 /// Logs the sets of one workout.
 class WorkoutScreen extends StatefulWidget {
   final String workoutId;
@@ -201,8 +207,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           child: Text(
             '${l.rest}  ${left ~/ 60}:${(left % 60).toString().padLeft(2, '0')}',
             style: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w600,
+              fontSize: 24,
+              fontWeight: FontWeight.w800,
               fontFeatures: tabularFigures,
             ),
           ),
@@ -284,7 +290,7 @@ class _ExercisePanelState extends State<_ExercisePanel> {
                           .join(l.isArabic ? '، ' : ', '),
                     ),
                     style: const TextStyle(
-                      fontSize: 13,
+                      fontSize: 16,
                       color: AppColors.textTertiary,
                     ),
                   ),
@@ -312,8 +318,8 @@ class _ExercisePanelState extends State<_ExercisePanel> {
                       child: Text(
                         setLabel(l, set),
                         style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
+                          fontSize: 19,
+                          fontWeight: FontWeight.w700,
                           fontFeatures: tabularFigures,
                         ),
                       ),
@@ -322,7 +328,7 @@ class _ExercisePanelState extends State<_ExercisePanel> {
                       Text(
                         l.newRecord,
                         style: const TextStyle(
-                          fontSize: 13,
+                          fontSize: 16,
                           color: AppColors.accent,
                         ),
                       ),

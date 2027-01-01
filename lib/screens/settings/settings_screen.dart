@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
+import '../../art/drawing.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/user_profile.dart';
 import '../../providers/fitness_provider.dart';
 import '../../providers/food_provider.dart';
 import '../../providers/habit_provider.dart';
 import '../../providers/locale_provider.dart';
+import '../../providers/recipe_provider.dart';
 import '../../providers/water_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../services/app_lock_service.dart';
@@ -17,6 +19,7 @@ import '../../services/database_service.dart';
 import '../../services/fasting_service.dart';
 import '../../services/health_service.dart';
 import '../../services/notification_service.dart';
+import '../../services/pet_service.dart';
 import '../../services/plus_service.dart';
 import '../../services/tutorial_service.dart';
 import '../../utils/app_theme.dart';
@@ -28,7 +31,7 @@ import '../plus/plus_screen.dart';
 import 'calculators.dart';
 import 'profile_edit_screen.dart';
 
-/// The More tab: profile, tools, settings and backup.
+/// Profile, tools, settings and backup.
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
@@ -47,6 +50,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.initState();
     _loadProfile();
     TutorialService.instance.pendingTab.addListener(_onPendingTab);
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => TutorialService.instance.onTabEntered(TabId.tools),
+    );
   }
 
   @override
@@ -116,7 +122,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final fasting = context.watch<FastingService>();
     final plus = context.watch<PlusService>();
     return Scaffold(
-      appBar: AppBar(title: Text(l.more)),
+      appBar: AppBar(title: Text(l.settings)),
       // Everything is built at once so that the tour can scroll to it.
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -149,13 +155,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
               ],
             ),
-            SectionLabel(l.settings),
+            const SizedBox(height: 24),
             Panel.rows(
               children: [
                 const _WaterReminderRow(),
                 if (Platform.isIOS) _HealthSyncRow(key: _appleHealthKey),
                 const _AppLockRow(),
                 _languageRow(l),
+                _petRow(l),
               ],
             ),
             SectionLabel(l.backup),
@@ -181,7 +188,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Text(
                 l.backupNote,
                 style: const TextStyle(
-                  fontSize: 13,
+                  fontSize: 16,
                   color: AppColors.textTertiary,
                 ),
               ),
@@ -204,7 +211,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const Text(
               'Made by Bahaa Najjar',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: AppColors.textTertiary),
+              style: TextStyle(fontSize: 15, color: AppColors.textTertiary),
             ),
           ],
         ),
@@ -243,7 +250,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(l.language, style: const TextStyle(fontSize: 15)),
+            child: Text(l.language, style: const TextStyle(fontSize: 18)),
           ),
           for (final (code, name) in const [
             ('ar', 'العربية'),
@@ -259,6 +266,63 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+
+  Widget _petRow(AppLocalizations l) {
+    final pet = context.watch<PetService>();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              if (pet.mode != PetMode.off) ...[
+                const PetHead(width: 44),
+                const SizedBox(width: 14),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l.petTitle,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        height: 1.25,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      l.petDesc,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        color: AppColors.textTertiary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              for (final mode in PetMode.values) ...[
+                if (mode != PetMode.full) const SizedBox(width: 8),
+                Expanded(
+                  child: Choice(
+                    label: l.petMode(mode.name),
+                    selected: pet.mode == mode,
+                    onTap: () => pet.setMode(mode),
+                  ),
+                ),
+              ],
+            ],
+          ),
         ],
       ),
     );
@@ -323,6 +387,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context.read<WaterProvider>().initialize();
       context.read<FoodProvider>().load();
       context.read<WorkoutProvider>().load();
+      context.read<RecipeProvider>().load();
       _loadProfile();
       showMessage(context, l.importSuccess);
     } catch (e) {

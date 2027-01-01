@@ -80,7 +80,7 @@ class HabitStatsScreen extends StatelessWidget {
                             Text(
                               '${(share * 100).round()}%',
                               style: const TextStyle(
-                                fontWeight: FontWeight.w500,
+                                fontWeight: FontWeight.w700,
                                 fontFeatures: tabularFigures,
                               ),
                             ),
@@ -113,7 +113,7 @@ class HabitStatsScreen extends StatelessWidget {
                   child: Text(
                     d,
                     style: const TextStyle(
-                      fontSize: 12,
+                      fontSize: 15,
                       color: AppColors.textTertiary,
                     ),
                   ),
@@ -158,7 +158,7 @@ class HabitStatsScreen extends StatelessWidget {
         child: Text(
           '${date.day}',
           style: TextStyle(
-            fontSize: 13,
+            fontSize: 16,
             color: rate > 0.45
                 ? AppColors.background
                 : date.isAfter(provider.today)

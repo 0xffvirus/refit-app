@@ -13,16 +13,21 @@ final numberInputFormatter = FilteringTextInputFormatter.allow(
   RegExp('[0-9$_arabicDigits$_persianDigits.,٫٬،]'),
 );
 
-/// Parses what a person types: Western, Arabic or Persian digits, with "." or
-/// "," or "٫" for decimals. "1,500" means 1500, "81,5" means 81.5. Returns
-/// null for anything else, including negative numbers.
-double? parseNumber(String input) {
-  var text = input.trim();
+/// [text] with Arabic and Persian digits as 0 to 9.
+String westernDigits(String text) {
   for (var i = 0; i < 10; i++) {
     text = text
         .replaceAll(_arabicDigits[i], '$i')
         .replaceAll(_persianDigits[i], '$i');
   }
+  return text;
+}
+
+/// Parses what a person types: Western, Arabic or Persian digits, with "." or
+/// "," or "٫" for decimals. "1,500" means 1500, "81,5" means 81.5. Returns
+/// null for anything else, including negative numbers.
+double? parseNumber(String input) {
+  var text = westernDigits(input.trim());
   text = text.replaceAll('٬', '').replaceAll('٫', '.').replaceAll('،', ',');
   text = _grouped.hasMatch(text)
       ? text.replaceAll(',', '')

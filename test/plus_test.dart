@@ -132,7 +132,7 @@ void main() {
 
     await tester.pumpWidget(refit(const AddFoodScreen()));
     await settle(tester);
-    expect(find.text('Describe or photograph a meal'), findsNothing);
+    expect(find.text('Say or snap'), findsNothing);
   });
 
   testWidgets('subscribing shows the price, failures and the result', (
@@ -158,8 +158,8 @@ void main() {
   testWidgets('a meal is only sent after agreeing', (tester) async {
     await tester.pumpWidget(refit(const AddFoodScreen()));
     await settle(tester);
-    await tester.tap(find.text('Describe or photograph a meal'));
-    await tester.pumpAndSettle();
+    await tester.tap(find.text('Say or snap'));
+    await settle(tester);
     await tester.enterText(find.byType(TextField).last, 'kabsa');
     await tester.pump();
 

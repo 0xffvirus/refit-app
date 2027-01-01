@@ -29,9 +29,9 @@ class MoodPicker extends StatelessWidget {
       children: [
         for (final (i, icon) in _moodIcons.indexed)
           IconButton(
-            constraints: const BoxConstraints(minWidth: 40, minHeight: 44),
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 52),
             padding: EdgeInsets.zero,
-            iconSize: 26,
+            iconSize: 32,
             isSelected: value == i + 1,
             color: value == i + 1 ? AppColors.accent : AppColors.textTertiary,
             tooltip: l.moodLabels[i + 1],
@@ -162,7 +162,7 @@ class _MoodSleepScreenState extends State<MoodSleepScreen> {
 
   Widget _head(String title, String value) => Row(
     children: [
-      Expanded(child: Text(title, style: const TextStyle(fontSize: 15))),
+      Expanded(child: Text(title, style: const TextStyle(fontSize: 18))),
       Text(value, style: const TextStyle(color: AppColors.textSecondary)),
     ],
   );

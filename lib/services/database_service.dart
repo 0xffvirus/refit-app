@@ -6,6 +6,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
+import '../models/recipe.dart';
 import '../models/food_entry.dart';
 import '../models/habit.dart';
 import '../models/habit_entry.dart';
@@ -24,7 +25,7 @@ import 'backup_codec.dart';
 import 'photo_store.dart';
 
 const _databaseName = 'habit_game.db';
-const _databaseVersion = 8;
+const _databaseVersion = 9;
 
 // Layout of a backup zip.
 const _backupJsonName = 'backup.json';
@@ -251,6 +252,7 @@ class DatabaseService {
     await db.insert('user_profile', {'id': 1, 'onboarding_seen': 0});
 
     await _addVersion8(db);
+    await _addVersion9(db);
   }
 
   /// Habit schedules, the food diary, workouts and fasting days.
@@ -411,6 +413,24 @@ class DatabaseService {
       }
     }
     if (oldVersion < 8) await _addVersion8(db);
+    if (oldVersion < 9) await _addVersion9(db);
+  }
+
+  /// Own recipes, and the ids of the app's recipes that were saved.
+  Future<void> _addVersion9(Database db) async {
+    await db.execute('''
+      CREATE TABLE recipes (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        portions INTEGER NOT NULL,
+        minutes INTEGER NOT NULL DEFAULT 0,
+        ingredients TEXT NOT NULL,
+        steps TEXT NOT NULL,
+        photos TEXT NOT NULL DEFAULT '[]',
+        created_at TEXT NOT NULL
+      )
+    ''');
+    await db.execute('CREATE TABLE saved_recipes (id TEXT PRIMARY KEY)');
   }
 
   /// Writes [values] to the `id = 1` row of a singleton table, recreating the
@@ -828,8 +848,45 @@ class DatabaseService {
   }
 
   /// Foods eaten before, most often eaten first among the latest ones.
+  Future<List<Recipe>> fetchRecipes() async {
+    final db = await database;
+    final rows = await db.query('recipes', orderBy: 'created_at DESC');
+    return [for (final r in rows) Recipe.fromMap(r)];
+  }
+
+  Future<void> saveRecipe(Recipe recipe) async {
+    final db = await database;
+    await db.insert(
+      'recipes',
+      recipe.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<void> deleteRecipe(String id) async {
+    final db = await database;
+    await db.delete('recipes', where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<Set<String>> fetchSavedRecipes() async {
+    final db = await database;
+    return {for (final r in await db.query('saved_recipes')) r['id'] as String};
+  }
+
+  Future<void> setRecipeSaved(String id, bool saved) async {
+    final db = await database;
+    if (saved) {
+      await db.insert('saved_recipes', {
+        'id': id,
+      }, conflictAlgorithm: ConflictAlgorithm.ignore);
+    } else {
+      await db.delete('saved_recipes', where: 'id = ?', whereArgs: [id]);
+    }
+  }
+
   Future<List<Food>> fetchKnownFoods({
     String query = '',
+    String? meal,
     int limit = 30,
   }) async {
     final db = await database;
@@ -839,8 +896,9 @@ class DatabaseService {
       'SELECT name, calories, protein, carbs, fat, COUNT(*) AS n, '
       'MAX(created_at) AS last FROM food_entries '
       "WHERE name != '' AND name LIKE ? ESCAPE '\\' "
+      '${meal == null ? '' : 'AND meal = ? '}'
       'GROUP BY name ORDER BY n DESC, last DESC LIMIT ?',
-      ['%$like%', limit],
+      ['%$like%', ?meal, limit],
     );
     return [
       for (final r in rows)
@@ -1094,7 +1152,7 @@ class DatabaseService {
     return jsonEncode(backup);
   }
 
-  /// Writes a zip with all data and the progress photos it refers to.
+  /// Writes a zip with all data and the photos it refers to.
   Future<File> exportToFile() async {
     final jsonStr = await exportToJson();
     final photosDir = await PhotoStore.directory();
@@ -1102,6 +1160,8 @@ class DatabaseService {
       for (final m in await fetchAllMeasurements())
         for (final stored in [m.frontPhotoPath, m.backPhotoPath])
           if (stored != null) p.basename(stored),
+      for (final r in await fetchRecipes())
+        for (final stored in r.photos) p.basename(stored),
     };
     final dir = await getTemporaryDirectory();
     final timestamp = DateTime.now()
@@ -1190,15 +1250,19 @@ class DatabaseService {
       // Unpack next to the current photos and only swap them in once the data
       // is restored, so a bad file leaves everything as it was.
       staging = await (await getTemporaryDirectory()).createTemp('restore');
-      for (final row in backup.tables['body_measurements']!) {
-        for (final column in ['front_photo_path', 'back_photo_path']) {
-          final stored = row[column] as String?;
-          if (stored == null) continue;
-          final name = p.basename(stored);
-          final photo = archive.findFile('$_backupPhotosPrefix$name');
-          if (photo == null) continue;
-          await PhotoStore.resolve(staging, name).writeAsBytes(photo.content);
-        }
+      final photos = [
+        for (final row in backup.tables['body_measurements']!) ...[
+          ?row['front_photo_path'] as String?,
+          ?row['back_photo_path'] as String?,
+        ],
+        for (final row in backup.tables['recipes'] ?? const [])
+          ...Recipe.fromMap(row).photos,
+      ];
+      for (final stored in photos) {
+        final name = p.basename(stored);
+        final photo = archive.findFile('$_backupPhotosPrefix$name');
+        if (photo == null) continue;
+        await PhotoStore.resolve(staging, name).writeAsBytes(photo.content);
       }
 
       await _restore(backup);

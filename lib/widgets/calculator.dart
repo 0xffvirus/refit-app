@@ -164,7 +164,7 @@ class ResultPanel extends StatelessWidget {
             Text(
               note!,
               style: TextStyle(
-                fontWeight: FontWeight.w500,
+                fontWeight: FontWeight.w700,
                 color: noteColor ?? AppColors.textSecondary,
               ),
             ),
@@ -215,7 +215,7 @@ class CategoryList extends StatelessWidget {
                       color: i == active
                           ? AppColors.textPrimary
                           : AppColors.textSecondary,
-                      fontWeight: i == active ? FontWeight.w500 : null,
+                      fontWeight: i == active ? FontWeight.w700 : null,
                     ),
                   ),
                 ),
@@ -251,7 +251,7 @@ class CalculatorNotes extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    const quiet = TextStyle(fontSize: 13, color: AppColors.textTertiary);
+    const quiet = TextStyle(fontSize: 16, color: AppColors.textTertiary);
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 24, 4, 0),
       child: Column(
@@ -267,7 +267,7 @@ class CalculatorNotes extends StatelessWidget {
             Text(
               l.sources,
               style: quiet.copyWith(
-                fontWeight: FontWeight.w500,
+                fontWeight: FontWeight.w700,
                 color: AppColors.textSecondary,
               ),
             ),
