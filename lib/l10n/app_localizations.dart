@@ -1462,6 +1462,129 @@ class AppLocalizations {
   String get whatsHisName => _t('ما اسمه؟', 'What’s his name?');
   String get name => _t('الاسم', 'Name');
 
+  // ── The day is done ──
+  String get todayIsDone => _t('اكتمل يومك.', 'Today is done.');
+  String get restIsYours => _t('وبقيته لك.', 'The rest of it is yours.');
+
+  // ── His place ──
+  /// [pet] is null when he is switched off.
+  String placeOf(String? pet) =>
+      pet == null ? _t('مكانك', 'Your place') : _t('بيت $pet', '$pet’s place');
+  String get seeThePlace => _t('شاهد البيت', 'See his place');
+  String get wholeHome => _t('البيت كله', 'The whole home');
+  String get nextRoom => _t('الغرفة التالية', 'Next room');
+  String get startAWorkout => _t('ابدأ التمرين', 'Start a workout');
+  String roomName(String room) => switch (room) {
+    'outside' => _t('في الخارج', 'Outside'),
+    'books' => _t('الكتب', 'Books'),
+    'gym' => _t('النادي', 'Gym'),
+    'water' => water,
+    'kitchen' => _t('المطبخ', 'Kitchen'),
+    'sleep' => _t('النوم', 'Sleep'),
+    _ => _t('العبادة', 'Worship'),
+  };
+
+  /// How many things a room holds.
+  String roomCount(String room, int n) {
+    final (one, two, few, many, none, en, ens) = switch (room) {
+      'outside' => (
+        'حجر واحد',
+        'حجران',
+        'أحجار',
+        'حجراً',
+        'لا أحجار بعد',
+        'stone',
+        'stones',
+      ),
+      'books' => (
+        'كتاب واحد',
+        'كتابان',
+        'كتب',
+        'كتاباً',
+        'لا كتب بعد',
+        'book',
+        'books',
+      ),
+      'gym' => (
+        'زيارة واحدة',
+        'زيارتان',
+        'زيارات',
+        'زيارة',
+        'لا زيارات بعد',
+        'visit',
+        'visits',
+      ),
+      _ => (
+        'طعام واحد',
+        'طعامان',
+        'أطعمة',
+        'طعاماً',
+        'لا شيء بعد',
+        'food',
+        'foods',
+      ),
+    };
+    final rest = n % 100;
+    return _t(switch (n) {
+      0 => none,
+      1 => one,
+      2 => two,
+      _ when rest >= 3 && rest <= 10 => '$n $few',
+      _ when rest >= 11 => '$n $many',
+      _ => '$n ${one.split(' ').first}',
+    }, n == 0 ? 'No $ens yet' : '$n ${n == 1 ? en : ens}');
+  }
+
+  /// What a room is about. [pet] is false when he is switched off.
+  String roomLine(String room, {required bool pet}) => switch (room) {
+    'outside' =>
+      pet
+          ? _t(
+              'يلتقط واحداً في كل يوم تمشي فيه. والنخلة تكبر مع أيامك.',
+              'He picks one up on every day you walk. The palm grows with '
+                  'your days.',
+            )
+          : _t(
+              'واحد من كل يوم مشيت فيه. والنخلة تكبر مع أيامك.',
+              'One from every day you walked. The palm grows with your days.',
+            ),
+    'books' => _t(
+      'كتاب لكل يوم قرأت فيه. تبقى هنا مهما حدث.',
+      'One for each day you read. They stay, whatever happens next.',
+    ),
+    'gym' => _t(
+      'خط على الجدار لكل يوم تمرّنت فيه.',
+      'A mark on the wall for each day you trained.',
+    ),
+    'water' =>
+      pet
+          ? _t(
+              'في الحوض ما شربته اليوم. وهو فيه طبعاً.',
+              'The pool holds what you drank today. He likes it in there.',
+            )
+          : _t(
+              'في الحوض ما شربته اليوم.',
+              'The pool holds what you drank today.',
+            ),
+    'kitchen' => _t(
+      'لا شيء على الطاولة اليوم بعد.',
+      'Nothing on the table today yet.',
+    ),
+    _ => _t('الليلة الماضية لم تُسجّل.', 'Last night isn’t logged.'),
+  };
+  String lastEaten(String name, {required bool pet}) => pet
+      ? _t('الأخير: $name. وأكل مثلك.', 'The last was $name. He had the same.')
+      : _t('الأخير: $name.', 'The last was $name.');
+  String sleptToo({required bool pet}) => pet
+      ? _t(
+          'نمت ليلة أمس، فنام هو أيضاً.',
+          'You slept last night, so he did too.',
+        )
+      : _t('هذه ليلة أمس.', 'That was last night.');
+  String lampLine({required bool lit}) => lit
+      ? _t('تم اليوم، والمصباح مضاء.', 'Done today. The lamp is lit.')
+      : _t('يضيء المصباح حين يتم.', 'The lamp is lit when it’s done.');
+
   // ── Settings ──
   String get comesInFromHealth =>
       _t('الخطوات والوزن والنوم والأكل', 'Steps, weight, sleep and food');

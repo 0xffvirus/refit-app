@@ -107,7 +107,8 @@ lib/
 ├── models/                # Immutable models with toMap/fromMap + copyWith
 ├── providers/             # ChangeNotifier state (habit, fitness, food, workout, water, locale)
 ├── screens/
-│   ├── today/             # Home: the pet asks one thing at a time
+│   ├── today/             # Home: the pet asks one thing at a time, and the day done
+│   ├── place/             # His home, which fills with what you did
 │   ├── habit_tracker/     # Habits, one habit, editor, mood & sleep
 │   ├── food/              # Diary, search, barcode, meal estimates
 │   ├── recipes/           # Browse, cook and write recipes

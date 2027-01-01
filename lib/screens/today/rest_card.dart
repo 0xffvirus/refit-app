@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../art/drawing.dart';
 import '../../l10n/app_localizations.dart';
 import '../../pet/pet.dart';
 import '../../pet/pet_view.dart';
 import '../../services/fasting_service.dart';
+import '../../services/pet_service.dart';
 import '../../utils/dates.dart';
 import '../../utils/world.dart';
 import '../../widgets/dock.dart';
@@ -23,6 +25,9 @@ class RestCard extends StatefulWidget {
   final double top;
   final AskFace Function(Ask) label;
   final ValueChanged<Ask> onPick;
+
+  /// He was tapped.
+  final VoidCallback onPet;
   final DateTime now;
 
   const RestCard({
@@ -32,6 +37,7 @@ class RestCard extends StatefulWidget {
     required this.top,
     required this.label,
     required this.onPick,
+    required this.onPet,
     required this.now,
   });
 
@@ -150,6 +156,27 @@ class _RestCardState extends State<RestCard> {
                 top: ground - 200,
                 height: 300,
                 child: IgnorePointer(child: PetView(_pet)),
+              ),
+              Positioned(
+                left: (box.maxWidth - 200) / 2,
+                width: 200,
+                top: ground - 150,
+                height: 160,
+                child: Semantics(
+                  button: true,
+                  label: l.placeOf(
+                    context.watch<PetService>().mode == PetMode.off
+                        ? null
+                        : petName(context),
+                  ),
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      _pet.act(PetAct.poke);
+                      widget.onPet();
+                    },
+                  ),
+                ),
               ),
               PositionedDirectional(
                 start: 22,

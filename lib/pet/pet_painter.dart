@@ -10,7 +10,7 @@ double _rad(double degrees) => degrees * pi / 180;
 
 /// A soft limb along a curve, where [width] gives half its width. Ears, snout,
 /// arms and tail are all this shape.
-Path _tube(
+Path tube(
   Offset a,
   Offset b,
   Offset c,
@@ -216,7 +216,7 @@ class PetPainter extends CustomPainter {
     _line(svgPath('M62-42Q72-34 84-41M92-44Q98-38 106-43'), petInk, 4.2);
     _line(svgPath('M84-16Q96-10 106-14'), petInk, 3.6);
     _fill(
-      _tube(
+      tube(
         const Offset(54, -64),
         const Offset(6, -128),
         const Offset(-64, -98),
@@ -225,7 +225,7 @@ class PetPainter extends CustomPainter {
       _second,
     );
     _fill(
-      _tube(
+      tube(
         const Offset(54, -64),
         const Offset(6, -130),
         const Offset(-64, -102),
@@ -234,7 +234,7 @@ class PetPainter extends CustomPainter {
       _skin,
     );
     _fill(
-      _tube(
+      tube(
         const Offset(30, -84),
         const Offset(0, -113),
         const Offset(-48, -102),
@@ -244,7 +244,7 @@ class PetPainter extends CustomPainter {
     );
     _line(svgPath('M-78-14C-112-4-106 6-60 4C-10 2 50 6 78 1'), _second, 12);
     _fill(
-      _tube(
+      tube(
         const Offset(74, 2),
         const Offset(86, 1),
         const Offset(100, 0),
@@ -253,7 +253,7 @@ class PetPainter extends CustomPainter {
       _third,
     );
     _fill(
-      _tube(
+      tube(
         const Offset(98, 0),
         const Offset(104, -1),
         const Offset(110, -2),
@@ -412,9 +412,9 @@ class PetPainter extends CustomPainter {
     final bend = root + Offset(-72, 17 - air * 30);
     final end = root + Offset(-62 + sin(a) * 80, 8 - cos(a) * 80 - air * 10);
     final along = (end - bend) / (end - bend).distance;
-    _fill(_tube(root, bend, end, _taper(7.5, 4.5), 12), _second);
+    _fill(tube(root, bend, end, _taper(7.5, 4.5), 12), _second);
     _fill(
-      _tube(
+      tube(
         end - along * 6,
         end + along * 10,
         end + along * 28,
@@ -423,7 +423,7 @@ class PetPainter extends CustomPainter {
       _third,
     );
     _fill(
-      _tube(
+      tube(
         end + along * 25,
         end + along * 33,
         end + along * 40,
@@ -473,7 +473,7 @@ class PetPainter extends CustomPainter {
   void _paintShin(Offset hip, Offset ankle, Color color) {
     final near = (60 - (ankle - hip).distance).clamp(0, 40) * 0.5;
     final knee = (hip + ankle) / 2 - Offset(near, 0);
-    _fill(_tube(hip, knee, ankle, _taper(18, 8), 7), color);
+    _fill(tube(hip, knee, ankle, _taper(18, 8), 7), color);
   }
 
   ({Path arm, Path fingers, Path knuckles}) _arm(
@@ -510,7 +510,7 @@ class PetPainter extends CustomPainter {
       }
     }
     return (
-      arm: _tube(
+      arm: tube(
         shoulder,
         elbow,
         hand,
@@ -571,7 +571,7 @@ class PetPainter extends CustomPainter {
       20,
       lag - sway,
     );
-    _fill(_tube(f.$1, f.$2, f.$3, ear, 12), _third);
+    _fill(tube(f.$1, f.$2, f.$3, ear, 12), _third);
 
     _group(() {
       _turnJaw(sn);
@@ -618,10 +618,10 @@ class PetPainter extends CustomPainter {
     final dir = _rad(sn + 6);
     final tip = base + Offset.fromDirection(dir, 84);
     final mid = base + Offset.fromDirection(dir - 0.24, 84 * 0.57);
-    _fill(_tube(base, mid, tip, (q) => 25.5 - 16.5 * pow(q, 0.9)), _skin);
+    _fill(tube(base, mid, tip, (q) => 25.5 - 16.5 * pow(q, 0.9)), _skin);
     if (mo <= 0.3) {
       _fill(
-        _tube(
+        tube(
           Offset.lerp(base, tip, 0.46)! + const Offset(0, 16.6),
           Offset.lerp(base, tip, 0.72)! + const Offset(0, 11.5),
           tip + const Offset(-3, 6.5),
@@ -637,7 +637,7 @@ class PetPainter extends CustomPainter {
     _paintEye(const Offset(33, -187), 12.5, near: false);
     _paintEye(const Offset(7, -184), 15, near: true);
 
-    _fill(_tube(n.$1, n.$2, n.$3, ear, 12), _skin);
+    _fill(tube(n.$1, n.$2, n.$3, ear, 12), _skin);
     Offset on(double q) {
       final u = 1 - q;
       return n.$1 * (u * u) + n.$2 * (2 * u * q) + n.$3 * (q * q);
@@ -645,7 +645,7 @@ class PetPainter extends CustomPainter {
 
     final a = on(0.3), b = on(0.6), c = on(0.9);
     _fill(
-      _tube(
+      tube(
         a,
         b * 2 - (a + c) / 2,
         c,

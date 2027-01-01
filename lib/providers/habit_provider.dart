@@ -64,7 +64,7 @@ class HabitProvider extends ChangeNotifier {
 
   void _changed() {
     _streaks = {
-      for (final h in habits) h.id: currentStreak(h, _doneDates(h.id), today),
+      for (final h in habits) h.id: currentStreak(h, doneDates(h.id), today),
     };
     NotificationService.instance.refreshHabits(habits, {
       for (final h in habits)
@@ -86,7 +86,8 @@ class HabitProvider extends ChangeNotifier {
 
   // ── Completion ──
 
-  Set<String> _doneDates(String habitId) => {
+  /// Every day it was done, as [dateKey].
+  Set<String> doneDates(String habitId) => {
     for (final MapEntry(:key, :value) in (_entries[habitId] ?? {}).entries)
       if (value.completed) key,
   };
@@ -104,12 +105,12 @@ class HabitProvider extends ChangeNotifier {
       : min(amountOn(habit.id, date), habit.target);
 
   int longestStreakOf(Habit habit) =>
-      longestStreak(habit, _doneDates(habit.id), today);
+      longestStreak(habit, doneDates(habit.id), today);
 
   /// How often it was done in the last 30 days, out of how often it was
   /// planned. Today only counts once it is done.
   ({int done, int of}) lastMonth(Habit habit) {
-    final done = _doneDates(habit.id);
+    final done = doneDates(habit.id);
     final began = [
       dateKey(habit.createdAt),
       ...done,
@@ -142,6 +143,16 @@ class HabitProvider extends ChangeNotifier {
     for (final h in habits)
       if (isHabitCompletedOnDate(h.id, date)) h,
   ].length;
+
+  /// True when something was done on [date] and nothing is left. A weekly habit
+  /// that had its times this week is not left.
+  bool isDayDone(DateTime date) =>
+      completedCountForDate(date) > 0 &&
+      habitsFor(date).every((h) => !isLeftOn(h, date));
+
+  bool isLeftOn(Habit h, DateTime date) =>
+      !isHabitCompletedOnDate(h.id, date) &&
+      !(h.isWeekly && timesInWeek(h.id, date) >= h.weeklyTarget);
 
   /// The part of the habits of [date] that were done. Null without habits, or
   /// when the day is still to come.

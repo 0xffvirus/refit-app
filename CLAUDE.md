@@ -44,6 +44,10 @@ Async loads that can race (month/week/date switching) use `RequestSequencer` (`l
 
 **Home** (`lib/screens/today`): `planDay` in `ask.dart` decides what to ask and when, without any Flutter in it. Cards, resting screen and day sheet only show its plan.
 
+**The day is done** (`party_screen.dart`): Home opens it once a day, when `isDayDone` turns true and Home is what is looked at. The cards are what was really done; prayer is never one of his, and it closes when the day is undone.
+
+**His place** (`lib/screens/place`): `burrow.dart` has the rooms, the tunnel and their painting in a scene of 390 × 844, and `place_screen.dart` the camera and what each room says. Rooms count every day ever done, never a streak, so nothing is ever taken away. He never enters the prayer room, which is only there with a habit of prayer.
+
 **Habits** (`lib/screens/habit_tracker`): `habit_grid_screen.dart` is the day as bands that are filled, and the month; `habit_screen.dart` is one habit and its past days; `habit_editor_screen.dart` asks one question per page for a new habit, and opens on its last page to change one. Log through `logHabit`, which gives the message with Undo. Icon and colour keys are stored in the database: add to `lib/utils/habit_icons.dart`, never rename. A habit's time is only its reminder.
 
 **Recipes** (`lib/screens/recipes`): the ones that come with the app are in `lib/utils/recipes.dart`, and their numbers are added up from `lib/utils/pantry.dart`, never typed. They are always drawn; only a person's own recipe shows photos, and only their own photos. Recipes stay on the phone.

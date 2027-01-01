@@ -25,10 +25,12 @@ import '../../widgets/ui.dart';
 import '../fasting/fasting_settings_screen.dart';
 import '../food/add_food_screen.dart';
 import '../habit_tracker/habit_editor_screen.dart';
+import '../place/place_screen.dart';
 import '../water_tracker/water_tracking_screen.dart' show vesselFor;
 import 'ask.dart';
 import 'ask_card.dart';
 import 'day_sheet.dart';
+import 'party_screen.dart';
 import 'rest_card.dart';
 
 /// The meals Home asks about.
@@ -52,6 +54,7 @@ typedef _Card = ({int key, Ask ask, AskFace face, bool returning});
 
 class _TodayScreenState extends State<TodayScreen> {
   static const _promptKey = 'ramadan_prompt_dismissed';
+  static const _partyKey = 'day_done_shown';
 
   late final Timer _minute;
   bool _ramadan = false;
@@ -69,6 +72,9 @@ class _TodayScreenState extends State<TodayScreen> {
   /// While he does something with you, the card stays whatever changes.
   bool _busy = false;
 
+  /// The last day that ended with his cards. Null until it has been read.
+  String? _partied;
+
   /// Said once the card has gone.
   ({String text, VoidCallback undo})? _said;
 
@@ -81,12 +87,35 @@ class _TodayScreenState extends State<TodayScreen> {
     );
     _checkRamadan();
     _loadUsual();
+    SharedPreferences.getInstance().then((prefs) {
+      if (mounted) setState(() => _partied = prefs.getString(_partyKey) ?? '');
+    });
   }
 
   @override
   void dispose() {
     _minute.cancel();
     super.dispose();
+  }
+
+  /// The last habit of the day is done: once a day, and only when Home is what
+  /// is looked at.
+  Future<void> _party(String day) async {
+    if (!mounted || _partied == day) return;
+    _partied = day;
+    Navigator.push(context, PartyScreen.route());
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_partyKey, day);
+  }
+
+  /// He looks up first, and then you are at his place.
+  Future<void> _visit() async {
+    if (!MediaQuery.disableAnimationsOf(context)) {
+      await Future<void>.delayed(const Duration(milliseconds: 420));
+    }
+    if (mounted && ModalRoute.of(context)!.isCurrent) {
+      open(context, PlaceScreen(clock: widget.clock));
+    }
   }
 
   /// Offers fasting mode once a year, shortly before Ramadan.
@@ -136,10 +165,7 @@ class _TodayScreenState extends State<TodayScreen> {
       hasHabits: habits.habits.isNotEmpty,
       undone: [
         for (final h in habits.habitsFor(today))
-          if (!habits.isHabitCompletedOnDate(h.id, today) &&
-              !(h.isWeekly &&
-                  habits.timesInWeek(h.id, today) >= h.weeklyTarget))
-            h,
+          if (habits.isLeftOn(h, today)) h,
       ],
       needsWater: water.totalMl < water.dailyGoalMl,
       // Another day may be open in the food diary.
@@ -437,16 +463,20 @@ class _TodayScreenState extends State<TodayScreen> {
     final done =
         ready &&
         habits.habits.isNotEmpty &&
-        habits
-            .habitsFor(today)
-            .every(
-              (h) =>
-                  habits.isHabitCompletedOnDate(h.id, today) ||
-                  h.isWeekly &&
-                      habits.timesInWeek(h.id, today) >= h.weeklyTarget,
-            ) &&
+        habits.habitsFor(today).every((h) => !habits.isLeftOn(h, today)) &&
         water.goalReached;
     final resting = card == null && ready;
+    if (ready &&
+        _partied != null &&
+        _partied != _day &&
+        !_busy &&
+        _leaving.isEmpty &&
+        habits.isDayDone(today) &&
+        TickerMode.valuesOf(context).enabled &&
+        ModalRoute.of(context)!.isCurrent) {
+      final day = _day;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _party(day));
+    }
     final world =
         card?.face.world ?? (resting && done ? World.done : World.night);
     final under = card == null ? World.night : nextFace?.world ?? World.night;
@@ -484,6 +514,7 @@ class _TodayScreenState extends State<TodayScreen> {
                     onYes: (option) => _yes(c.ask, option),
                     onLater: () => _later(c.ask),
                     onBusy: () => _busy = true,
+                    onPet: _visit,
                     onKept: () => setState(() => _busy = false),
                     onLeaving: () => _onLeaving(c),
                     onGone: () => setState(
@@ -504,6 +535,7 @@ class _TodayScreenState extends State<TodayScreen> {
                       top: barTop + 62,
                       label: (ask) => _face(ask, l, today),
                       onPick: _askNow,
+                      onPet: _visit,
                       now: now,
                     ),
                   ),

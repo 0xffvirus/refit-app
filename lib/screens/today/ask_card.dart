@@ -72,6 +72,9 @@ class AskCard extends StatefulWidget {
   final VoidCallback onGone;
   final VoidCallback onBusy;
 
+  /// He was tapped.
+  final VoidCallback onPet;
+
   /// Nothing was logged, so the question stays.
   final VoidCallback onKept;
 
@@ -89,6 +92,7 @@ class AskCard extends StatefulWidget {
     required this.onLeaving,
     required this.onGone,
     required this.onBusy,
+    required this.onPet,
     required this.onKept,
     required this.top,
     this.returning = false,
@@ -427,7 +431,12 @@ class _AskCardState extends State<AskCard> with SingleTickerProviderStateMixin {
             excludeSemantics: true,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: _busy ? null : () => _pet.act(PetAct.poke),
+              onTap: _busy || !_pet.here
+                  ? null
+                  : () {
+                      _pet.act(PetAct.poke);
+                      widget.onPet();
+                    },
             ),
           ),
         ),

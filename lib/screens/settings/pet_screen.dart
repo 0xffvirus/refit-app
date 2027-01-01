@@ -8,12 +8,16 @@ import '../../pet/pet_view.dart';
 import '../../services/pet_service.dart';
 import '../../utils/world.dart';
 import '../../widgets/ui.dart';
+import '../place/place_screen.dart';
 import '../recipes/recipe_bits.dart';
 import '../workout/workout_bits.dart';
 
 /// His name, and how much of him there is.
 class PetScreen extends StatelessWidget {
-  const PetScreen({super.key});
+  /// Off when it was opened from his place.
+  final bool place;
+
+  const PetScreen({super.key, this.place = true});
 
   Future<void> _rename(BuildContext context) async {
     final l = AppLocalizations.of(context);
@@ -100,6 +104,45 @@ class PetScreen extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: PetModes(value: pet.mode, onChanged: pet.setMode),
                 ),
+                if (place)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    child: InWorld(
+                      World.calm,
+                      paint: false,
+                      child: Pressable(
+                        radius: 28,
+                        scale: 0.98,
+                        onTap: () =>
+                            open(context, const PlaceScreen(settings: false)),
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 72),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 24,
+                            vertical: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            color: World.calm.field,
+                            borderRadius: BorderRadius.circular(28),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  off ? l.placeOf(null) : l.seeThePlace,
+                                  style: const TextStyle(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                              const AppIcon('chevron', size: 24),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
