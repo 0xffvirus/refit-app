@@ -35,7 +35,7 @@ Refit is an offline-first habit tracking and fitness app built with Flutter. Hab
 - Programs like push/pull/legs, made from your days and equipment, and yours to change
 - Exercises drawn as a figure you move with your finger, with the muscles they train
 - Weight, steps, body measurements and photos, week by week
-- Progress: weight trend, this week against the last, photo compare
+- Progress, one story at a time: lifts, weight with a goal, habits and steps, your week against the one before, body measures and a photo slider
 - Step tracking, with Apple Health sync on iOS
 
 ### Fasting
@@ -89,7 +89,7 @@ Refit is an offline-first habit tracking and fitness app built with Flutter. Hab
 ## Architecture
 
 - **State:** Global `ChangeNotifier` providers in `lib/providers/` for habits, fitness, food, workouts, water and language, plus `FastingService` and `PlusService`.
-- **Data:** A single `DatabaseService` singleton backed by sqflite. All tables use UUID primary keys, dates are stored as ISO 8601 strings, and inserts use `ConflictAlgorithm.replace`. The database is currently at schema version 10.
+- **Data:** A single `DatabaseService` singleton backed by sqflite. All tables use UUID primary keys, dates are stored as ISO 8601 strings, and inserts use `ConflictAlgorithm.replace`. The database is currently at schema version 11.
 - **Backup:** a zip holding `backup.json` and the progress photos. Plain JSON backups from older versions still import. Backups are validated in full (`lib/services/backup_codec.dart`) before anything is replaced, and restored in a single transaction, so an invalid file never touches existing data. Backups from older app versions are accepted.
 - **UI:** RTL/LTR is driven by `LocaleProvider` via a `Directionality` wrapper. The theme lives in `lib/utils/app_theme.dart`.
 
@@ -110,9 +110,8 @@ lib/
 │   ├── food/              # Diary, search, barcode, meal estimates
 │   ├── recipes/           # Browse, cook and write recipes
 │   ├── workout/           # Program, one set at a time, exercises, past workouts
-│   ├── fitness_tracker/   # Weeks, weight, steps, measurements
 │   ├── fasting/           # Fasting mode
-│   ├── progress/          # Trends and photo compare
+│   ├── progress/          # Lifts, weight, habits, steps, the week, body
 │   ├── plus/              # Refit Plus and consent
 │   ├── water_tracker/     # Water intake
 │   ├── settings/          # Calculators, settings, backup, profile

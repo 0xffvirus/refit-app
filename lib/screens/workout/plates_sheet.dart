@@ -1,17 +1,27 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../l10n/app_localizations.dart';
+import '../../pet/pet.dart';
+import '../../pet/pet_view.dart';
+import '../../services/pet_service.dart';
+import '../../utils/exercises.dart';
 import '../../utils/world.dart';
 import '../../widgets/ui.dart';
+import '../../widgets/wheel.dart';
 import 'workout_bits.dart';
 
-/// What to put on each side for [weight]. Gives back the weight of the bar.
-Future<double?> showPlates(BuildContext context, double weight, double bar) =>
-    showSheet<double>(
-      context,
-      _Plates(weight, bar),
-      title: AppLocalizations.of(context).whatToLoad,
-      world: World.move,
-    );
+/// What to put on each side for [weight], with him under it. Gives back the
+/// weight, which can be changed here, and that of the bar.
+Future<(double, double)?> showPlates(
+  BuildContext context,
+  double weight,
+  double bar,
+) => showSheet<(double, double)>(
+  context,
+  _Plates(weight, bar),
+  title: AppLocalizations.of(context).whatToLoad,
+  world: World.move,
+);
 
 class _Plates extends StatefulWidget {
   final double weight, bar;
@@ -23,34 +33,84 @@ class _Plates extends StatefulWidget {
 }
 
 class _PlatesState extends State<_Plates> {
+  late double _weight = widget.weight;
   late double _bar = widget.bar;
+  final _pet = Pet(x: 0, y: 212, scale: 0.73)..be(Habitually.lift);
+
+  @override
+  void initState() {
+    super.initState();
+    _pet.load(platesFor(_weight, _bar));
+  }
+
+  @override
+  void dispose() {
+    _pet.dispose();
+    super.dispose();
+  }
+
+  void _set({double? weight, double? bar}) {
+    setState(() {
+      _weight = weight ?? _weight;
+      _bar = bar ?? _bar;
+    });
+    _pet.load(platesFor(_weight, _bar));
+  }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final plates = platesFor(widget.weight, _bar);
+    final plates = platesFor(_weight, _bar);
     final side = plates.fold(0.0, (sum, p) => sum + p);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ExcludeSemantics(
-          child: SizedBox(
-            height: 150,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                textDirection: TextDirection.ltr,
-                children: [
-                  _steel(70, 14),
-                  _steel(12, 30),
-                  for (final plate in plates) _disc(plate),
-                  _steel(64, 20),
-                ],
+        if (context.watch<PetService>().mode == PetMode.full)
+          SizedBox(
+            height: 222,
+            child: LayoutBuilder(
+              builder: (context, box) => PetView(_pet..x = box.maxWidth / 2),
+            ),
+          )
+        else
+          ExcludeSemantics(
+            child: SizedBox(
+              height: 150,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  textDirection: TextDirection.ltr,
+                  children: [
+                    _steel(70, 14),
+                    _steel(12, 30),
+                    for (final plate in plates) _disc(plate),
+                    _steel(64, 20),
+                  ],
+                ),
               ),
             ),
           ),
+        const SizedBox(height: 12),
+        Container(
+          height: 88,
+          decoration: BoxDecoration(
+            color: World.move.ink,
+            borderRadius: BorderRadius.circular(26),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Ruler(
+            min: Load.bar.min,
+            max: Load.bar.max,
+            step: Load.bar.step,
+            every: Load.bar.every,
+            value: _weight,
+            label: l.weight,
+            say: (v) => '${kilos(v)} ${l.kg}',
+            inverted: true,
+            onChanged: (v) => _set(weight: v),
+          ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         Panel.rows(
           children: [
             ItemRow(
@@ -75,14 +135,17 @@ class _PlatesState extends State<_Plates> {
                   child: Choice(
                     label: '${kilos(bar)} ${l.kg}',
                     selected: _bar == bar,
-                    onTap: () => setState(() => _bar = bar),
+                    onTap: () => _set(bar: bar),
                   ),
                 ),
               ),
           ],
         ),
         const SizedBox(height: 16),
-        BigButton(l.good, onPressed: () => Navigator.pop(context, _bar)),
+        BigButton(
+          l.good,
+          onPressed: () => Navigator.pop(context, (_weight, _bar)),
+        ),
       ],
     );
   }

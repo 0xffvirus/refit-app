@@ -23,6 +23,8 @@ import '../workout/live_screen.dart';
 import '../habit_tracker/habit_editor_screen.dart';
 import '../habit_tracker/habit_grid_screen.dart';
 import '../habit_tracker/mood_sleep_screen.dart';
+import '../progress/steps_story.dart';
+import '../progress/weight_sheet.dart';
 import '../settings/settings_screen.dart';
 import '../water_tracker/water_tracking_screen.dart';
 
@@ -187,31 +189,14 @@ class _DaySheet extends StatelessWidget {
               value: weight == null
                   ? null
                   : '${formatNumber(weight.weight, decimals: 1)} ${l.kg}',
-              onTap: () async {
-                final kg = await askNumber(
-                  context,
-                  title: l.weight,
-                  unit: l.kg,
-                  initial: weight?.weight,
-                );
-                if (kg != null) await fitness.logWeight(date, kg);
-              },
+              onTap: () => logWeight(context),
             ),
             ItemRow(
               art: 'shoes',
               title: l.steps,
               subtitle: l.ofTarget(formatNumber(fitness.stepGoal)),
               value: formatNumber(fitness.todaySteps),
-              onTap: () async {
-                final steps = await askNumber(
-                  context,
-                  title: l.steps,
-                  unit: l.step,
-                  initial: fitness.todaySteps > 0 ? fitness.todaySteps : null,
-                  whole: true,
-                );
-                if (steps != null) await fitness.logSteps(date, steps.toInt());
-              },
+              onTap: () => enterSteps(context, date, fitness.todaySteps),
             ),
             ItemRow(
               art: 'bed',

@@ -98,6 +98,11 @@ void main() {
           'NULL, date TEXT NOT NULL, weight REAL NOT NULL)',
         );
         await d.execute(
+          'CREATE TABLE user_profile (id INTEGER PRIMARY KEY CHECK (id = 1), '
+          'name TEXT, gender TEXT, age INTEGER, height_cm REAL, weight_kg REAL, '
+          'onboarding_seen INTEGER NOT NULL DEFAULT 0)',
+        );
+        await d.execute(
           'CREATE UNIQUE INDEX idx_weight_unique ON weight_entries (week_id, date)',
         );
       },

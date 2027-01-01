@@ -185,11 +185,14 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   /// The world that shows behind the dock on Home.
   final _under = ValueNotifier(World.night);
 
+  /// The same on Progress.
+  final _underProgress = ValueNotifier(World.move);
+
   late final _screens = [
     TodayScreen(under: _under),
     const FoodDiaryScreen(),
     const WorkoutTab(),
-    const ProgressScreen(),
+    ProgressScreen(under: _underProgress),
   ];
 
   late final _habits = context.read<HabitProvider>();
@@ -211,6 +214,11 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   Future<void> _start() async {
     context.read<WorkoutProvider>().load();
     unawaited(_loadRecipes(context.read<RecipeProvider>()));
+    unawaited(
+      _fitness.tidyPhotos().catchError(
+        (Object e) => debugPrint('Progress photos not tidied: $e'),
+      ),
+    );
     await Future.wait([
       _habits.initialize(),
       _fitness.initialize(),
@@ -255,6 +263,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     _water.removeListener(_onWater);
     WidgetsBinding.instance.removeObserver(this);
     _under.dispose();
+    _underProgress.dispose();
     super.dispose();
   }
 
@@ -320,13 +329,17 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
               TickerMode(enabled: i == _index, child: screen),
           ],
         ),
-        ValueListenableBuilder(
-          valueListenable: _under,
-          builder: (context, under, _) => Dock(
+        ListenableBuilder(
+          listenable: Listenable.merge([_under, _underProgress]),
+          builder: (context, _) => Dock(
             index: _index,
             onTab: _select,
             onDrop: _drop,
-            world: _index == 0 ? under : World.night,
+            world: switch (_index) {
+              0 => _under.value,
+              3 => _underProgress.value,
+              _ => World.night,
+            },
             canTell: context.watch<PlusService>().hasAi,
           ),
         ),

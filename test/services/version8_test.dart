@@ -39,6 +39,7 @@ void main() {
           'CREATE TABLE habit_entries (id TEXT PRIMARY KEY, habit_id TEXT NOT NULL, date TEXT NOT NULL, completed INTEGER NOT NULL DEFAULT 0)',
           'CREATE TABLE fitness_weeks (id TEXT PRIMARY KEY, start_date TEXT NOT NULL, end_date TEXT NOT NULL, created_at TEXT NOT NULL)',
           'CREATE TABLE nutrition_entries (id TEXT PRIMARY KEY, week_id TEXT NOT NULL, date TEXT NOT NULL, calories REAL NOT NULL DEFAULT 0, protein REAL NOT NULL DEFAULT 0, carbs REAL NOT NULL DEFAULT 0, fat REAL NOT NULL DEFAULT 0, from_health INTEGER NOT NULL DEFAULT 0)',
+          'CREATE TABLE user_profile (id INTEGER PRIMARY KEY CHECK (id = 1), name TEXT, gender TEXT, age INTEGER, height_cm REAL, weight_kg REAL, onboarding_seen INTEGER NOT NULL DEFAULT 0)',
           "INSERT INTO habits VALUES ('h', 'Read', 0, '2026-01-01T00:00:00.000')",
           "INSERT INTO habit_entries VALUES ('e', 'h', '2026-09-28', 1)",
           "INSERT INTO fitness_weeks VALUES ('w', '2026-09-27', '2026-10-03', '2026-09-27T00:00:00.000')",
@@ -57,6 +58,9 @@ void main() {
     expect(await db.fetchRecipes(), isEmpty);
     expect(await db.fetchProgram(), isNull);
     expect(await db.fetchWorkouts(), isEmpty);
+    expect(await db.fetchWeightGoal(), isNull);
+    await db.updateWeightGoal(78);
+    expect(await db.fetchWeightGoal(), 78);
     await db.setRecipeSaved('kabsa', true);
     expect(await db.fetchSavedRecipes(), {'kabsa'});
 

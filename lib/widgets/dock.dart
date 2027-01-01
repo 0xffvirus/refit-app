@@ -623,20 +623,21 @@ class _Tab extends StatelessWidget {
                 ],
               ),
             ),
-            Text(
-              label,
-              // The bar has no room to grow.
-              textScaler: MediaQuery.textScalerOf(
-                context,
-              ).clamp(maxScaleFactor: 1.15),
-              maxLines: 1,
-              overflow: TextOverflow.visible,
-              softWrap: false,
-              style: TextStyle(
-                fontSize: 15,
-                height: 1.3,
-                fontWeight: selected ? FontWeight.w800 : FontWeight.w700,
-                color: const Color(0xFFFFFDF6),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                // The bar has no room to grow.
+                textScaler: MediaQuery.textScalerOf(
+                  context,
+                ).clamp(maxScaleFactor: 1.15),
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 15,
+                  height: 1.3,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w700,
+                  color: const Color(0xFFFFFDF6),
+                ),
               ),
             ),
           ],

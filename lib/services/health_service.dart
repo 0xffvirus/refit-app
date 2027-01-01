@@ -70,9 +70,7 @@ class HealthService {
     }
   }
 
-  Future<void> syncCurrentWeek({
-    required Future<void> Function(String weekId) loadWeekDetails,
-  }) async {
+  Future<void> syncCurrentWeek() async {
     if (!Platform.isIOS) return;
 
     final enabled = await isEnabled;
@@ -94,8 +92,6 @@ class HealthService {
     ) {
       await _syncDayData(weekId, d);
     }
-
-    await loadWeekDetails(weekId);
   }
 
   Future<void> _syncDayData(String weekId, DateTime date) async {

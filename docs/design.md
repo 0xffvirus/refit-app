@@ -9,6 +9,7 @@ One question at a time, asked by a friend. Dibs, a lime jerboa, asks, does it wi
 - **Objects:** drawn in `lib/art`, never emoji or stock photos. A recipe keeps its drawn dish until a person adds photos of their own.
 - **Exercises:** a drawn athlete, never a video or a photo. The finger moves the lift, and the muscles it trains are lit, strongest first.
 - **Numbers:** a wheel for counts, a ruler for weights. Both start where last time ended.
+- **Charts:** one story per screen, said as a sentence first. Columns start at zero, a weight is a hill with a real scale, and touching it reads the day. Each story has its world.
 - **Words:** short, friendly and plain. No exclamation marks, no emoji, no hype.
 - **Logging:** one tap, then a message with Undo. Nothing asks "are you sure" when it can be taken back.
 - **Motion:** springs for what the finger moves, 200 to 400 ms for the rest. With reduced motion everything jumps to its end.

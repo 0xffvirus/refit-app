@@ -1,47 +1,43 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import '../../art/drawing.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/fitness_provider.dart';
 import '../../providers/food_provider.dart';
-import '../../providers/habit_provider.dart';
 import '../../providers/water_provider.dart';
-import '../../services/database_service.dart';
-import '../../services/plus_service.dart';
-import '../../services/refit_ai.dart';
-import '../../utils/app_theme.dart';
 import '../../utils/dates.dart';
-import '../../utils/number_input.dart';
-import '../../utils/progress.dart';
 import '../../utils/request_sequencer.dart';
-import '../../widgets/trend_chart.dart';
+import '../../utils/world.dart';
+import '../../widgets/dock.dart';
 import '../../widgets/ui.dart';
-import '../habit_tracker/habit_grid_screen.dart';
-import '../plus/ai_consent.dart';
+import '../recipes/recipe_bits.dart';
 import '../settings/settings_screen.dart';
-import 'photo_compare_screen.dart';
+import '../today/ask_card.dart';
+import 'days.dart';
+import 'habits_story.dart';
+import 'lifts_story.dart';
+import 'steps_story.dart';
+import 'weight_story.dart';
 
-typedef _Data = ({
-  Map<String, double> weight,
-  Map<String, double> calories,
-  Map<String, double> water,
-  Map<String, double> steps,
-});
-
-/// Where things are heading: weight over months and this week against last.
+/// Where things are heading, one story at a time.
 class ProgressScreen extends StatefulWidget {
-  const ProgressScreen({super.key});
+  /// Told which world shows behind the dock.
+  final ValueNotifier<World>? under;
+
+  const ProgressScreen({super.key, this.under});
 
   @override
   State<ProgressScreen> createState() => _ProgressScreenState();
 }
 
 class _ProgressScreenState extends State<ProgressScreen> {
+  static const _worlds = [World.move, World.calm, World.done, World.wine];
+
   final _loads = RequestSequencer();
-  int _months = 3;
-  _Data? _data;
-  String? _summary;
-  bool _writing = false;
+  final _pages = PageController();
+  int _page = 0;
+  Days? _days;
 
   @override
   void didChangeDependencies() {
@@ -53,265 +49,227 @@ class _ProgressScreenState extends State<ProgressScreen> {
     _load();
   }
 
-  Future<void> _load() async {
-    final token = _loads.next();
-    final db = DatabaseService();
-    final to = addDays(DateTime.now(), 0);
-    final year = addDays(to, -365);
-    final recent = addDays(to, -90);
-    final [weight, calories, water, steps] = await Future.wait([
-      db.fetchDailyValues('weight_entries', 'weight', year, to),
-      db.fetchDailyValues('nutrition_entries', 'calories', recent, to),
-      db.fetchDailyValues('water_entries', 'amount_ml', recent, to),
-      db.fetchDailyValues('step_entries', 'steps', recent, to),
-    ]);
-    if (!mounted || !_loads.isCurrent(token)) return;
-    setState(
-      () => _data = (
-        weight: weight,
-        calories: calories,
-        water: water,
-        steps: steps,
-      ),
-    );
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
   }
 
-  Future<void> _summarize(Map<String, String> numbers) async {
-    final l = AppLocalizations.of(context);
-    if (!await agreedToSend(
-      context,
-      what: 'week',
-      explanation: l.aiConsentWeekBody,
-    )) {
-      return;
-    }
-    if (!mounted) return;
-    setState(() => _writing = true);
-    try {
-      final summary = await RefitAi().summarizeWeek(
-        numbers,
-        arabic: l.isArabic,
+  Future<void> _load() async {
+    final token = _loads.next();
+    final to = addDays(DateTime.now(), 0);
+    final days = await loadDays(addDays(to, -90), to);
+    if (!mounted || !_loads.isCurrent(token)) return;
+    setState(() => _days = days);
+  }
+
+  void _turned(int page) {
+    setState(() => _page = page);
+    widget.under?.value = _worlds[page];
+  }
+
+  void _go(int page) {
+    HapticFeedback.selectionClick();
+    if ((page - _page).abs() > 1 || MediaQuery.disableAnimationsOf(context)) {
+      _pages.jumpToPage(page);
+    } else {
+      _pages.animateToPage(
+        page,
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
       );
-      if (mounted) setState(() => _summary = summary);
-    } on AiException catch (e) {
-      if (mounted) showAiProblem(context, e.problem);
-    } finally {
-      if (mounted) setState(() => _writing = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final data = _data;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l.progressTab),
-        actions: [
-          IconButton(
-            tooltip: l.settings,
-            icon: const AppIcon(
-              'settings',
-              size: 26,
-              color: AppColors.textPrimary,
-            ),
-            onPressed: () => open(context, const SettingsScreen()),
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: data == null
-          ? const SizedBox.shrink()
-          : ListView(
-              padding: EdgeInsets.fromLTRB(
-                16,
-                0,
-                16,
-                32 + MediaQuery.paddingOf(context).bottom,
-              ),
-              children: [
-                SectionLabel(l.weightTrend),
-                _weight(l, data.weight),
-                SectionLabel(l.thisWeek),
-                _week(l, data),
-                SectionLabel(l.whatWeNoticed),
-                _pattern(l, data),
-                const SizedBox(height: 16),
-                Panel.rows(
+    final world = _worlds[_page];
+    final days = _days;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: world.isDark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: world.field,
+        body: Stack(
+          children: [
+            if (days != null)
+              Positioned.fill(
+                child: PageView(
+                  controller: _pages,
+                  onPageChanged: _turned,
                   children: [
-                    ItemRow(
-                      icon: Icons.calendar_month_outlined,
-                      title: l.habitsByMonth,
-                      onTap: () =>
-                          open(context, const HabitGridScreen(month: true)),
-                    ),
-                    ItemRow(
-                      icon: Icons.compare_outlined,
-                      title: l.comparePhotos,
-                      subtitle: l.comparePhotosDesc,
-                      onTap: () => open(context, const PhotoCompareScreen()),
-                    ),
+                    const LiftsStory(),
+                    WeightStory(days.weight),
+                    const HabitsStory(),
+                    StepsStory(days.steps),
                   ],
                 ),
-              ],
-            ),
-    );
-  }
-
-  Widget _weight(AppLocalizations l, Map<String, double> weight) {
-    final from = dateKey(
-      _months == 12
-          ? addDays(DateTime.now(), -365)
-          : addDays(DateTime.now(), -30 * _months),
-    );
-    final points = [
-      for (final MapEntry(:key, :value) in weight.entries)
-        if (key.compareTo(from) >= 0) (DateTime.parse(key), value),
-    ];
-    final change = points.length < 2 ? 0.0 : points.last.$2 - points.first.$2;
-    return Panel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              for (final (i, (months, label)) in [
-                (1, l.month1),
-                (3, l.months3),
-                (12, l.year1),
-              ].indexed) ...[
-                if (i > 0) const SizedBox(width: 8),
-                Expanded(
-                  child: Choice(
-                    label: label,
-                    selected: _months == months,
-                    onTap: () => setState(() => _months = months),
+              ),
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: SafeArea(
+                bottom: false,
+                child: InWorld(
+                  world,
+                  paint: false,
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(16, 6, 8, 0),
+                    child: Row(
+                      children: [
+                        for (final (i, name) in [
+                          l.lifts,
+                          l.weight,
+                          l.habits,
+                          l.steps,
+                        ].indexed) ...[
+                          if (i > 0) const SizedBox(width: 3),
+                          Expanded(child: _tab(world, i, name)),
+                        ],
+                        const SizedBox(width: 2),
+                        TopIcon(
+                          'settings',
+                          l.settings,
+                          () => open(context, const SettingsScreen()),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ],
-            ],
-          ),
-          const SizedBox(height: 16),
-          if (points.length < 2)
-            Text(
-              l.weightTrendEmpty,
-              style: const TextStyle(color: AppColors.textSecondary),
-            )
-          else ...[
-            BigNumber(
-              formatNumber(points.last.$2, decimals: 1),
-              '${l.kg} · ${signed(change, decimals: 1)} ${l.sinceDate(l.longDate(points.first.$1))}',
-              size: 32,
-            ),
-            const SizedBox(height: 16),
-            TrendChart(
-              points: points,
-              height: 200,
-              format: (v) => '${formatNumber(v, decimals: 1)} ${l.kg}',
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _week(AppLocalizations l, _Data data) {
-    final habits = context.watch<HabitProvider>();
-    final today = addDays(DateTime.now(), 0);
-    final sunday = sundayOf(today);
-    // Today is still going, so it would pull this week's average down.
-    final yesterday = addDays(today, -1);
-    (double?, double?) both(Map<String, double> values) => (
-      averageBetween(values, sunday, yesterday),
-      averageBetween(values, addDays(sunday, -7), addDays(sunday, -1)),
-    );
-    final sleep = {
-      for (final MapEntry(:key, :value) in habits.allLogs.entries)
-        if (value.sleepHours > 0) key: value.sleepHours,
-    };
-    final done = {
-      for (var i = 0; i < 14; i++)
-        if (addDays(sunday, i - 7) case final d
-            when !d.isAfter(today) && habits.habitsFor(d).isNotEmpty)
-          dateKey(d):
-              habits.completedCountForDate(d) / habits.habitsFor(d).length,
-    };
-
-    final rows = [
-      (l.habitsDone, both(done), (double v) => '${(v * 100).round()}%'),
-      (l.sleep, both(sleep), (double v) => _hours(l, v)),
-      (l.steps, both(data.steps), (double v) => formatNumber(v)),
-      (l.water, both(data.water), (double v) => '${formatNumber(v)} ${l.ml}'),
-      (
-        l.calories,
-        both(data.calories),
-        (double v) => '${formatNumber(v)} ${l.kcal}',
-      ),
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Panel.rows(
-          children: [
-            for (final (label, (current, before), show) in rows)
-              ItemRow(
-                title: label,
-                subtitle: before == null
-                    ? null
-                    : '${l.lastWeek}: ${show(before)}',
-                value: current == null ? '–' : show(current),
               ),
+            ),
           ],
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
-          child: Text(
-            l.dailyAverageNote,
-            style: const TextStyle(fontSize: 16, color: AppColors.textTertiary),
+      ),
+    );
+  }
+
+  Widget _tab(World world, int i, String name) => Pressable(
+    label: name,
+    selected: i == _page,
+    radius: 8,
+    onTap: () => _go(i),
+    child: Container(
+      height: 48,
+      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      decoration: BoxDecoration(
+        color: i == _page ? world.ink : world.deep,
+        borderRadius: BorderRadiusDirectional.horizontal(
+          start: Radius.circular(i == 0 ? 20 : 8),
+          end: Radius.circular(i == 3 ? 20 : 8),
+        ),
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          name,
+          textScaler: MediaQuery.textScalerOf(
+            context,
+          ).clamp(maxScaleFactor: 1.1),
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
+            color: i == _page ? world.field : world.ink,
           ),
         ),
-        if (context.watch<PlusService>().hasAi &&
-            rows.any((r) => r.$2.$1 != null)) ...[
-          const SizedBox(height: 16),
-          if (_summary case final summary?)
-            Panel(child: Text(summary))
-          else
-            SoftButton(
-              _writing ? l.writing : l.writeSummary,
-              icon: Icons.notes_outlined,
-              onPressed: _writing
-                  ? null
-                  : () => _summarize({
-                      for (final (label, (current, before), show) in rows) ...{
-                        if (current != null)
-                          '$label (${l.thisWeek})': show(current),
-                        if (before != null)
-                          '$label (${l.lastWeek})': show(before),
-                      },
-                    }),
+      ),
+    ),
+  );
+}
+
+/// One page of [ProgressScreen]: what it says, a drawing, and buttons above
+/// the dock.
+class Story extends StatelessWidget {
+  final World world;
+  final String title, note;
+
+  /// The part of the height that the words have.
+  final double words;
+
+  /// The drawing runs on behind the buttons and the dock. They are then in
+  /// the colour of the field, since they lie on the ink.
+  final bool bleeds;
+  final List<(String, VoidCallback)> buttons;
+
+  /// Gets how much of its height lies behind the buttons.
+  final Widget Function(double low) drawing;
+
+  const Story(
+    this.world, {
+    super.key,
+    required this.title,
+    required this.note,
+    this.words = 0.3,
+    this.bleeds = false,
+    required this.buttons,
+    required this.drawing,
+  });
+
+  @override
+  Widget build(BuildContext context) => InWorld(
+    world,
+    child: LayoutBuilder(
+      builder: (context, box) {
+        final top = MediaQuery.paddingOf(context).top + 66;
+        final dock = Dock.spaceOf(context) + 4;
+        final low = dock + 52 + 12;
+        final said = max(132.0, (box.maxHeight - top - low) * words);
+        return Stack(
+          children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              top: top + said + 8,
+              bottom: bleeds ? 0 : low,
+              child: drawing(bleeds ? low : 0),
             ),
-        ],
-      ],
-    );
-  }
-
-  Widget _pattern(AppLocalizations l, _Data data) {
-    final sleep = {
-      for (final MapEntry(:key, :value)
-          in context.watch<HabitProvider>().allLogs.entries)
-        key: value.sleepHours,
-    };
-    final difference = sleepAfterActiveDays(data.steps, sleep);
-    return Panel(
-      child: Text(switch (difference) {
-        null => l.patternNeedsData(nightsToCompare),
-        0 => l.noPattern,
-        > 0 => l.moreSleepOnActiveDays(_hours(l, difference)),
-        _ => l.lessSleepOnActiveDays(_hours(l, -difference)),
-      }),
-    );
-  }
-
-  String _hours(AppLocalizations l, double hours) =>
-      l.duration(Duration(minutes: (hours * 60).round()));
+            Positioned(
+              left: 22,
+              right: 22,
+              top: top,
+              height: said,
+              child: MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.2,
+                child: FittedWords(
+                  title: title,
+                  note: note,
+                  size: AppLocalizations.of(context).isArabic ? 46 : 58,
+                  arabic: AppLocalizations.of(context).isArabic,
+                ),
+              ),
+            ),
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: dock,
+              child: MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.2,
+                child: Row(
+                  children: [
+                    for (final (i, (label, onTap)) in buttons.indexed) ...[
+                      if (i > 0) const SizedBox(width: 6),
+                      Expanded(
+                        flex: i == 0 && buttons.length > 2 ? 3 : 2,
+                        child: BigButton(
+                          label,
+                          small: true,
+                          quiet: bleeds,
+                          color: world.field,
+                          onPressed: onTap,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    ),
+  );
 }

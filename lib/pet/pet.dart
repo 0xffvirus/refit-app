@@ -56,10 +56,28 @@ enum Habitually {
   cheer,
   think,
   listen,
+
+  /// A bar on his shoulders, with the plates of [Pet.load].
+  lift,
+
+  /// Turns the wheel under him, see [Pet.turn].
+  turn,
 }
 
 /// What he does once.
-enum PetAct { drink, eat, gym, stretch, hop, cheer, yawn, nod, poke, wave }
+enum PetAct {
+  drink,
+  eat,
+  gym,
+  stretch,
+  hop,
+  cheer,
+  yawn,
+  nod,
+  poke,
+  wave,
+  lift,
+}
 
 /// The pet: his pose, his springs and what he is busy with. `PetView` moves
 /// and draws him.
@@ -145,6 +163,17 @@ class Pet extends ChangeNotifier {
   double thingTime = 1;
   double thingTilt = 0;
 
+  /// The discs on each side of his bar, heaviest first, and how far the ones
+  /// from [newPlates] on have slid in.
+  List<double> plates = const [];
+  int newPlates = 0;
+  double plateTime = 1;
+
+  /// True while the bar is on his shoulders.
+  bool lifting = false;
+  Habitually? _doing;
+  double _turned = 0;
+
   List<Frame> _frames = const [];
   int _next = 0;
   double _played = 0;
@@ -153,7 +182,7 @@ class Pet extends ChangeNotifier {
 
   bool get blinking => _blink < 0.13 && !calm;
   bool get asleep => this[Joint.curl] > 0.5;
-  bool get busy => _done != null || thingTime < 1;
+  bool get busy => _done != null || thingTime < 1 || plateTime < 1;
 
   /// True when he himself is on screen.
   bool get here =>
@@ -173,7 +202,13 @@ class Pet extends ChangeNotifier {
 
   // ── Asking him for things ──
 
+  /// The same as [be], but does not interrupt him when he already does it.
+  void keep(Habitually what) {
+    if (_doing != what) be(what);
+  }
+
   void be(Habitually what, {String? item, double size = 0.8}) {
+    _doing = what;
     _finish();
     _over = const {};
     this.item = switch (what) {
@@ -187,11 +222,14 @@ class Pet extends ChangeNotifier {
       Habitually.listen => ('phone', 0.46),
       _ => null,
     };
+    lifting = what == Habitually.lift;
     thing =
         item ??
         switch (what) {
           Habitually.read => 'bookOpen',
           Habitually.sleep => 'moon',
+          Habitually.lift => 'plates',
+          Habitually.turn => 'scales',
           _ => instead,
         };
     _pose = switch (what) {
@@ -236,8 +274,54 @@ class Pet extends ChangeNotifier {
         Joint.tail: 0.5, Joint.sm: 1,
       },
       Habitually.cheer => (_) => _cheering,
+      Habitually.lift => (_) => mode == PetMode.full ? _carrying : const {},
+      Habitually.turn => (_) {
+        final a = _turned * 0.9;
+        return {
+          Joint.nx: 64 + sin(a) * 22, Joint.ny: 24 - max(0, cos(a)) * 22, //
+          Joint.fx: 100 - sin(a) * 22, Joint.fy: 24 - max(0, -cos(a)) * 22,
+          Joint.no: 0.3, Joint.fo: 0.3, Joint.lean: 20, Joint.head: 2,
+          Joint.sn: 14, Joint.py: 0.8, Joint.px: 0.6, Joint.lid: 0.8,
+          Joint.eF: 0.4,
+        };
+      },
     };
     if (calm) _snap();
+  }
+
+  /// He sinks a little under more.
+  Pose get _carrying {
+    final k = (plates.fold(0.0, (sum, p) => sum + p) / 90).clamp(0.0, 1.0);
+    return {
+      Joint.nx: -76, Joint.ny: -148, Joint.fx: 98, Joint.fy: -148, //
+      Joint.fb: -1, Joint.sq: 1 - 0.07 * k, Joint.lid: 0.7 - 0.18 * k,
+      Joint.lt: 10 * k, Joint.sm: 0.5 - 0.9 * k, Joint.px: 0.1, Joint.py: 0.1,
+    };
+  }
+
+  /// Changes what is on each side of his bar.
+  void load(List<double> plates) {
+    if (listEquals(plates, this.plates)) return;
+    final before = this.plates;
+    var same = 0;
+    while (same < min(plates.length, before.length) &&
+        plates[same] == before[same]) {
+      same++;
+    }
+    double sum(List<double> of) => of.fold(0.0, (sum, p) => sum + p);
+    final more = sum(plates) > sum(before);
+    this.plates = plates;
+    newPlates = same;
+    plateTime = calm ? 1 : 0;
+    kick(Joint.sq, more ? -0.9 : 0.9);
+    kick(Joint.eF, more ? -3 : 3);
+    calm ? _snap() : notifyListeners();
+  }
+
+  /// Turns the wheel under his paws by so many notches.
+  void turn(double notches) {
+    _turned += notches;
+    calm ? _snap() : notifyListeners();
   }
 
   static const Pose _cheering = {
@@ -252,6 +336,7 @@ class Pet extends ChangeNotifier {
   /// Does something once and then goes back to what he was doing. Completes
   /// when he has finished, or when something else interrupts him.
   Future<void> act(PetAct what, {String? item}) {
+    if (what == PetAct.lift && mode != PetMode.full) what = PetAct.cheer;
     if (instead != null) {
       if (item != null) thing = item;
       thingTime = 0;
@@ -305,6 +390,18 @@ class Pet extends ChangeNotifier {
         (520, const {}, null),
       ],
       PetAct.poke => _poke(),
+      PetAct.lift => const [
+        (
+          0,
+          {
+            Joint.sq: 0.72, Joint.ny: -108, Joint.fy: -108, Joint.lid: 0.45, //
+            Joint.lt: 14, Joint.sm: -0.7, Joint.head: 4,
+          },
+          null,
+        ),
+        (330, {Joint.sq: 1.03, Joint.sm: 0.4, Joint.lid: 0.8}, null),
+        (640, {}, null),
+      ],
       PetAct.wave => [
         for (var i = 0; i < 5; i++)
           (
@@ -592,6 +689,7 @@ class Pet extends ChangeNotifier {
       thingTime = min(1, thingTime + dt / 0.62);
       if (thingTime == 1) thing = instead;
     }
+    if (plateTime < 1) plateTime = min(1, plateTime + dt / 0.26);
     if (calm) {
       notifyListeners();
       return;

@@ -22,7 +22,7 @@ flutter test test/services/backup_codec_test.dart  # Run a single test file
 
 **State management:** Provider (`ChangeNotifierProvider`) — global providers registered in `main.dart`:
 - `HabitProvider` — habits, habit entries, daily logs (mood/sleep), streaks
-- `FitnessProvider` — fitness weeks, nutrition, weight, steps, weekly assessments, body measurements, macro targets, step goal, health sync
+- `FitnessProvider` — weight and its goal, steps and their goal, macro targets, body measurements, weekly assessments, health sync. Logging gives back an `Undo`
 - `WaterProvider` — daily water entries and goal; follows "today" across midnight/resume
 - `FoodProvider` — food diary of the open day; day totals are kept in `nutrition_entries`
 - `RecipeProvider` — own recipes with photos, saved recipes, the unfinished draft
@@ -34,7 +34,7 @@ flutter test test/services/backup_codec_test.dart  # Run a single test file
 
 Async loads that can race (month/week/date switching) use `RequestSequencer` (`lib/utils/request_sequencer.dart`) so stale results are dropped.
 
-**Data layer:** Single `DatabaseService` singleton using sqflite. Entity tables use UUID primary keys; singleton tables (`macro_targets`, `water_goal`, `step_goal`, `user_profile`) use a fixed `id = 1` row and are written via upsert. Database is at schema version 10 — bump `_databaseVersion` and add an `_onUpgrade` step for schema changes. Models use `toMap()`/`fromMap()` for serialization.
+**Data layer:** Single `DatabaseService` singleton using sqflite. Entity tables use UUID primary keys; singleton tables (`macro_targets`, `water_goal`, `step_goal`, `user_profile`) use a fixed `id = 1` row and are written via upsert. Database is at schema version 11 — bump `_databaseVersion` and add an `_onUpgrade` step for schema changes. Models use `toMap()`/`fromMap()` for serialization.
 
 **Backup/restore:** Export is a zip (`backup.json` + `photos/`); import also accepts the older plain JSON. `lib/services/backup_codec.dart` is the source of truth for backed-up tables, column types, and singleton defaults; it validates a backup fully (version, tables, columns, types, references) before `importFromJson` replaces data in a single transaction. Keep it in sync with the schema when adding tables or columns.
 
@@ -50,11 +50,13 @@ Async loads that can race (month/week/date switching) use `RequestSequencer` (`l
 
 **Workout** (`lib/screens/workout`): start or carry on a workout only through `openWorkout`. `nextSet` in `lib/models/program.dart` decides what comes next. `LiveScreen` shows one set; leaving it with no sets throws the workout away, and the last planned set finishes it. `lib/figure` draws the athlete: one pose function per exercise in `lifts.dart`, driven by a 0–1 position, so a finger can move it. Exercise keys are stored in the database: add to `lib/utils/exercises.dart`, never rename.
 
+**Progress** (`lib/screens/progress`): `progress_screen.dart` turns between four stories (lifts, weight, habits, steps), each a `Story` with its words, drawing and buttons. `hill.dart` draws weight, `week_columns.dart` seven days. Weight is always logged through `logWeight` in `weight_sheet.dart`. `week_screen.dart` has averages and the weekly answers, `body_screen.dart` measures and photos. Say that a number went up or down, never that it is good or bad.
+
 **Pet and drawings:** `lib/pet` and `lib/art` are painted from paths, with no image files. Add objects to `lib/art/drawings.dart`. The pet is never sad, never asks for anything for himself, and never appears with Quran or prayer (`isPrayer`).
 
 **Fitness tracking** is organized around weekly cycles (`FitnessWeek` with start/end dates). Each week can have daily nutrition, weight, and step entries, a weekly assessment, and body measurements with optional photos.
 
-**Progress and recipe photos** live in `<documents>/body_photos`; the database stores file names only. Always go through `PhotoStore`.
+**Progress and recipe photos** live in `<documents>/body_photos`; the database stores file names only. Always go through `PhotoStore`. A removed photo stays on disk until the app starts again, so that Undo works.
 
 **Health sync** never overwrites entries typed by hand: `nutrition_entries` and `weight_entries` have a `from_health` flag, and sleep sync leaves mood alone.
 

@@ -8,7 +8,6 @@ import '../../models/program.dart';
 import '../../models/workout.dart';
 import '../../pet/pet.dart';
 import '../../pet/pet_view.dart';
-import '../../providers/fitness_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../services/tutorial_service.dart';
 import '../../utils/dates.dart';
@@ -16,8 +15,6 @@ import '../../utils/world.dart';
 import '../../widgets/dock.dart';
 import '../../widgets/tutorial/tutorial_steps.dart';
 import '../../widgets/ui.dart';
-import '../fitness_tracker/week_detail_screen.dart';
-import '../fitness_tracker/week_list_screen.dart';
 import '../habit_tracker/habit_scene.dart';
 import 'day_screen.dart';
 import 'done_screen.dart';
@@ -435,12 +432,6 @@ class _WorkoutTabState extends State<WorkoutTab> with WidgetsBindingObserver {
     DayKind? kind,
     WorkoutProvider? provider,
   }) {
-    final sunday = sundayOf(_today);
-    final week = context
-        .watch<FitnessProvider>()
-        .weeks
-        .where((w) => isSameDay(w.startDate, sunday))
-        .firstOrNull;
     final program = provider?.program;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -474,21 +465,6 @@ class _WorkoutTabState extends State<WorkoutTab> with WidgetsBindingObserver {
             ItemRow(
               title: l.pastWorkouts,
               onTap: () => open(context, const PastWorkoutsScreen()),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Panel.rows(
-          children: [
-            if (week != null)
-              ItemRow(
-                title: l.thisWeek,
-                subtitle: l.weekContents,
-                onTap: () => open(context, WeekDetailScreen(week: week)),
-              ),
-            ItemRow(
-              title: l.weeklyRecords,
-              onTap: () => open(context, const WeekListScreen()),
             ),
           ],
         ),

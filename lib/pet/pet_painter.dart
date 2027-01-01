@@ -286,12 +286,14 @@ class PetPainter extends CustomPainter {
     });
 
     _canvas.translate(j(Joint.x), j(Joint.y));
-    if (pet.tail) _paintTail(body);
-
     final hands = (
       near: Offset(j(Joint.nx), j(Joint.ny) + drop * 0.5),
       far: Offset(j(Joint.fx), j(Joint.fy) + drop * 0.5),
     );
+    if (pet.lifting && pet.mode == PetMode.full) {
+      _paintBar((hands.near + hands.far) / 2);
+    }
+    if (pet.tail) _paintTail(body);
     final near = _arm(
       body(-10, -112),
       hands.near,
@@ -347,6 +349,57 @@ class PetPainter extends CustomPainter {
     _fill(near.arm, _skin);
     _line(near.fingers, _skin, 9.5);
     _line(near.knuckles, _second, 2.6);
+  }
+
+  /// How wide, how tall and what colour a disc is.
+  (double, double, Color) _disc(double kg) => switch (kg) {
+    >= 25 => (15.0, 122.0, world.ink),
+    >= 20 => (14.0, 122.0, const Color(0xFF2585C9)),
+    >= 15 => (13.0, 104.0, const Color(0xFFFFD25E)),
+    >= 10 => (12.0, 86.0, const Color(0xFFFFFDF6)),
+    >= 5 => (11.0, 64.0, const Color(0xFFFF8A4C)),
+    >= 2.5 => (9.0, 48.0, _skin),
+    _ => (7.0, 38.0, const Color(0xFFE6D9BF)),
+  };
+
+  void _paintBar(Offset at) {
+    void box(Rect r, double radius, Color color) => _canvas.drawRRect(
+      RRect.fromRectAndRadius(r, Radius.circular(radius)),
+      Paint()..color = color,
+    );
+    final end =
+        146 + pet.plates.fold<double>(0, (sum, kg) => sum + _disc(kg).$1 + 2.5);
+    _group(() {
+      _canvas.translate(at.dx - 11, at.dy);
+      box(Rect.fromLTRB(-end, -5, end, 5), 5, const Color(0xFFCDD2C0));
+      box(Rect.fromLTRB(-end, 1, end, 5), 2, const Color(0xFF949B86));
+      for (final side in const [-1.0, 1.0]) {
+        var x = side > 0 ? 116.0 : 122.0;
+        for (final (i, kg) in pet.plates.indexed) {
+          final (width, height, color) = _disc(kg);
+          final t = i < pet.newPlates
+              ? 1.0
+              : Curves.easeOutCubic.transform(pet.plateTime);
+          final left = (side > 0 ? x : -x - width) + side * 46 * (1 - t);
+          box(
+            Rect.fromLTWH(left, -height / 2, width, height),
+            5,
+            color.withValues(alpha: t),
+          );
+          box(
+            Rect.fromLTWH(left + 3, 8 - height / 2, 3, height - 16),
+            1.5,
+            const Color(0xFFFFFDF6).withValues(alpha: 0.42 * t),
+          );
+          x += width + 2.5;
+        }
+        box(
+          Rect.fromLTWH(side > 0 ? x + 1 : -x - 9, -10, 8, 20),
+          3,
+          const Color(0xFFCDFF00),
+        );
+      }
+    });
   }
 
   void _paintTail(Offset Function(double, double) body) {

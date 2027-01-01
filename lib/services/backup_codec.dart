@@ -206,6 +206,7 @@ const _specs = <String, _TableSpec>{
       'height_cm': _realNullable,
       'weight_kg': _realNullable,
       'onboarding_seen': _int,
+      'weight_goal': _realNullable,
     },
     required: {'id'},
   ),

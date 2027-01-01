@@ -26,7 +26,7 @@ import 'backup_codec.dart';
 import 'photo_store.dart';
 
 const _databaseName = 'habit_game.db';
-const _databaseVersion = 10;
+const _databaseVersion = 11;
 
 // Layout of a backup zip.
 const _backupJsonName = 'backup.json';
@@ -255,6 +255,7 @@ class DatabaseService {
     await _addVersion8(db);
     await _addVersion9(db);
     await _addVersion10(db);
+    await _addVersion11(db);
   }
 
   /// Habit schedules, the food diary, workouts and fasting days.
@@ -417,7 +418,12 @@ class DatabaseService {
     if (oldVersion < 8) await _addVersion8(db);
     if (oldVersion < 9) await _addVersion9(db);
     if (oldVersion < 10) await _addVersion10(db);
+    if (oldVersion < 11) await _addVersion11(db);
   }
+
+  /// The weight someone would like to reach.
+  Future<void> _addVersion11(Database db) =>
+      db.execute('ALTER TABLE user_profile ADD COLUMN weight_goal REAL');
 
   /// The training program, and what was planned for a workout.
   Future<void> _addVersion10(Database db) async {
@@ -541,6 +547,15 @@ class DatabaseService {
   Future<void> updateUserProfile(UserProfile profile) async {
     await _upsertSingleton('user_profile', profile.toMap());
   }
+
+  Future<double?> fetchWeightGoal() async {
+    final db = await database;
+    final rows = await db.query('user_profile', columns: ['weight_goal']);
+    return (rows.firstOrNull?['weight_goal'] as num?)?.toDouble();
+  }
+
+  Future<void> updateWeightGoal(double? goal) =>
+      _upsertSingleton('user_profile', {'weight_goal': goal});
 
   // ── Habits ──
 
@@ -699,11 +714,6 @@ class DatabaseService {
     );
     await txn.insert('fitness_weeks', week.toMap());
     return week;
-  }
-
-  Future<void> deleteFitnessWeek(String weekId) async {
-    final db = await database;
-    await db.delete('fitness_weeks', where: 'id = ?', whereArgs: [weekId]);
   }
 
   /// Writes one entry per week and date. An entry typed by hand is never
@@ -1046,6 +1056,30 @@ class DatabaseService {
     bool fromHealth = false,
   }) => _upsertDayEntry('weight_entries', entry.toMap(), fromHealth);
 
+  /// What is stored for one day in `weight_entries` or `step_entries`, to put
+  /// back with [putDayRow].
+  Future<Map<String, Object?>?> fetchDayRow(String table, DateTime date) async {
+    final db = await database;
+    final rows = await db.query(
+      table,
+      where: 'date = ?',
+      whereArgs: [dateKey(date)],
+    );
+    return rows.firstOrNull;
+  }
+
+  Future<void> putDayRow(
+    String table,
+    DateTime date,
+    Map<String, Object?>? row,
+  ) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete(table, where: 'date = ?', whereArgs: [dateKey(date)]);
+      if (row != null) await txn.insert(table, row);
+    });
+  }
+
   // ── Weekly Assessment ──
 
   Future<WeeklyAssessment?> fetchAssessmentForWeek(String weekId) async {
@@ -1101,17 +1135,6 @@ class DatabaseService {
   }
 
   // ── Step Entries ──
-
-  Future<List<StepEntry>> fetchStepsForWeek(String weekId) async {
-    final db = await database;
-    final rows = await db.query(
-      'step_entries',
-      where: 'week_id = ?',
-      whereArgs: [weekId],
-      orderBy: 'date ASC',
-    );
-    return rows.map((r) => StepEntry.fromMap(r)).toList();
-  }
 
   Future<void> upsertStepEntry(StepEntry entry) async {
     final db = await database;

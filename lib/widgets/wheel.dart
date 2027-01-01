@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import '../l10n/app_localizations.dart';
+import '../pet/pet.dart';
+import '../pet/pet_view.dart';
 import '../utils/number_input.dart';
 import '../utils/world.dart';
 import 'ui.dart';
@@ -18,6 +20,9 @@ class Wheel extends StatefulWidget {
   final String label;
   final ValueChanged<double> onChanged;
 
+  /// Turns the wheel, when there is room for him.
+  final Pet? pet;
+
   const Wheel({
     super.key,
     required this.min,
@@ -28,6 +33,7 @@ class Wheel extends StatefulWidget {
     required this.unit,
     required this.label,
     required this.onChanged,
+    this.pet,
   });
 
   @override
@@ -38,6 +44,7 @@ class _WheelState extends State<Wheel> {
   late double _value = widget.value.clamp(widget.min, widget.max);
 
   void _set(double value) {
+    widget.pet?.turn((value - _value) / widget.step);
     setState(() => _value = value);
     widget.onChanged(value);
   }
@@ -94,17 +101,92 @@ class _WheelState extends State<Wheel> {
         ),
       ),
       const SizedBox(height: 8),
-      Ruler(
-        min: widget.min,
-        max: widget.max,
-        step: widget.step,
-        every: widget.every,
-        value: _value,
-        label: widget.label,
-        say: _say,
-        onChanged: _set,
-      ),
+      if (widget.pet case final pet?)
+        Stack(
+          children: [
+            Padding(
+              padding: EdgeInsets.only(top: pet.y),
+              child: _ruler,
+            ),
+            Positioned.fill(
+              child: IgnorePointer(
+                child: LayoutBuilder(
+                  builder: (context, box) =>
+                      PetView(pet..x = box.maxWidth / 2 - 50),
+                ),
+              ),
+            ),
+          ],
+        )
+      else
+        _ruler,
     ],
+  );
+
+  Widget get _ruler => Ruler(
+    min: widget.min,
+    max: widget.max,
+    step: widget.step,
+    every: widget.every,
+    value: _value,
+    label: widget.label,
+    say: _say,
+    onChanged: _set,
+  );
+}
+
+/// Asks for a number with a [Wheel]. Null when nothing was saved.
+Future<double?> askWheel(
+  BuildContext context, {
+  required String title,
+  required String unit,
+  required double min,
+  required double max,
+  required double step,
+  required double value,
+  int every = 10,
+  String? note,
+  String? button,
+  Pet? pet,
+  World world = World.calm,
+}) {
+  var chosen = value.clamp(min, max).toDouble();
+  return showSheet<double>(
+    context,
+    Builder(
+      builder: (sheet) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wheel(
+            min: min,
+            max: max,
+            step: step,
+            value: chosen,
+            every: every,
+            unit: unit,
+            label: title,
+            pet: pet,
+            onChanged: (v) => chosen = v,
+          ),
+          if (note != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                note,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 19, height: 1.3),
+              ),
+            ),
+          const SizedBox(height: 16),
+          BigButton(
+            button ?? AppLocalizations.of(sheet).save,
+            onPressed: () => Navigator.pop(sheet, chosen),
+          ),
+        ],
+      ),
+    ),
+    title: title,
+    world: world,
   );
 }
 

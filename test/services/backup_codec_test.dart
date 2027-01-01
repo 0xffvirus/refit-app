@@ -5,7 +5,7 @@ import 'package:habit_game/models/program.dart';
 import 'package:habit_game/models/recipe.dart';
 import 'package:habit_game/services/backup_codec.dart';
 
-const _currentVersion = 10;
+const _currentVersion = 11;
 
 // Round-tripped through JSON so nested collections are mutable and dynamic,
 // exactly like a decoded backup file.
@@ -13,7 +13,7 @@ Map<String, dynamic> _validBackup() =>
     jsonDecode(jsonEncode(_rawBackup())) as Map<String, dynamic>;
 
 Map<String, Object?> _rawBackup() => {
-  'version': 10,
+  'version': 11,
   'exported_at': '2026-10-18T10:00:00.000',
   'habits': [
     {
@@ -112,6 +112,7 @@ Map<String, Object?> _rawBackup() => {
       'height_cm': 180.0,
       'weight_kg': 80.0,
       'onboarding_seen': 1,
+      'weight_goal': 78.0,
     },
   ],
   'food_entries': [
@@ -178,7 +179,7 @@ void main() {
   group('parseBackup accepts', () {
     test('a full current-version backup', () {
       final parsed = _parse(_validBackup());
-      expect(parsed.version, 10);
+      expect(parsed.version, 11);
       for (final table in backupTables) {
         expect(parsed.tables[table], hasLength(1), reason: table);
       }
@@ -257,7 +258,7 @@ void main() {
 
     test('a version newer than the app supports', () {
       expect(
-        () => _parse(_validBackup()..['version'] = 11),
+        () => _parse(_validBackup()..['version'] = 12),
         _throwsFormat('newer'),
       );
     });

@@ -730,11 +730,14 @@ class _LiveScreenState extends State<LiveScreen> {
                     ? l.justTheBar
                     : '\u2066${plates.map(kilos).join(' + ')}\u2069 ${l.aSide}',
                 () async {
-                  final bar = await showPlates(context, _weight, _bar);
-                  if (bar == null || !mounted) return;
-                  setState(() => _bar = bar);
+                  final chosen = await showPlates(context, _weight, _bar);
+                  if (chosen == null || !mounted) return;
+                  setState(() {
+                    _weight = chosen.$1;
+                    _bar = chosen.$2;
+                  });
                   final prefs = await SharedPreferences.getInstance();
-                  await prefs.setDouble(_barKey, bar);
+                  await prefs.setDouble(_barKey, _bar);
                 },
               ),
               Load.bells => Text(

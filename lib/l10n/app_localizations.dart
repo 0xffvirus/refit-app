@@ -30,6 +30,9 @@ class AppLocalizations {
   String get off => _t('متوقف', 'Off');
   String longDate(DateTime d) =>
       _t('${d.day} ${months[d.month - 1]}', '${d.day} ${months[d.month - 1]}');
+  String monthShort(DateTime d) =>
+      _t(months[d.month - 1], months[d.month - 1].substring(0, 3));
+  String shortMonthDay(DateTime d) => '${d.day} ${monthShort(d)}';
   String shortDate(DateTime d) =>
       '${weekdaysShort[d.weekday % 7]} ${d.day}/${d.month}';
   String doneOf(int done, int total) =>
@@ -599,7 +602,6 @@ class AppLocalizations {
   String get weightInGrams => _t('الوزن بالغرام', 'Weight in grams');
   String get portions => _t('عدد الحصص', 'Portions');
   String get meal => _t('الوجبة', 'Meal');
-  String get setTargets => _t('حدّد أهدافك', 'Set targets');
 
   // ── Workouts ──
   String get workouts => _t('التمارين', 'Workouts');
@@ -690,10 +692,7 @@ class AppLocalizations {
     'Three questions, then a whole week you can change any time.',
   );
   String get startEmpty => _t('ابدأ بلا برنامج', 'Start without a program');
-  String get weekContents => _t(
-    'الأكل والوزن والخطوات والقياسات',
-    'Food, weight, steps and measurements',
-  );
+
   String startDay(DayKind day) =>
       _t('ابدأ ${dayName(day)}', 'Start ${dayName(day).toLowerCase()}');
 
@@ -834,7 +833,7 @@ class AppLocalizations {
   String get goNow => _t('ابدأ الآن', 'Go now');
   String get newRecord => _t('رقم جديد', 'New record');
   String wasBefore(String set) => _t('كان $set', 'was $set');
-  String get straightOn => _t('التالي مباشرة', 'Straight on');
+
   String get restAfterSet => _t('الراحة بعد الجولة', 'Rest after a set');
   String get finish => _t('أنهِ', 'Finish');
   String get pauseWorkout => _t('إيقاف مؤقت', 'Pause');
@@ -930,23 +929,109 @@ class AppLocalizations {
   String get habitsAdded => _t('أُضيفت العادات', 'Habits added');
 
   // ── Progress ──
-  String get weightTrend => _t('اتجاه الوزن', 'Weight trend');
-  String get weightTrendEmpty => _t(
-    'سجّل وزنك في يومين على الأقل ليظهر الاتجاه.',
-    'Log your weight on at least two days to see a trend.',
+  String get lifts => _t('الأوزان', 'Lifts');
+  String liftUp(String name, String by) =>
+      _t('تقدّمت $by في $name', '$name is up $by');
+  String liftAt(String name, String value) => '$name: $value';
+  String liftFromTo(String from, String to, int workouts) => _t(
+    'من $from إلى $to في ${_workoutCount(workouts)}',
+    'From $from to $to in $workouts workouts',
   );
+  String liftSame(int workouts) => _t(
+    'نفسه في ${_workoutCount(workouts)}',
+    'The same in $workouts workouts',
+  );
+  String _workoutCount(int n) => n == 2
+      ? 'تمرينين'
+      : n <= 10
+      ? '$n تمارين'
+      : '$n تمريناً';
+  String valueOn(String value, String date) =>
+      _t('$value في $date', '$value on $date');
+  String get noLifts => _t('لا أوزان بعد', 'No lifts yet');
+  String get noLiftsNote => _t(
+    'أعد تمريناً في يومين مختلفين، وستراه ينمو هنا.',
+    'Do the same exercise on two days and watch it grow here.',
+  );
+  String get allMyLifts => _t('كل تماريني', 'All my lifts');
+  String get logWeight => _t('سجّل الوزن', 'Log weight');
+  String weightThan(String by, bool less, String date) => _t(
+    '${less ? 'أقل' : 'أكثر'} بـ $by مما كان في $date',
+    '$by ${less ? 'less' : 'more'} than on $date',
+  );
+  String sameWeight(String date) =>
+      _t('كما كان في $date', 'The same as on $date');
+  String get noWeight => _t('لا وزن مسجّل', 'No weight yet');
+  String get noWeightNote =>
+      _t('سجّله مرة ليبدأ هذا التل.', 'Log it once and this hill begins.');
+  String get firstWeight => _t(
+    'هذه البداية. سجّله مرة أخرى لترى الطريق.',
+    'This is the start. Log it again to see the way.',
+  );
+  String get weightOverTime => _t('الوزن مع الوقت', 'Weight over time');
+  String get weightToday => _t('وزنك اليوم', 'Weight today');
+  String weightOn(String date) => _t('وزنك في $date', 'Weight on $date');
+  String saved(String what) => _t('سُجّل $what', '$what saved');
+  String get weightLog => _t('سجل الوزن', 'Weight log');
+  String get anotherDay => _t('يوم آخر', 'Another day');
   String get month1 => _t('شهر', '1 month');
   String get months3 => _t('3 أشهر', '3 months');
-  String get year1 => _t('سنة', '1 year');
-  String get thisWeek => _t('هذا الأسبوع', 'This week');
-  String get dailyAverageNote => _t(
-    'المعدل اليومي للأيام المسجّلة، بدون اليوم',
-    'Daily averages of the days you logged, not counting today',
+  String get months6 => _t('6 أشهر', '6 months');
+  String get allTime => _t('الكل', 'All');
+  String get goal => _t('الهدف', 'Goal');
+  String get whereTo => _t('إلى أين؟', 'Where to?');
+  String get noGoal => _t('بلا هدف', 'No goal');
+  String goalIs(String value) => _t('الهدف $value', 'Goal is $value');
+  String get goalRemoved => _t('أُزيل الهدف', 'Goal removed');
+  String fullDays(int n) => _t(
+    n == 0
+        ? 'أسبوعك بدأ'
+        : n == 1
+        ? 'يوم كامل هذا الأسبوع'
+        : n == 2
+        ? 'يومان كاملان هذا الأسبوع'
+        : '$n أيام كاملة هذا الأسبوع',
+    n == 0
+        ? 'Your week has begun'
+        : '${const ['', 'One full day', 'Two full days', 'Three full days', 'Four full days', 'Five full days', 'Six full days', 'Seven full days'][n]} this week',
   );
-  String sinceDate(String date) => _t('منذ $date', 'since $date');
-  String get habitsByMonth => _t('العادات بالشهر', 'Habits by month');
+
+  /// `today`, or `on Monday`.
+  String onDay(DateTime date, {required bool today}) => today
+      ? _t('اليوم', 'today')
+      : _t(
+          'يوم ${weekdays[date.weekday % 7]}',
+          'on ${weekdays[date.weekday % 7]}',
+        );
+  String everyHabit(String day) =>
+      _t('كل العادات $day', 'Every habit done $day');
+  String someHabits(int done, int all, String day) =>
+      _t('$done من $all عادات $day', '$done of $all habits $day');
+  String nothingPlanned(String day) =>
+      _t('لا عادات $day', 'Nothing planned $day');
+  String nothingLogged(String day) =>
+      _t('لا شيء مسجّل $day', 'Nothing logged $day');
+  String stepsToGo(String n) => _t('بقي $n خطوة', '$n steps to\u00a0go');
+  String get stepGoalReached => _t('وصلت إلى هدف الخطوات', 'Step goal reached');
+  String valueDay(String value, String day) => '$value $day';
+  String walkLeft(int minutes) =>
+      _t('بقي نحو $minutes دقيقة', 'about $minutes min left');
+  String get changeGoal => _t('غيّر الهدف', 'Change goal');
+  String get enterSteps => _t('أدخل الخطوات', 'Enter steps');
+  String get stepsADay => _t('خطوات في اليوم', 'Steps a day');
+  String usualSteps(String n) =>
+      _t('يومك المعتاد نحو $n.', 'Your usual day is about $n.');
+
+  String weekBefore(String value) =>
+      _t('الأسبوع الذي قبله $value', '$value the week before');
+  String get previousWeek => _t('الأسبوع السابق', 'The week before');
+  String get nextWeek => _t('الأسبوع التالي', 'The week after');
+  String get thisWeek => _t('هذا الأسبوع', 'This week');
   String get lastWeek => _t('الأسبوع الماضي', 'Last week');
-  String get habitsDone => _t('العادات المنجزة', 'Habits done');
+  String get dailyAverageNote => _t(
+    'معدل الأيام المسجّلة، بدون اليوم',
+    'Averages of the days you logged, without today',
+  );
   String get whatWeNoticed => _t('ما لاحظناه', 'What stands out');
   String moreSleepOnActiveDays(String amount) => _t(
     'تنام $amount أكثر بعد الأيام التي تمشي فيها أكثر من المعتاد.',
@@ -964,16 +1049,59 @@ class AppLocalizations {
     'سجّل نومك وخطواتك $n يوماً لنقارن بينهما.',
     'Log sleep and steps for $n days to compare them.',
   );
-  String get comparePhotos => _t('قارن الصور', 'Compare photos');
-  String get comparePhotosDesc =>
-      _t('أي أسبوعين جنباً إلى جنب', 'Any two weeks, side by side');
-  String get needTwoPhotos => _t(
-    'أضف صوراً في أسبوعين مختلفين من قسم القياسات.',
-    'Add photos in two different weeks, under Measurements.',
+  String get whatYouKept => _t('بماذا التزمت؟', 'What did you keep to?');
+  String get howStrong => _t('كيف كان تقدّمك؟', 'How was your progress?');
+  String get howTired => _t('كم تعبت؟', 'How tired were you?');
+  String get noProgress => _t('ثابت', 'Steady');
+  String get slightProgress => _t('طفيف', 'A little');
+  String get normalProgress => _t('جيد', 'Good');
+  String get historicProgress => _t('تاريخي', 'Historic');
+  String get low => _t('قليلاً', 'A little');
+  String get medium => _t('نوعاً ما', 'Somewhat');
+  String get high => _t('كثيراً', 'Very');
+
+  // ── Body ──
+  String get body => _t('الجسم', 'Body');
+  String get measures => _t('المقاسات', 'Measures');
+  String get photos => _t('الصور', 'Photos');
+  String get arm => _t('الذراع', 'Arm');
+  String get waist => _t('الخصر', 'Waist');
+  String get thigh => _t('الفخذ', 'Thigh');
+  String get chest => _t('الصدر', 'Chest');
+  String get glutes => _t('الأرداف', 'Glutes');
+  String get calves => _t('السمانة', 'Calves');
+  String get inCm => _t(
+    'بالسنتيمتر، مع الفرق عن المرة السابقة',
+    'In cm, with the change since last time',
   );
-  String get before => _t('قبل', 'Before');
-  String get after => _t('بعد', 'After');
-  String get weeklyRecords => _t('السجل الأسبوعي', 'Weekly records');
+  String get measureAll => _t('قِس الستة', 'Measure all six');
+  String nextPart(String name) => _t('التالي: $name', 'Next: $name');
+  String get allSixSaved => _t('حُفظت المقاسات الستة', 'All six saved');
+  String get front => _t('أمام', 'Front');
+  String get back => _t('خلف', 'Back');
+  String get onlyHere => _t(
+    'على هذا الجهاز وفي نسخك الاحتياطية فقط',
+    'Only on this phone and in your backups',
+  );
+  String get takePhoto => _t('التقط صورة', 'Take a photo');
+  String get photoNote => _t(
+    'المكان نفسه والضوء نفسه والمسافة نفسها تجعل المقارنة صادقة.',
+    'The same spot, light and distance make it a fair comparison.',
+  );
+  String get noPhotosYet =>
+      _t('صورة الآن وأخرى لاحقاً', 'One photo now, one later');
+  String get noPhotosNote => _t(
+    'ثم حرّك الخط بينهما لترى الفرق.',
+    'Then slide the line between them.',
+  );
+  String get comparePhotos => _t('قارن بين الصورتين', 'Compare the two photos');
+  String get whichPhoto => _t('أي يوم؟', 'Which day?');
+  String get photoKept => _t('حُفظت الصورة', 'Photo kept');
+  String get photoRemoved => _t('حُذفت الصورة', 'Photo removed');
+  String get photoFailed => _t(
+    'تعذّر فتح الكاميرا أو الصور. اسمح بها من الإعدادات.',
+    'Couldn’t open the camera or your photos. Allow them in Settings.',
+  );
 
   // ── Refit Plus ──
   String get plus => 'Refit Plus';
@@ -1006,7 +1134,6 @@ class AppLocalizations {
     'Up to 50 times a month. Without a subscription, 5 a month are free.',
   );
   String get tryAgain => _t('حاول مرة أخرى', 'Try again');
-  String get photoFailed => _t('تعذّر فتح الصورة', "Couldn't open the photo");
   String get supporter => _t('ادعم التطبيق مرة واحدة', 'Support the app once');
   String supporterPrice(String price) =>
       _t('\u2068$price\u2069، بلا اشتراك', '$price, no subscription');
@@ -1030,7 +1157,6 @@ class AppLocalizations {
     'مثال: صحن كبسة دجاج متوسط وكوب لبن',
     'e.g. a medium plate of chicken kabsa and a cup of laban',
   );
-  String get takePhoto => _t('التقط صورة', 'Take a photo');
   String get choosePhoto => _t('اختر صورة', 'Choose a photo');
   String get estimate => _t('قدّر السعرات', 'Estimate');
   String get estimateNote => _t(
@@ -1100,8 +1226,6 @@ class AppLocalizations {
     'January,February,March,April,May,June,July,August,September,October,November,December',
   ).split(',');
 
-  // ── Calendar ──
-
   // ── Statistics ──
   String get remaining => _t('متبقي', 'Remaining');
 
@@ -1126,18 +1250,8 @@ class AppLocalizations {
     'Log your sleep daily to see the chart',
   );
 
-  // ── Fitness Tracker ──
-  String get pickDate => _t('اختيار تاريخ', 'Pick date');
-  String get pickDayHint =>
-      _t('اختر أي يوم في الأسبوع المطلوب', 'Pick any day in the desired week');
-  String get deleteWeek => _t('حذف الأسبوع', 'Delete week');
-  String get deleteWeekConfirm => _t(
-    'هل أنت متأكد؟ سيتم حذف جميع بيانات هذا الأسبوع.',
-    'Are you sure? All data for this week will be deleted.',
-  );
-
   // ── Week Detail Tabs ──
-  String get nutrition => _t('التغذية', 'Nutrition');
+
   String get weight => _t('الوزن', 'Weight');
   String get steps => _t('الخطوات', 'Steps');
   String get assessment => _t('التقييم', 'Assessment');
@@ -1145,7 +1259,7 @@ class AppLocalizations {
 
   // ── Nutrition Tab ──
   String get dailyTargets => _t('الأهداف اليومية', 'Daily targets');
-  String get weeklyAverage => _t('متوسط الأسبوع', 'Weekly average');
+
   String get calories => _t('السعرات', 'Calories');
   String get protein => _t('بروتين', 'Protein');
   String get carbs => _t('كارب', 'Carbs');
@@ -1162,47 +1276,20 @@ class AppLocalizations {
   String get save => _t('حفظ', 'Save');
 
   // ── Weight Tab ──
-  String get weeklyAverageWeight => _t('معدل الأسبوع', 'Weekly average');
+
   String get kg => _t('كجم', 'kg');
 
   // ── Steps Tab ──
-  String get dailyAverage => _t('المتوسط اليومي', 'Daily average');
-  String get weeklyTotal => _t('إجمالي الأسبوع', 'Weekly total');
+
   String get step => _t('خطوة', 'steps');
-  String get stepDailyGoal => _t('الهدف اليومي', 'Daily goal');
-  String get setStepGoal => _t('تحديد هدف الخطوات', 'Set step goal');
 
   // ── Assessment Tab ──
-  String get sleepCommitment => _t('التزامك بالنوم', 'Sleep commitment');
-  String get calorieNeeds => _t('الاحتياج من السعرات', 'Calorie needs');
-  String get fluids => _t('السوائل', 'Fluids');
-  String get stepsLabel => _t('الخطوات', 'Steps');
-  String get committed => _t('ملتزم', 'Committed');
-  String get progress => _t('التطور', 'Progress');
-  String get noProgress => _t('لا تطور', 'None');
-  String get slightProgress => _t('تطور طفيف', 'Slight');
-  String get normalProgress => _t('تطور عادي', 'Normal');
-  String get historicProgress => _t('تطور تاريخي', 'Historic');
-  String get fatigue => _t('الإجهاد', 'Fatigue');
-  String get low => _t('منخفض', 'Low');
-  String get medium => _t('متوسط', 'Medium');
-  String get high => _t('عالي', 'High');
-  String get saveAssessment => _t('حفظ التقييم', 'Save assessment');
-  String get assessmentSaved => _t('تم حفظ التقييم', 'Assessment saved');
 
-  // ── Measurements Tab ──
-  String get bodyMeasurements => _t('القياسات الجسدية', 'Body measurements');
-  String get chestCm => _t('الصدر (سم)', 'Chest (cm)');
-  String get calvesCm => _t('البطات (سم)', 'Calves (cm)');
-  String get waistCm => _t('الخصر (سم)', 'Waist (cm)');
-  String get glutesCm => _t('القلوتس (سم)', 'Glutes (cm)');
-  String get armCm => _t('الذراع (سم)', 'Arm (cm)');
-  String get thighCm => _t('الفخذ (سم)', 'Thigh (cm)');
-  String get photos => _t('الصور', 'Photos');
-  String get front => _t('أمامية', 'Front');
-  String get back => _t('خلفية', 'Back');
-  String get saveMeasurements => _t('حفظ القياسات', 'Save measurements');
-  String get measurementsSaved => _t('تم حفظ القياسات', 'Measurements saved');
+  String get fluids => _t('السوائل', 'Fluids');
+
+  String get progress => _t('التطور', 'Progress');
+  String get fatigue => _t('الإجهاد', 'Fatigue');
+  String get saveAssessment => _t('حفظ التقييم', 'Save assessment');
 
   // ── Water Tracker ──
   String mlLeft(String ml) => _t('باقي $ml مل', '$ml ml to go');
@@ -1340,7 +1427,6 @@ class AppLocalizations {
     'خامل (مكتبي),نشاط خفيف (1-3 أيام),نشاط متوسط (3-5 أيام),نشاط عالي (6-7 أيام),نشاط مكثف (تمرين + عمل بدني)',
     'Sedentary (desk job),Light activity (1-3 days),Moderate activity (3-5 days),High activity (6-7 days),Intense activity (training + physical work)',
   ).split(',');
-  String get goal => _t('الهدف', 'Goal');
   Map<String, String> get goalLabels => {
     'aggressive': _t('تنشيف قوي', 'Aggressive cut'),
     'cut': _t('خسارة دهون', 'Fat loss'),
@@ -1361,7 +1447,7 @@ class AppLocalizations {
     'الكاربوهيدرات = باقي السعرات بعد البروتين والدهون',
     'Carbs = remaining calories after protein and fats',
   );
-  String get calculate => _t('احسب', 'Calculate');
+
   String get targetCalories => _t('السعرات المستهدفة', 'Target calories');
   String get caloriesPerDay => _t('سعرة في اليوم', 'kcal a day');
   String get setAsDailyTargets =>
@@ -1476,7 +1562,6 @@ class AppLocalizations {
 
   // ── Measurement body parts for guide ──
   String get neck => _t('الرقبة', 'Neck');
-  String get waist => _t('الخصر', 'Waist');
 
   // ── Tutorial ──
   String get tutorialSkip => _t('تخطّي', 'Skip');

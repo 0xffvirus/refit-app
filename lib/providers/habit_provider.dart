@@ -142,6 +142,15 @@ class HabitProvider extends ChangeNotifier {
       if (isHabitCompletedOnDate(h.id, date)) h,
   ].length;
 
+  /// The part of the habits of [date] that were done. Null without habits, or
+  /// when the day is still to come.
+  double? shareOf(DateTime date) {
+    final all = habitsFor(date).length;
+    return all == 0 || date.isAfter(today)
+        ? null
+        : completedCountForDate(date) / all;
+  }
+
   /// How often a weekly habit was done in the week of [date].
   int timesInWeek(String habitId, DateTime date) {
     final start = sundayOf(date);
