@@ -33,7 +33,14 @@ Async loads that can race (month/week/date switching) use `RequestSequencer` (`l
 
 **Key tables:** `habits`, `habit_entries`, `daily_logs`, `fitness_weeks`, `nutrition_entries`, `weight_entries`, `weekly_assessments`, `body_measurements`, `macro_targets`, `water_goal`, `water_entries`, `step_entries`, `step_goal`, `user_profile`
 
-**UI:** Direction set via a `Directionality` wrapper in `MaterialApp.builder`, driven by `LocaleProvider`. `MainShell` uses `IndexedStack` for tab persistence. Theme defined in `utils/app_theme.dart` with `AppColors` constants and `AppTheme.dark`.
+**UI:** Direction set via a `Directionality` wrapper in `MaterialApp.builder`, driven by `LocaleProvider`. `MainShell` uses `IndexedStack` for tab persistence — five tabs: Habits, Fitness, AI, Water, Tools. Theme defined in `utils/app_theme.dart` with `AppColors` constants and `AppTheme.dark`.
+
+**AI layer (`lib/ai/`):** One shared action registry (`actions.dart` — ~24 actions over every table, validated against JSON-Schema subsets in `action_registry.dart`) exposed two ways:
+
+- `mcp_server.dart` — embedded streamable-HTTP MCP server (`POST /mcp`, bearer pairing token, off by default) for external agents. Toggle + token live in settings (`screens/settings/ai_settings_section.dart`); lifecycle in `ai_runtime.dart`.
+- `chat_controller.dart` + `anthropic_client.dart` — the in-app assistant: streaming tool-use loop (hard-capped at 8 round-trips), BYOK key in `flutter_secure_storage` (`ai_settings.dart`), history capped at 100 messages in shared preferences. Results render as inline cards (`screens/ai_chat/action_card.dart`) keyed by each action's `cardType`.
+
+Actions mutate through `DatabaseService` then call `ctx.refreshProviders()` so open screens update live. Motion primitives (`lib/widgets/pressable.dart`, `entrance.dart`, `ember_burst.dart`, `radial_reveal.dart`) all honor `MediaQuery.disableAnimations`. See `docs/mcp.md` for the agent-facing contract and `docs/specs/ai-enablement.md` for the design rationale.
 
 **Fitness tracking** is organized around weekly cycles (`FitnessWeek` with start/end dates). Each week can have daily nutrition, weight, and step entries, a weekly assessment, and body measurements with optional photos.
 

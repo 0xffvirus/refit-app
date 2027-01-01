@@ -4,6 +4,8 @@ import '../../models/habit.dart';
 import '../../providers/habit_provider.dart';
 import '../../services/tutorial_service.dart';
 import '../../utils/app_theme.dart';
+import '../../widgets/ember_burst.dart';
+import '../../widgets/entrance.dart';
 import '../../widgets/tutorial/tutorial_steps.dart';
 import '../../l10n/app_localizations.dart';
 import 'habit_stats_screen.dart';
@@ -429,13 +431,16 @@ class _HabitGridScreenState extends State<HabitGridScreen> {
             // only. ReorderableListView needs a unique key on each child,
             // which KeyedSubtree provides.
             key: i == 0 ? _firstHabitKey : null,
-            child: _HabitCard(
-              key: ValueKey('card_${habit.id}'),
-              habit: habit,
-              completed: completed,
-              streak: streak,
-              onToggle: () => provider.toggleHabitForDate(habit.id, _selectedDate),
-              onDelete: () => _confirmDeleteHabit(context, habit, provider),
+            child: Entrance(
+              index: i,
+              child: _HabitCard(
+                key: ValueKey('card_${habit.id}'),
+                habit: habit,
+                completed: completed,
+                streak: streak,
+                onToggle: () => provider.toggleHabitForDate(habit.id, _selectedDate),
+                onDelete: () => _confirmDeleteHabit(context, habit, provider),
+              ),
             ),
           ),
         );
@@ -519,7 +524,7 @@ class _HabitGridScreenState extends State<HabitGridScreen> {
   }
 }
 
-class _HabitCard extends StatelessWidget {
+class _HabitCard extends StatefulWidget {
   final Habit habit;
   final bool completed;
   final int streak;
@@ -536,9 +541,25 @@ class _HabitCard extends StatelessWidget {
   });
 
   @override
+  State<_HabitCard> createState() => _HabitCardState();
+}
+
+class _HabitCardState extends State<_HabitCard> {
+  int _burstCount = 0;
+
+  @override
+  void didUpdateWidget(_HabitCard old) {
+    super.didUpdateWidget(old);
+    // Fire the ember burst only on a false → true completion flip.
+    if (widget.completed && !old.completed) _burstCount++;
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final completed = widget.completed;
+    final streak = widget.streak;
     return Dismissible(
-      key: ValueKey('dismiss_${habit.id}'),
+      key: ValueKey('dismiss_${widget.habit.id}'),
       direction: DismissDirection.endToStart,
       background: Container(
         alignment: Alignment.centerLeft,
@@ -551,7 +572,7 @@ class _HabitCard extends StatelessWidget {
         child: const Icon(Icons.delete_rounded, color: Colors.white),
       ),
       confirmDismiss: (_) async {
-        onDelete();
+        widget.onDelete();
         return false;
       },
       child: Container(
@@ -566,31 +587,34 @@ class _HabitCard extends StatelessWidget {
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
-          onTap: onToggle,
+          onTap: widget.onToggle,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Row(
               children: [
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  width: 28,
-                  height: 28,
-                  decoration: BoxDecoration(
-                    color: completed ? AppColors.accent : Colors.transparent,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: completed ? AppColors.accent : AppColors.textTertiary,
-                      width: 2,
+                EmberBurst(
+                  trigger: _burstCount,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: completed ? AppColors.accent : Colors.transparent,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: completed ? AppColors.accent : AppColors.textTertiary,
+                        width: 2,
+                      ),
                     ),
+                    child: completed
+                        ? const Icon(Icons.check, size: 18, color: AppColors.background)
+                        : null,
                   ),
-                  child: completed
-                      ? const Icon(Icons.check, size: 18, color: AppColors.background)
-                      : null,
                 ),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Text(
-                    habit.name,
+                    widget.habit.name,
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w500,

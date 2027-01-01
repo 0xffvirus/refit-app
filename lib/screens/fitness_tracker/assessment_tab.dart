@@ -83,14 +83,16 @@ class _AssessmentTabState extends State<AssessmentTab> {
 
   Widget _buildToggleQuestion(String label, bool value, ValueChanged<bool> onChanged) {
     final l = AppLocalizations.of(context);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border, width: 0.5),
-      ),
-      child: SwitchListTile(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: AppColors.border, width: 0.5),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: SwitchListTile(
         title: Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
         subtitle: Text(
           value ? l.committed : l.notCommitted,
@@ -102,6 +104,7 @@ class _AssessmentTabState extends State<AssessmentTab> {
         value: value,
         onChanged: onChanged,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        ),
       ),
     );
   }

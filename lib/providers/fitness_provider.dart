@@ -41,6 +41,7 @@ class FitnessProvider extends ChangeNotifier {
   // The week whose details are loaded. Async results for any other week are
   // dropped so they can't overwrite what the user is looking at.
   String? _activeWeekId;
+  String? get activeWeekId => _activeWeekId;
   final _weekLoads = RequestSequencer();
   Future<void>? _healthSync;
   bool _disposed = false;

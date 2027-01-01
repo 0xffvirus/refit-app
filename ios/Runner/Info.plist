@@ -34,6 +34,8 @@
 	<string>This app needs to save nutrition, weight, sleep, and steps data to the Health app.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>This app needs access to your photos to save body measurement photos.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Refit hosts an optional MCP server on your local network so AI agents you approve can read and update your data. Nothing leaves your network.</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>
