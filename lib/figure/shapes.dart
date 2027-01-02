@@ -18,6 +18,9 @@ class Pt {
   Pt get unit => this * (1 / length);
   Pt get corner => Pt(x, y, true);
 
+  /// The same on the side of [s], 1 or -1.
+  Pt flip(double s) => Pt(x * s, y, sharp);
+
   /// The front of a limb that points this way.
   Pt get front => Pt(-y, x);
 
