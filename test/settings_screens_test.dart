@@ -142,6 +142,13 @@ void main() {
     }
   });
 
+  test('the privacy policy has the address of the app', () {
+    expect(
+      File('privacy_policy.md').readAsStringSync(),
+      contains('mailto:$contactEmail'),
+    );
+  });
+
   // First, because what waits in the notification queue belongs to the clock
   // of the test that put it there, and deleting waits for that queue.
   testWidgets('deleting everything is asked twice and starts again', (

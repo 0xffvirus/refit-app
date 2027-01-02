@@ -23,7 +23,8 @@ import 'backup_screen.dart';
 /// A test holds it to the one in pubspec.yaml.
 const appVersion = '2.0.0';
 
-const _issuesUrl = 'https://github.com/0xffvirus/refit-app/issues';
+/// The same address as in privacy_policy.md.
+const contactEmail = 'ceo@bahaanajjar.com';
 
 Widget _note(String text) => Padding(
   padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
@@ -438,7 +439,8 @@ Future<void> showAboutSheet(BuildContext context) {
             ItemRow(
               art: 'letter',
               title: l.writeToUs,
-              onTap: () => launchUrl(Uri.parse(_issuesUrl)),
+              subtitle: contactEmail,
+              onTap: () => launchUrl(Uri(scheme: 'mailto', path: contactEmail)),
             ),
             ItemRow(title: l.version, value: appVersion),
             if (PlusService.instance.available)
