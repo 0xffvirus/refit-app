@@ -8,8 +8,27 @@ import 'pet.dart';
 double _lerp(double a, double b, double t) => a + (b - a) * t;
 double _rad(double degrees) => degrees * pi / 180;
 
-/// A soft limb along a curve, where [width] gives half its width. Ears, snout,
-/// arms and tail are all this shape.
+/// A closed outline that runs smoothly through [points], without a corner.
+Path _through(List<Offset> points) {
+  final n = points.length;
+  Offset at(int i) => points[(i + n) % n];
+  // The direction at a point is that from the one before it to the one after.
+  Offset along(int i) {
+    final d = at(i + 1) - at(i - 1);
+    return d.distance == 0 ? d : d / d.distance;
+  }
+
+  final path = Path()..moveTo(points.first.dx, points.first.dy);
+  for (var i = 0; i < n; i++) {
+    final a = at(i), b = at(i + 1), reach = (b - a).distance * 0.36;
+    final c = a + along(i) * reach, d = b - along(i + 1) * reach;
+    path.cubicTo(c.dx, c.dy, d.dx, d.dy, b.dx, b.dy);
+  }
+  return path..close();
+}
+
+/// A soft limb along a curve, where [width] gives half its width. Ears, arms
+/// and tail are all this shape. Both ends are round.
 Path tube(
   Offset a,
   Offset b,
@@ -18,68 +37,103 @@ Path tube(
   int n = 9,
 ]) {
   final left = <Offset>[], right = <Offset>[];
+  late Offset first, last;
   for (var i = 0; i <= n; i++) {
     final t = i / n, u = 1 - t, h = width(t);
     final p = a * (u * u) + b * (2 * u * t) + c * (t * t);
     var d = (b - a) * u + (c - b) * t;
-    d = d.distance == 0 ? d : d / d.distance;
+    d = d.distance == 0 ? const Offset(1, 0) : d / d.distance;
+    if (i == 0) first = d;
+    if (i == n) last = d;
     left.add(p + Offset(-d.dy, d.dx) * h);
     right.add(p + Offset(d.dy, -d.dx) * h);
   }
-  final path = Path()..moveTo(left.first.dx, left.first.dy);
-  void along(List<Offset> q) {
-    for (var i = 1; i < n; i++) {
-      final to = i == n - 1 ? q[n] : (q[i] + q[i + 1]) / 2;
-      path.quadraticBezierTo(q[i].dx, q[i].dy, to.dx, to.dy);
-    }
+  // Around the end, from where one side touches the circle to the other.
+  Iterable<Offset> end(Offset at, Offset out, double r, double beside) {
+    final way =
+        (at -
+                (out == last
+                        ? left[n - 1] + right[n - 1]
+                        : left[1] + right[1]) /
+                    2)
+            .distance;
+    final lean = atan2(beside - r, max(way, 0.01)).clamp(-1.2, 1.2);
+    return [
+      for (var k = 0; k <= 4; k++)
+        at +
+            Offset.fromDirection(
+              out.direction + (pi / 2 - lean) * (1 - k / 2),
+              r,
+            ),
+    ];
   }
 
-  along(left);
-  path.arcToPoint(
-    right.last,
-    radius: Radius.circular(width(1) * (width(1) < width(0.8) ? 1.14 : 1)),
-    clockwise: false,
-  );
-  along(right.reversed.toList());
-  path
-    ..arcToPoint(
-      left.first,
-      radius: Radius.circular(width(0)),
-      clockwise: false,
-    )
-    ..close();
-  return path;
+  return _through([
+    ...left.sublist(1, n),
+    ...end(c, last, width(1), width((n - 1) / n)),
+    ...right.sublist(1, n).reversed,
+    ...end(a, -first, width(0), width(1 / n)),
+  ]);
 }
+
+/// Widths between these, evenly spaced and without corners.
+double Function(double) _widths(List<double> w) => (t) {
+  final x = t.clamp(0.0, 1.0) * (w.length - 1);
+  final i = min(x.floor(), w.length - 2), k = x - i;
+  double at(int i) => w[i.clamp(0, w.length - 1)];
+  final a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2);
+  return b +
+      0.5 *
+          k *
+          (c - a + k * (2 * a - 5 * b + 4 * c - d + k * (3 * (b - c) + d - a)));
+};
 
 double Function(double) _taper(double a, double b) =>
     (t) => _lerp(a, b, t);
 
+/// A leaf: [base] wide at its foot, [most] in the middle and [tip] at its end.
+double Function(double) _leaf(double base, double most, double tip) =>
+    (t) => t < 0.44
+    ? _lerp(base, most, sin(t / 0.44 * pi / 2))
+    : tip + (most - tip) * cos((t - 0.44) / 0.56 * pi / 2);
+
+/// A long foot, from the heel to three toes.
 final _footPath = svgPath(
-  'M-11-3C-12-11-4-14 6-13C18-12 28-8 38-8C41-11 48-10 50-6C54-8 59-5 59-1'
-  'C63 0 64 7 57 7H-1C-8 7-11 2-11-3Z',
-);
-final _toes = svgPath('M44-4Q47-1 45 3M53-3Q55 0 53 3');
-final _torso = svgPath(
-  'M-31-164C-33-122-63-98-64-50C-64-18-40-5 0-5C44-5 72-18 71-52'
-  'C70-94 40-112 40-158Z',
-);
-final _shade = svgPath(
-  'M-90-160C-34-150-54-96-50-54C-46-16-10-12 90-13V10H-90Z',
-);
-final _belly = svgPath('M96-98C48-112 4-92 2-50C1-18 26 2 60 2H100Z');
-final _jaw = svgPath('M0-132C26-126 50-134 60-152L20-164Z');
-final _skull = svgPath(
-  'M-40-166C-41-193-22-211 5-211C31-211 46-195 47-173C48-149 33-132 6-130'
-  'C-22-128-39-144-40-166Z',
+  'M-15-3C-16-12-8-16 2-15C14-14 22-13 29-12C34-17 43-16 45-10.5'
+  'C50-13 56-10 56-5.5C61-5 64-1 63 2.5C62 6 58 7 54 7H-4C-11 7-15 3-15-3Z',
 );
 
-/// Curled up: what breathes, then the rest, back to front.
-final _curledIn = [
-  (svgPath('M-86-2C-102-52-66-102-4-104C58-106 92-62 84-2Z'), 1),
-  (svgPath('M-86-2C-97-38-82-74-48-92C-72-60-66-22-34-2Z'), 2),
-  (svgPath('M-30-2C-50-32-26-62 6-58C34-54 44-26 30-2Z'), 2),
-  (svgPath('M-22-2C-42-30-20-56 8-53C32-50 40-24 26-2Z'), 1),
-];
+/// The fold between his foot and his haunch.
+final _fold = svgPath(
+  'M-14 2C-21-13-13-20.500 1-19.500C13-18.500 22-15 31-11.500L10-6Z',
+);
+final _toes = svgPath('M43.5-3.5Q46.5-.5 44.5 3M53.5-1.5Q55.5 1 54 4');
+final _belly = _through(const [
+  Offset(50, -132), Offset(36, -116), Offset(19, -92), Offset(8, -62), //
+  Offset(8, -32), Offset(22, -8), Offset(50, 6), Offset(90, 0),
+  Offset(100, -60), Offset(80, -120),
+]);
+
+/// The end of his tail, along x.
+final _tuft = svgPath(
+  'M-9-4C2-5 8-15 21-14.5C34-14 42-6 53-1.5C54.5-.8 54.5 1 53 1.6'
+  'C42 7 33 14.5 20 14C8 13.500 2 5-9 4C-11 2-11-2-9-4Z',
+);
+final _tuftTip = svgPath('M26-20L34-9L27-5L37 0L27 5.500L33 10L24 20H70V-20Z');
+
+/// A haunch, around where it turns.
+final _haunch = _through(const [
+  Offset(-30, 14), Offset(-35, -4), Offset(-27, -23), Offset(-8, -32), //
+  Offset(14, -29), Offset(30, -15), Offset(35, 5), Offset(27, 23),
+  Offset(6, 32), Offset(-16, 28),
+]);
+
+/// Curled up, asleep.
+final _curled = _through(const [
+  Offset(-60, 1), Offset(-86, -8), Offset(-97, -36), Offset(-84, -72), //
+  Offset(-48, -98), Offset(0, -105), Offset(48, -94), Offset(80, -62),
+  Offset(88, -24), Offset(74, -2), Offset(30, 2), Offset(-20, 2),
+]);
 
 class PetPainter extends CustomPainter {
   final Pet pet;
@@ -185,83 +239,47 @@ class PetPainter extends CustomPainter {
 
   void _paintCurled() {
     final breath = pet.calm ? 1.0 : 1 + sin(pet.time * 1.5) * 0.022;
-    double swell(double t, double base, double by, double k, [double o = 0]) =>
-        base + by * sin(pi * min(1, t * k + o));
-    double ear(double t) =>
-        7 + 12 * pow(sin(pi * min(1, t * 0.8 + 0.04)), 1.2).toDouble();
-
     _canvas.scale(1, pet[Joint.sq]);
     _group(() {
       _canvas.scale(2 - breath, breath);
-      for (final (path, tone) in _curledIn) {
-        _fill(path, tone == 1 ? _skin : _second);
-      }
+      _fill(_curled, _second);
+      _group(() {
+        _canvas.clipPath(_curled);
+        _fill(_curled.shift(const Offset(9, -6)), _skin);
+      });
+      _canvas
+        ..translate(-22, -37)
+        ..scale(1.14);
+      _fill(_haunch.shift(const Offset(3, -5)), _second);
+      _fill(_haunch, _skin);
     });
-    _fill(svgPath('M58-58C88-82 120-78 118-58C116-42 90-38 70-42Z'), _third);
-    _fill(
-      svgPath(
-        'M30-38C28-66 50-80 74-76C100-72 112-54 130-30C140-16 136-4 122-3'
-        'H70C46-3 32-16 30-38Z',
-      ),
-      _skin,
-    );
-    _fill(svgPath('M52-3C80-12 110-10 130-10C130-5 127-3 122-3Z'), _second);
-    _fill(
-      Path()..addOval(
-        Rect.fromCenter(center: const Offset(131, -17), width: 19, height: 17),
-      ),
-      petInk,
-    );
-    _line(svgPath('M128-21L130-22'), const Color(0xFFFFFFF4), 3);
-    _line(svgPath('M62-42Q72-34 84-41M92-44Q98-38 106-43'), petInk, 4.2);
-    _line(svgPath('M84-16Q96-10 106-14'), petInk, 3.6);
+    _group(() {
+      _canvas.translate(46, 117);
+      _group(() {
+        _canvas
+          ..clipRect(const Rect.fromLTRB(-90, -240, 120, -117))
+          ..translate(-5, 5);
+        _fill(_head(), _second);
+      });
+      _paintHead(1);
+    });
+    // His tail comes round in front, and his nose is on it.
     _fill(
       tube(
-        const Offset(54, -64),
-        const Offset(6, -128),
-        const Offset(-64, -98),
-        ear,
-      ).shift(const Offset(1, 5)),
-      _second,
-    );
-    _fill(
-      tube(
-        const Offset(54, -64),
-        const Offset(6, -130),
-        const Offset(-64, -102),
-        ear,
-      ),
-      _skin,
-    );
-    _fill(
-      tube(
-        const Offset(30, -84),
-        const Offset(0, -113),
-        const Offset(-48, -102),
-        (t) => swell(t, 2, 6, 0.8, 0.1),
+        const Offset(-62, -5),
+        const Offset(-20, 2),
+        const Offset(64, -3),
+        _taper(4, 5),
+        14,
       ),
       _second,
     );
-    _line(svgPath('M-78-14C-112-4-106 6-60 4C-10 2 50 6 78 1'), _second, 12);
-    _fill(
-      tube(
-        const Offset(74, 2),
-        const Offset(86, 1),
-        const Offset(100, 0),
-        (t) => swell(t, 5, 7, 0.75, 0.1),
-      ),
-      _third,
-    );
-    _fill(
-      tube(
-        const Offset(98, 0),
-        const Offset(104, -1),
-        const Offset(110, -2),
-        (t) => 7.4 - 3 * t,
-        5,
-      ),
-      world.petLight,
-    );
+    _group(() {
+      _canvas.translate(68, -4);
+      _fill(_tuft, _third);
+      _canvas.clipPath(_tuft);
+      _fill(_tuftTip, world.petLight);
+    });
   }
 
   void _paintAwake() {
@@ -295,14 +313,14 @@ class PetPainter extends CustomPainter {
     }
     if (pet.tail) _paintTail(body);
     final near = _arm(
-      body(-10, -112),
+      body(-12, -103),
       hands.near,
       bend: j(Joint.nb),
       open: j(Joint.no),
       point: j(Joint.ix),
     );
     final far = _arm(
-      body(36, -112),
+      body(52, -108),
       hands.far,
       bend: j(Joint.fb),
       open: j(Joint.fo),
@@ -310,13 +328,31 @@ class PetPainter extends CustomPainter {
     );
 
     _paintLeg(body, near: false);
-    inBody(() {
-      _fill(_torso, _skin);
-      _canvas.clipPath(_torso);
-      _fill(_belly, world.petLight);
-      _fill(_shade, _second);
-    });
     _fill(far.arm, _second);
+    final torso = _torso();
+    inBody(() {
+      // The light is in front of him and above: his back and seat are in the
+      // shade, and so is what is under his chin.
+      _fill(torso, _second);
+      _canvas.clipPath(torso);
+      final lit = torso.shift(const Offset(10, -6));
+      _fill(lit, _skin);
+      _group(() {
+        _canvas.clipPath(lit);
+        _fill(_belly, world.petLight);
+      });
+      _group(() {
+        _canvas.translate(-2, 7);
+        _turnHead(sx);
+        _fill(_head(), _second);
+      });
+    });
+    if (hands.far.dx < 66 && hands.far.dy > -112) {
+      _group(() {
+        _canvas.clipPath(far.fore);
+        _fill(far.arm, _second);
+      });
+    }
     inBody(() => _paintHead(sx));
     _paintLeg(body, near: true);
 
@@ -345,10 +381,34 @@ class PetPainter extends CustomPainter {
         Drawing.object(name).paint(_canvas, world);
       });
     }
-    _fill(near.arm.shift(const Offset(-2, 5)), _second);
-    _fill(near.arm, _skin);
+    // A hanging arm starts below the shade of his chin, not on it. Its own
+    // shade starts lower still, or a hairline of it shows at the cut.
+    final hangs = hands.near.dy > -95;
+    for (final (path, color, top) in [
+      (near.under, _second, -92.0),
+      (near.arm, _skin, -100.0),
+    ]) {
+      _group(() {
+        if (hangs) _canvas.clipPath(_beyond(body(-12, top), pi / 2));
+        _fill(path, color);
+      });
+    }
     _line(near.fingers, _skin, 9.5);
     _line(near.knuckles, _second, 2.6);
+  }
+
+  /// From his nape to his seat in one line. The neck goes with the head.
+  Path _torso() {
+    Offset neck(double x, double y, double k) =>
+        _turned(Offset(x, y), const Offset(0, -140), pet[Joint.head] * k);
+    return _through([
+      neck(-42, -184, 1), neck(-46.6, -162, 1), neck(-43.5, -137, 0.5), //
+      const Offset(-48.5, -110), const Offset(-62, -76), const Offset(-66, -44),
+      const Offset(-55, -16), const Offset(-28, -3), const Offset(4, 0),
+      const Offset(38, -4), const Offset(62, -20), const Offset(71, -50),
+      const Offset(65, -84), neck(52, -114, 0.2), neck(42, -140, 0.6),
+      neck(30, -176, 1),
+    ]);
   }
 
   /// How wide, how tall and what colour a disc is.
@@ -411,27 +471,15 @@ class PetPainter extends CustomPainter {
     final root = body(-40, -20);
     final bend = root + Offset(-72, 17 - air * 30);
     final end = root + Offset(-62 + sin(a) * 80, 8 - cos(a) * 80 - air * 10);
-    final along = (end - bend) / (end - bend).distance;
-    _fill(tube(root, bend, end, _taper(7.5, 4.5), 12), _second);
-    _fill(
-      tube(
-        end - along * 6,
-        end + along * 10,
-        end + along * 28,
-        (q) => 4 + 9 * sin(pi * (q * 0.75 + 0.1)),
-      ),
-      _third,
-    );
-    _fill(
-      tube(
-        end + along * 25,
-        end + along * 33,
-        end + along * 40,
-        (q) => 8.6 - 4.4 * q,
-        6,
-      ),
-      world.petLight,
-    );
+    _fill(tube(root, bend, end, _taper(8.5, 4.6), 12), _second);
+    _group(() {
+      _canvas
+        ..translate(end.dx, end.dy)
+        ..rotate((end - bend).direction);
+      _fill(_tuft, _third);
+      _canvas.clipPath(_tuft);
+      _fill(_tuftTip, world.petLight);
+    });
   }
 
   /// A strong thigh and a long foot.
@@ -445,19 +493,16 @@ class PetPainter extends CustomPainter {
     final ankle = Offset(x - 3 * cos(turn), y - 9 - 3 * sin(turn));
 
     if (near) {
-      final spin = _rad(-16 - sit * 20 + pet[Joint.lean] * 0.5);
+      final spin = _rad(-8 - sit * 24 + pet[Joint.lean] * 0.5);
       void thigh(Offset by, Color color) => _group(() {
         _canvas
-          ..translate(hip.dx, hip.dy)
+          ..translate(hip.dx + by.dx, hip.dy + by.dy)
           ..rotate(spin);
-        _canvas.drawOval(
-          Rect.fromCenter(center: by, width: 66, height: 58),
-          Paint()..color = color,
-        );
+        _fill(_haunch, color);
       });
-      thigh(const Offset(5, -1), _second);
+      thigh(const Offset(3, -1.5), _second);
       if (walk + air + sit >= 0.06) _paintShin(hip, ankle, _skin);
-      thigh(const Offset(0, 4), _skin);
+      thigh(const Offset(-1, 4.5), _skin);
     } else if (walk + air + sit >= 0.06) {
       _paintShin(hip, ankle, _third);
     }
@@ -465,6 +510,7 @@ class PetPainter extends CustomPainter {
       _canvas
         ..translate(x, y - 7)
         ..rotate(turn);
+      if (near) _fill(_fold, _second);
       _fill(_footPath, near ? _skin : _third);
       _line(_toes, near ? _second : world.petDarkest, 2.6);
     });
@@ -476,7 +522,19 @@ class PetPainter extends CustomPainter {
     _fill(tube(hip, knee, ankle, _taper(18, 8), 7), color);
   }
 
-  ({Path arm, Path fingers, Path knuckles}) _arm(
+  /// All there is past [at], looking in [direction].
+  Path _beyond(Offset at, double direction) {
+    final out = Offset.fromDirection(direction, 200);
+    final side = Offset(-out.dy, out.dx);
+    return Path()..addPolygon([
+      at + side,
+      at + side + out,
+      at - side + out,
+      at - side,
+    ], true);
+  }
+
+  ({Path arm, Path fore, Path under, Path fingers, Path knuckles}) _arm(
     Offset shoulder,
     Offset hand, {
     required double bend,
@@ -488,6 +546,7 @@ class PetPainter extends CustomPainter {
     final d = max(1.0, reach.distance);
     final out = (sqrt(max(0, 84 * 84 - d * d)) * 0.5 + 5) * bend;
     final elbow = (shoulder + hand) / 2 + Offset(-reach.dy, reach.dx) / d * out;
+    final middle = (shoulder + elbow * 2 + hand) / 4;
     final a = (hand - elbow).direction;
     final w = (0.34 + 0.24 * open) * (open < 0.4 ? 1.25 : 1);
     final l = 7.5 + 10 * open;
@@ -515,29 +574,68 @@ class PetPainter extends CustomPainter {
         elbow,
         hand,
         far
-            ? (u) => _lerp(2, 9.6, min(1, u * 1.7))
-            : (u) => 10 - 2.6 * sin(pi * u * 0.9) + 0.6 * u,
-        8,
+            ? _widths(const [7, 9.4, 9.2, 8.4, 9])
+            : _widths(const [10.5, 11.2, 9.8, 8.6, 9.2]),
+        10,
+      ),
+      // What is in front of his belly: from an elbow beside him on, or all of
+      // an arm whose elbow is before him.
+      fore: _beyond(
+        middle.dx < 58 ? shoulder - reach / d * 20 : middle - reach / d * 0.5,
+        // Aslant, so that his side runs into the fold of his elbow.
+        reach.direction - 0.42,
+      ),
+      // Its shade grows towards the hand, below it whichever way it bends.
+      under: tube(
+        shoulder + const Offset(1, 2),
+        elbow + const Offset(-4, 7),
+        hand + const Offset(-2, 5.5),
+        _widths(const [7, 8.6, 8.4, 7.8, 7.6]),
+        10,
       ),
       fingers: fingers,
       knuckles: knuckles,
     );
   }
 
+  Offset _turned(Offset p, Offset around, double degrees) {
+    final d = p - around;
+    return around +
+        Offset.fromDirection(d.direction + _rad(degrees), d.distance);
+  }
+
+  void _turnHead(double sx) => _canvas
+    ..translate(0, -140)
+    ..rotate(_rad(pet[Joint.head]))
+    ..scale(1 / sx * min(sx, 1.06), 1)
+    ..translate(0, 140);
+
+  /// A point of his head, which goes [k] of the way with his snout.
+  Offset _face(double x, double y, [double k = 1]) =>
+      _turned(Offset(x, y), const Offset(10, -164), pet[Joint.sn] * k);
+
+  /// Skull, snout and jaw in one line, so that nothing looks put on.
+  Path _head() {
+    final mo = max(pet[Joint.mo], pet[Joint.oh] * 0.42);
+    return _through([
+      _face(-37, -141, 0), _face(-47, -165, 0), _face(-42, -195, 0), //
+      _face(-20, -215, 0), _face(8, -219, 0), _face(34, -207, 0.1),
+      _face(53, -190, 0.5), _face(73, -179, 0.9), _face(91, -168.5),
+      _face(99, -157), _face(92, -147), _face(74, -144.5, 0.96),
+      _face(58 + 3 * mo, -139 + 15 * mo, 0.8),
+      _face(42 + 5 * mo, -129 + 32 * mo, 0.5),
+      _face(16, -122 + 27 * mo, 0.2), _face(-14, -125 + 8 * mo, 0),
+    ]);
+  }
+
   void _paintHead(double sx) {
     double j(Joint joint) => pet[joint];
-    final mo = j(Joint.mo), sm = j(Joint.sm), sn = j(Joint.sn);
-    _canvas
-      ..translate(0, -140)
-      ..rotate(_rad(j(Joint.head)))
-      ..scale(1 / sx * min(sx, 1.06), 1)
-      ..translate(0, 140);
+    final mo = j(Joint.mo), sm = j(Joint.sm);
+    _turnHead(sx);
 
     // Ears: two joints each, and they lag behind jumps.
     final lag = (pet.speed(Joint.y) / 14).clamp(-50, 50);
     final sway = pet.calm ? 0.0 : sin(pet.time * 1.3) * 2.2;
-    double ear(double q) =>
-        5.5 + 14 * pow(sin(pi * (q * 0.88 + 0.05)), 1.1).toDouble();
     (Offset, Offset, Offset) joints(
       Offset base,
       double up,
@@ -571,153 +669,285 @@ class PetPainter extends CustomPainter {
       20,
       lag - sway,
     );
-    _fill(tube(f.$1, f.$2, f.$3, ear, 12), _third);
 
-    _group(() {
-      _turnJaw(sn);
-      _fill(_jaw, _skin);
-      if (mo > 0.12) {
-        _fill(
-          Path()
-            ..moveTo(14, -150)
-            ..lineTo(54, -150)
-            ..quadraticBezierTo(56, -146 + 30 * mo, 36, -142 + 32 * mo)
-            ..quadraticBezierTo(14, -142 + 28 * mo, 14, -150)
-            ..close(),
-          petInk,
-        );
+    /// The hollow of an ear, from [from] to [to] of the way up.
+    void hollow((Offset, Offset, Offset) e, double from, double to, Color c) {
+      Offset on(double q) {
+        final u = 1 - q;
+        return e.$1 * (u * u) + e.$2 * (2 * u * q) + e.$3 * (q * q);
       }
-      if (mo > 0.35) {
-        _fill(
-          Path()
-            ..moveTo(20, -146 + 24 * mo)
-            ..quadraticBezierTo(34, -158 + 30 * mo, 50, -146 + 20 * mo)
-            ..quadraticBezierTo(46, -143 + 31 * mo, 35, -143 + 31 * mo)
-            ..quadraticBezierTo(24, -143 + 30 * mo, 20, -146 + 24 * mo)
-            ..close(),
-          const Color(0xFFFF8A8A),
-        );
-      }
-    });
-    _fill(_skull, _skin);
-    if (mo <= 0.12) {
-      _group(() {
-        _turnJaw(sn);
-        _line(
-          Path()
-            ..moveTo(18, -140)
-            ..quadraticBezierTo(33, -139 + 12 * sm, 48, -142.5 - 4 * sm),
-          petInk,
-          4.2,
-        );
-      });
+
+      final a = on(from), b = on((from + to) / 2), z = on(to);
+      _fill(tube(a, b * 2 - (a + z) / 2, z, _leaf(5, 11.5, 4), 8), c);
     }
 
-    // Snout
-    const base = Offset(10, -164);
-    final dir = _rad(sn + 6);
-    final tip = base + Offset.fromDirection(dir, 84);
-    final mid = base + Offset.fromDirection(dir - 0.24, 84 * 0.57);
-    _fill(tube(base, mid, tip, (q) => 25.5 - 16.5 * pow(q, 0.9)), _skin);
-    if (mo <= 0.3) {
+    _fill(tube(f.$1, f.$2, f.$3, _leaf(13, 20.5, 7), 9), _third);
+    hollow(f, 0.3, 0.84, world.petDarkest);
+
+    final head = _head();
+    _fill(head, _second);
+    _group(() {
+      _canvas.clipPath(head);
+      _fill(head.shift(const Offset(3.5, -4)), _skin);
+    });
+
+    _fill(tube(n.$1, n.$2, n.$3, _leaf(13, 20.5, 7), 9), _skin);
+    hollow(n, 0.24, 0.86, _second);
+
+    // His mouth runs from under his snout to his cheek.
+    final oh = j(Joint.oh), smirk = j(Joint.smirk);
+    final front = _face(57 - 5 * smirk - 7 * mo, -145.5 + 3 * smirk, 0.8);
+    final corner = _face(16 - 4 * smirk, -143 - 5 * sm - 6 * smirk, 0.1);
+    if (oh > 0.12) {
+      final at = _face(41, -138 + 7 * oh, 0.6);
+      final round = Path()
+        ..addOval(Rect.fromCenter(center: at, width: 15 * oh, height: 21 * oh));
+      _fill(round, petInk);
+      _group(() {
+        _canvas.clipPath(round);
+        _canvas.drawOval(
+          Rect.fromCenter(
+            center: at + Offset(0, 9 * oh),
+            width: 14 * oh,
+            height: 10 * oh,
+          ),
+          Paint()..color = _tongue,
+        );
+      });
+    } else if (mo > 0.12) {
+      final low = _face(47 - 3 * mo, -128 + 32 * mo, 0.6);
+      final back = _face(16, -130 + 30 * mo, 0.2);
+      final open = Path()
+        ..moveTo(corner.dx, corner.dy)
+        ..quadraticBezierTo(
+          _lerp(corner.dx, front.dx, 0.5),
+          _lerp(corner.dy, front.dy, 0.5) + 8,
+          front.dx,
+          front.dy,
+        )
+        ..cubicTo(
+          low.dx + 6,
+          low.dy,
+          back.dx + 8,
+          back.dy + 4,
+          corner.dx,
+          corner.dy,
+        )
+        ..close();
+      _fill(open, petInk);
+      final out = j(Joint.tongue);
+      _group(() {
+        _canvas.clipPath(open);
+        _canvas.drawOval(
+          Rect.fromCenter(
+            // It goes down as the one over his lip comes out.
+            center: _face(33, -131 + 25 * mo + 16 * out, 0.5),
+            width: 34,
+            height: 22 + 10 * mo,
+          ),
+          Paint()..color = _tongue,
+        );
+      });
+      if (out > 0.05) {
+        // Over his lower lip, and never above the upper one.
+        final lip =
+            corner * 0.125 +
+            (back + const Offset(8, 4)) * 0.375 +
+            (low + const Offset(6, 0)) * 0.375 +
+            front * 0.125;
+        _group(() {
+          _canvas.clipPath(
+            Path()
+              ..moveTo(corner.dx, corner.dy)
+              ..quadraticBezierTo(
+                _lerp(corner.dx, front.dx, 0.5),
+                _lerp(corner.dy, front.dy, 0.5) + 8,
+                front.dx,
+                front.dy,
+              )
+              ..relativeLineTo(0, 80)
+              ..relativeLineTo(-80, 0),
+          );
+          _canvas.drawRRect(
+            RRect.fromLTRBR(
+              lip.dx - 8.5,
+              lip.dy - 13,
+              lip.dx + 8.5,
+              lip.dy + 10 * out,
+              const Radius.circular(8.5),
+            ),
+            Paint()..color = _tongue,
+          );
+          _line(
+            Path()
+              ..moveTo(lip.dx, lip.dy - 5.5)
+              ..lineTo(lip.dx, lip.dy + 2.5 * out),
+            _tongueFold,
+            1.6,
+          );
+        });
+      }
+    } else {
+      final mid = _face(37 + 3 * smirk, -139 + 11 * sm, 0.45);
+      _fill(
+        tube(corner, mid, front, _widths(const [1.8, 2.5, 2.5, 1.7]), 10),
+        petInk,
+      );
+    }
+    if (smirk > 0.05 && oh <= 0.12) {
+      // The cheek folds where his mouth goes up.
       _fill(
         tube(
-          Offset.lerp(base, tip, 0.46)! + const Offset(0, 16.6),
-          Offset.lerp(base, tip, 0.72)! + const Offset(0, 11.5),
-          tip + const Offset(-3, 6.5),
-          _taper(1, 2.8),
-          6,
+          corner + const Offset(1.5, -6) * smirk,
+          corner + const Offset(-3.5, -1) * smirk,
+          corner + const Offset(-0.5, 5) * smirk,
+          _widths([0.9, 2 * smirk, 0.9]),
         ),
-        _second,
+        petInk,
       );
     }
-    _fill(_nose.shift(tip), petInk);
-    _line(_glint.shift(tip), const Color(0xFFFFFFF4), 3);
 
-    _paintEye(const Offset(33, -187), 12.5, near: false);
-    _paintEye(const Offset(7, -184), 15, near: true);
+    _group(() {
+      final tip = _face(95, -158);
+      _canvas
+        ..translate(tip.dx, tip.dy)
+        ..rotate(_rad(j(Joint.sn) * 0.6));
+      _fill(_nose, petInk);
+      _line(_glint, const Color(0xFFFFFFF4), 3.4);
+    });
 
-    _fill(tube(n.$1, n.$2, n.$3, ear, 12), _skin);
-    Offset on(double q) {
-      final u = 1 - q;
-      return n.$1 * (u * u) + n.$2 * (2 * u * q) + n.$3 * (q * q);
-    }
-
-    final a = on(0.3), b = on(0.6), c = on(0.9);
-    _fill(
-      tube(
-        a,
-        b * 2 - (a + c) / 2,
-        c,
-        (q) => 2.5 + 6.5 * sin(pi * (q * 0.84 + 0.08)),
-      ),
-      _second,
-    );
+    _paintEye(const Offset(37, -188), const Size(25, 30), near: false);
+    _paintEye(const Offset(8, -184), const Size(33, 37), near: true);
   }
 
+  static const _tongue = Color(0xFFFF8A8A);
+  static const _tongueFold = Color(0xFFD95F6A);
   static final _nose = svgPath(
-    'M-8-6C-4-14 13-12 14-1C14 7 4 10-2 7C-8 4-10-1-8-6Z',
+    'M-10-5C-7-12 4-14 11-10.500C17-7.500 18 1 13 6C8 11-2 11-7 7'
+    'C-11 4-12-1-10-5Z',
   );
-  static final _glint = svgPath('M1-6L4.5-6.6');
+  static final _glint = svgPath('M0-6.200Q3.500-8 7-6.600');
 
-  void _turnJaw(double snout) => _canvas
-    ..translate(10, -164)
-    ..rotate(_rad(snout * 0.62))
-    ..translate(-10, 164);
-
-  void _paintEye(Offset at, double r, {required bool near}) {
+  void _paintEye(Offset at, Size size, {required bool near}) {
     double j(Joint joint) => pet[joint];
     final lid = pet.blinking ? 0.02 : j(Joint.lid).clamp(0.0, 1.0);
+    final w = size.width / 2, h = size.height / 2;
     final ball = Path()
-      ..addOval(Rect.fromCircle(center: Offset.zero, radius: r));
+      ..addOval(
+        Rect.fromCenter(center: Offset.zero, width: w * 2, height: h * 2),
+      );
+    const white = Color(0xFFFFFFF4);
     _canvas.save();
     _canvas.translate(at.dx, at.dy);
-    _fill(ball, const Color(0xFFFFFFF4));
+    final joy = max(j(Joint.joy), near ? j(Joint.wink) : 0.0);
+    final shut = joy > 0.6;
+    if (!shut) _fill(ball, white);
     _group(() {
+      if (shut) return;
       _canvas.clipPath(ball);
-      final pupil = Offset(j(Joint.px), j(Joint.py)) * r * 0.42;
+      final pupil = Offset(j(Joint.px) * w * 0.4, j(Joint.py) * h * 0.38);
+      final k = 1 + j(Joint.pupil) * 0.6;
       _canvas
-        ..drawCircle(pupil, r * 0.6, Paint()..color = petInk)
+        ..drawOval(
+          Rect.fromCenter(
+            center: pupil,
+            width: w * 1.3 * k,
+            height: h * 1.34 * k,
+          ),
+          Paint()..color = petInk,
+        )
         ..drawCircle(
-          pupil + Offset(r * 0.22, -r * 0.2),
-          r * 0.19,
-          Paint()..color = const Color(0xFFFFFFF4),
+          pupil + Offset(w * 0.26, -h * 0.2) * k,
+          w * 0.24 * k,
+          Paint()..color = white,
+        )
+        ..drawCircle(
+          pupil + Offset(-w * 0.2, h * 0.32) * k,
+          w * 0.1 * k,
+          Paint()..color = white,
         );
+    });
+    if (shut) {
+      // Shut by his cheek: the lash arches.
+      _fill(
+        tube(
+          Offset(-w * 0.9, h * 0.34),
+          Offset(0, -h * 0.72),
+          Offset(w * 0.9, h * 0.34),
+          _widths(const [1.5, 2.8, 1.5]),
+        ),
+        petInk,
+      );
+    } else if (lid < 0.16) {
+      // Shut: the lid is all there is, with the lash along its foot.
+      _fill(ball, _second);
+      _fill(
+        tube(
+          Offset(-w * 0.86, h * 0.1),
+          Offset(0, h * 0.78),
+          Offset(w * 0.86, h * 0.1),
+          _widths(const [1.3, 2.4, 1.3]),
+        ),
+        petInk,
+      );
+    } else if (lid < 0.97) {
       _group(() {
         final tilt = near ? j(Joint.lt) : -j(Joint.lt);
-        _canvas
-          ..rotate(_rad(tilt - (j(Joint.lean) + j(Joint.head)) * 0.8))
-          ..translate(
-            0,
-            -r +
-                2 * r * (1 - lid) -
-                (lid > 0.97 ? 4 : 0) +
-                (lid < 0.16 ? 9 : 0),
-          )
-          ..drawRect(
-            const Rect.fromLTWH(-26, -60, 52, 60),
-            Paint()..color = _second,
-          )
-          ..drawRect(
-            const Rect.fromLTWH(-26, -2.6, 52, 3.2),
-            Paint()..color = petInk,
+        _canvas.rotate(_rad(tilt - (j(Joint.lean) + j(Joint.head)) * 0.8));
+        final y = -h + 2 * h * (1 - lid);
+        final x = w * sqrt(max(0.0, 1 - y * y / (h * h)));
+        _group(() {
+          _canvas.clipPath(ball);
+          _fill(
+            Path()
+              ..moveTo(-40, -60)
+              ..lineTo(-40, y)
+              ..lineTo(-x, y)
+              ..quadraticBezierTo(0, y - 4, x, y)
+              ..lineTo(40, y)
+              ..lineTo(40, -60)
+              ..close(),
+            _second,
           );
+        });
+        _fill(
+          tube(
+            Offset(-x - 0.5, y),
+            Offset(0, y - 4),
+            Offset(x + 0.8, y),
+            _widths(const [1.1, 2, 2.2, 1.5]),
+          ),
+          petInk,
+        );
       });
-      _canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(-26, r - j(Joint.low) * r * 0.95 + 0.5, 52, 40),
-          const Radius.circular(18),
+    }
+    final low = max(j(Joint.low), joy * 1.4);
+    if (low > 0.02 && !shut) {
+      // The cheek comes up when he smiles with his eyes.
+      _group(() {
+        _canvas.clipPath(ball);
+        _canvas.drawOval(
+          Rect.fromCenter(
+            center: Offset(0, h * (2.05 - low * 0.95)),
+            width: w * 3.2,
+            height: h * 2,
+          ),
+          Paint()..color = _skin,
+        );
+      });
+    }
+    final brow = j(Joint.brow);
+    if (brow > 0.05) {
+      // The far one is at the edge of his head.
+      final y = -h - (near ? 2 + 6 * brow : 0.5 + 2.5 * brow);
+      _fill(
+        tube(
+          Offset(-w * 0.62, y + (near ? 2.5 : 0.5)),
+          Offset(0, y - 4),
+          Offset(w * 0.62, y + (near ? 0.5 : 2.5)),
+          _widths([1.2 * min(1, brow * 2), 2.3 * min(1, brow * 2), 1]),
         ),
-        Paint()..color = _skin,
-      );
-    });
-    if (lid < 0.16) {
-      _line(
-        Path()
-          ..moveTo(-r * 0.72, r * 0.16)
-          ..quadraticBezierTo(0, r * 0.72, r * 0.72, r * 0.16),
         petInk,
-        4.2,
       );
     }
     _canvas.restore();

@@ -117,7 +117,7 @@ final _posters = <_Poster>[
       'الكبسة والفول والتمر، أكل البيت موجود.',
     ),
     pet: () =>
-        Pet(x: 196, y: 282, scale: 1.2)..be(Habitually.hold, item: 'kabsa'),
+        Pet(x: 196, y: 282, scale: 1.13)..be(Habitually.hold, item: 'kabsa'),
     art: [('ful', 74, 4, 130), ('dates', 316, 22, 124)],
     answer: (_) => _yes(('Kabsa, 700 kcal', 'كبسة، 700 سعرة')),
   ),
@@ -129,7 +129,7 @@ final _posters = <_Poster>[
       'Turn the weight, lift, rest. He lifts too.',
       'لف الوزن وارفع وارتح. وهو يرفع معك.',
     ),
-    pet: () => Pet(x: 195, y: 190, scale: 0.94)
+    pet: () => Pet(x: 195, y: 190, scale: 0.88)
       ..load(platesFor(100, 20))
       ..be(Habitually.lift),
     art: [],
@@ -198,7 +198,7 @@ final _posters = <_Poster>[
       'Look after yourself and he is looked after.',
       'اعتنِ بنفسك، فتعتني به.',
     ),
-    pet: () => Pet(x: 195, y: 288, scale: 1.2)..be(Habitually.cheer),
+    pet: () => Pet(x: 195, y: 288, scale: 1.1)..be(Habitually.cheer),
     art: [],
     answer: (_) => ClipRRect(
       borderRadius: BorderRadius.circular(16),

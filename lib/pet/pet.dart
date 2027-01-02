@@ -21,6 +21,13 @@ enum Joint {
   py, // pupils
   mo,
   sm, // open mouth, smile
+  oh, // a round mouth
+  smirk, // one side of his mouth up
+  tongue, // the tip of it out
+  joy, // both eyes shut from below, by his smile
+  wink, // the same, the near one only
+  brow, // brows up
+  pupil, // above 0 is bigger
   nx,
   ny,
   fx,
@@ -80,6 +87,16 @@ enum PetAct {
   poke,
   wave,
   lift,
+
+  /// Chest out and paws on his hips, after something that was hard.
+  proud,
+  surprise,
+
+  /// A wink, with the tip of his tongue out.
+  tease,
+
+  /// Nods off and catches himself.
+  doze,
 }
 
 /// The pet: his pose, his springs and what he is busy with. `PetView` moves
@@ -124,10 +141,11 @@ class Pet extends ChangeNotifier {
     Joint.x: 0, Joint.y: 0, Joint.sq: 1, Joint.lean: 0, Joint.head: 0, //
     Joint.sn: 0, Joint.eN: 1, Joint.eF: 0.22, Joint.lid: 0.74, Joint.lt: 0,
     Joint.low: 0, Joint.px: 0.3, Joint.py: 0.1, Joint.mo: 0, Joint.sm: 0.7,
-    Joint.nx: 24, Joint.ny: -66, Joint.fx: 58, Joint.fy: -70, Joint.no: 0,
-    Joint.fo: 0, Joint.ix: 0, Joint.nb: 1, Joint.fb: 1, Joint.tail: 0,
+    Joint.nx: 24, Joint.ny: -66, Joint.fx: 46, Joint.fy: -68, Joint.no: 0,
+    Joint.fo: 0, Joint.ix: 0, Joint.nb: 1, Joint.fb: -1, Joint.tail: 0,
     Joint.wag: 0, Joint.sit: 0, Joint.walk: 0, Joint.air: 0, Joint.curl: 0,
-    Joint.hold: 0, Joint.hr: 0,
+    Joint.hold: 0, Joint.hr: 0, Joint.oh: 0, Joint.smirk: 0, Joint.tongue: 0,
+    Joint.joy: 0, Joint.wink: 0, Joint.brow: 0, Joint.pupil: 0,
   };
 
   /// Stiffness and damping. Ears and tail are looser, so they follow through
@@ -137,7 +155,9 @@ class Pet extends ChangeNotifier {
     Joint.lid: (500, 40), Joint.low: (300, 30), Joint.px: (260, 30),
     Joint.py: (260, 30), Joint.y: (240, 22), Joint.sq: (300, 15),
     Joint.mo: (400, 30), Joint.curl: (600, 48), Joint.no: (320, 28),
-    Joint.fo: (320, 28),
+    Joint.fo: (320, 28), Joint.oh: (400, 30), Joint.smirk: (300, 26), //
+    Joint.tongue: (300, 20), Joint.joy: (420, 36), Joint.wink: (420, 36),
+    Joint.brow: (260, 18), Joint.pupil: (300, 24),
   };
 
   final _random = Random();
@@ -183,7 +203,8 @@ class Pet extends ChangeNotifier {
   Completer<void>? _done;
   bool _gone = false;
 
-  bool get blinking => _blink < 0.13 && !calm;
+  /// Never in the middle of a surprise.
+  bool get blinking => _blink < 0.13 && !calm && this[Joint.brow] < 0.7;
   bool get asleep => this[Joint.curl] > 0.5;
   bool get busy => _done != null || thingTime < 1 || plateTime < 1;
 
@@ -270,7 +291,10 @@ class Pet extends ChangeNotifier {
         Joint.head: 6, Joint.lean: 5, Joint.eN: 1.06, Joint.eF: 1,
         Joint.lid: 0.95, Joint.px: 0.9, Joint.py: 0, Joint.sm: 0.5,
       },
-      Habitually.sleep => (_) => const {Joint.curl: 1},
+      Habitually.sleep => (_) => const {
+        Joint.curl: 1, Joint.lid: 0, Joint.eN: 0.42, Joint.eF: 0, //
+        Joint.sn: 8, Joint.sm: 0.5,
+      },
       Habitually.run => (t) => {
         Joint.walk: 1, Joint.lean: 9, Joint.nx: 30 + sin(t * 11) * 34, //
         Joint.ny: -84 - cos(t * 11) * 10, Joint.fx: 52 - sin(t * 11) * 34,
@@ -343,6 +367,47 @@ class Pet extends ChangeNotifier {
     Joint.hold: 0, Joint.sit: 0,
   };
 
+  static const Pose _proud = {
+    Joint.joy: 1, Joint.sm: 1, Joint.smirk: 0.3, Joint.head: -9, //
+    Joint.sn: -9, Joint.lean: -5, Joint.sq: 1.06, Joint.nx: -8, Joint.ny: -58,
+    Joint.fx: 60, Joint.fy: -60, Joint.eF: 0.85, Joint.brow: 0.5,
+    Joint.tail: 0.8, Joint.wag: 1, Joint.hold: 0, Joint.sit: 0,
+  };
+
+  static const Pose _surprised = {
+    Joint.lid: 1, Joint.pupil: -0.5, Joint.brow: 1, Joint.oh: 1, //
+    Joint.px: 0.1, Joint.py: 0, Joint.eN: 1.1, Joint.eF: 1.05,
+    Joint.nx: -74, Joint.ny: -138, Joint.nb: -1, Joint.fx: 104, //
+    Joint.fy: -140,
+    Joint.fb: 1,
+    Joint.no: 1,
+    Joint.fo: 1,
+    Joint.sq: 1.05,
+    Joint.lean: -4,
+    Joint.hold: 0,
+  };
+
+  static const Pose _teasing = {
+    Joint.wink: 1,
+    Joint.smirk: 1,
+    Joint.tongue: 1,
+    Joint.mo: 0.42,
+    Joint.lid: 1, //
+    Joint.brow: 0.5, Joint.pupil: 0.15, Joint.px: 0, Joint.py: 0,
+    Joint.head: 7, Joint.lean: 3, Joint.eF: 0.7, Joint.wag: 1,
+  };
+
+  static const Pose _sleepy = {
+    Joint.lid: 0.34, Joint.brow: 0.35, Joint.sm: 0.2, Joint.head: 7, //
+    Joint.sn: 9, Joint.px: 0.2, Joint.py: 0.9, Joint.eN: 0.72, Joint.eF: 0.02,
+    Joint.sq: 0.97, Joint.ny: -56, Joint.fy: -58,
+  };
+
+  static const Pose _surprisedAwake = {
+    Joint.lid: 1, Joint.brow: 1, Joint.pupil: -0.3, Joint.head: -3, //
+    Joint.eN: 1.05, Joint.eF: 0.9, Joint.sm: 0.1, Joint.px: 0.2, Joint.py: 0,
+  };
+
   /// Does something once and then goes back to what he was doing. Completes
   /// when he has finished, or when something else interrupts him.
   Future<void> act(PetAct what, {String? item}) {
@@ -382,8 +447,8 @@ class Pet extends ChangeNotifier {
       PetAct.cheer => [
         (0, const {Joint.sq: 0.84}, null),
         (120, _cheering, () => kick(Joint.y, -420)),
-        (620, {..._cheering, Joint.sq: 0.94}, null),
-        (740, _cheering, () => kick(Joint.y, -300)),
+        (620, {..._cheering, Joint.sq: 0.94, Joint.joy: 1}, null),
+        (740, {..._cheering, Joint.joy: 1}, () => kick(Joint.y, -300)),
         (1500, const {}, null),
       ],
       PetAct.yawn => _yawn(),
@@ -400,6 +465,36 @@ class Pet extends ChangeNotifier {
         (520, const {}, null),
       ],
       PetAct.poke => _poke(),
+      PetAct.proud => [
+        (0, const {Joint.sq: 0.9, Joint.lid: 0.5}, null),
+        (150, _proud, () => kick(Joint.eF, 5)),
+        (900, {..._proud, Joint.head: -12, Joint.sq: 1.08}, null),
+        (1150, _proud, null),
+        (1700, const {}, null),
+      ],
+      PetAct.surprise => [
+        (0, const {Joint.sq: 0.86, Joint.lid: 1}, null),
+        (90, _surprised, () => kick(Joint.y, -260)),
+        (1000, const {Joint.lid: 1, Joint.sm: 0.9, Joint.brow: 0.6}, null),
+        (1400, const {}, null),
+      ],
+      PetAct.tease => [
+        (0, const {Joint.lid: 1, Joint.smirk: 0.6, Joint.brow: 0.6}, null),
+        (180, _teasing, () => kick(Joint.eF, 4)),
+        (1200, const {Joint.smirk: 0.5}, null),
+        (1400, const {}, null),
+      ],
+      PetAct.doze => [
+        (0, _sleepy, null),
+        (
+          700,
+          {..._sleepy, Joint.lid: 0.12, Joint.head: 15, Joint.sn: 16},
+          null,
+        ),
+        (1500, _surprisedAwake, () => kick(Joint.eF, 7)),
+        (1950, _sleepy, null),
+        (2700, const {}, null),
+      ],
       PetAct.lift => const [
         (
           0,
@@ -491,7 +586,7 @@ class Pet extends ChangeNotifier {
       (
         1080,
         const {
-          Joint.hold: 0, Joint.sm: 1, Joint.low: 0.55, Joint.lid: 0.6, //
+          Joint.hold: 0, Joint.sm: 1, Joint.joy: 1, Joint.brow: 0.4, //
           Joint.nx: 24, Joint.ny: -52, Joint.fx: 54, Joint.fy: -56,
           Joint.sq: 0.95, Joint.eF: 0.8,
         },
@@ -547,32 +642,41 @@ class Pet extends ChangeNotifier {
 
   List<Frame> _yawn() {
     const wide = {
-      Joint.mo: 1.0, Joint.lid: 0.04, Joint.head: -14.0, Joint.sn: -12.0, //
-      Joint.nx: 70.0, Joint.ny: -128.0, Joint.no: 0.4, Joint.nb: -1.0,
+      Joint.mo: 0.85, Joint.lid: 0.04, Joint.head: -14.0, Joint.sn: -12.0, //
       Joint.eN: 0.35, Joint.eF: 0.0, Joint.sq: 1.05,
     };
     return [
       (0, {...wide, Joint.mo: 0.3, Joint.lid: 0.4}, null),
       (220, wide, null),
-      (1050, const {Joint.lid: 0.5, Joint.sq: 0.97, Joint.sm: 0.9}, null),
-      (1500, const {}, null),
+      (1050, _sleepy, null),
+      (1700, const {}, null),
     ];
   }
 
   List<Frame> _poke() {
     kick(Joint.eN, -6);
     kick(Joint.tail, 9);
-    return const [
-      (0, {Joint.sq: 0.9, Joint.lid: 1, Joint.px: 0, Joint.py: 0}, null),
+    return [
       (
-        140,
-        {
-          Joint.sq: 1.04, Joint.low: 0.45, Joint.sm: 1, Joint.lid: 0.75, //
-          Joint.eF: 0.9, Joint.px: 0, Joint.py: 0,
+        0,
+        const {
+          Joint.sq: 0.9, Joint.lid: 1, Joint.brow: 1, Joint.oh: 0.6, //
+          Joint.pupil: -0.4, Joint.px: 0, Joint.py: 0,
         },
         null,
       ),
-      (900, {}, null),
+      // He takes it one way or the other, so that a second poke is worth it.
+      (
+        240,
+        _random.nextBool()
+            ? _teasing
+            : const {
+                Joint.sq: 1.04, Joint.joy: 1, Joint.sm: 1, Joint.mo: 0.45, //
+                Joint.eF: 0.9, Joint.brow: 0.5, Joint.head: -5,
+              },
+        null,
+      ),
+      (1150, const {}, null),
     ];
   }
 
