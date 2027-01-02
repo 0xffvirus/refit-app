@@ -35,12 +35,13 @@ This is optional. The app asks you once, and nothing is counted before you say y
 
 **Purchases (Dibs Plus and the supporter purchase).** Payments are handled by Apple or Google. We use RevenueCat to check purchases. It receives a random ID for this installation, your purchase history in this app, and basic device information. If you have Dibs Plus and give somebody a code to coach them, our server checks that ID with RevenueCat and does not keep it. We never see your payment details.
 
-**Telling the app what you did, meal estimates and the weekly letter.** These are optional and ask for your permission first.
+**Telling the app what you did, meal estimates, programs from a picture and the weekly letter.** These are optional and ask for your permission first.
 - When you tell the app what you did, the sentence is sent with the names of your habits and exercises, so that it can be matched to them. If you speak, your phone's own speech recognition turns your voice into text; depending on your phone and its settings, Apple or Google may do that on their servers. We never receive the recording.
 - For a meal estimate, the photo (without its location or date) and the text you typed are sent.
+- For a program from a picture, the one to four pictures you pick are sent, without their location or date.
 - For a weekly letter, your daily averages of this week and last week are sent: habits done, sleep, steps, water and calories. If Apple Health sync is on, these can include numbers from Apple Health.
 - They go to our server (hosted by Supabase) and then to DeepInfra in the United States, which runs the AI that writes the answer. Your name is not sent. They are used only to answer you, not for advertising.
-- Our server does not store the sentence, the names, the photo, the text, the averages or the answer. It keeps the random installation ID and how many times it was used each month, for up to a year, because the free uses are counted in all. With Dibs Plus it also keeps how many times it was used today.
+- Our server does not store the sentence, the names, the photos, the text, the averages or the answer. It keeps the random installation ID and how many times it was used each month, for up to a year, because the free uses are counted in all. With Dibs Plus it also keeps how many times it was used today.
 - [DeepInfra says](https://docs.deepinfra.com/account/data-privacy) that it keeps requests and answers only in memory while it works on them, and does not train on them.
 
 **A coach.** This is optional. If you type somebody's code, they can see the last seven days of what you choose: food, water, workouts, habits and weight.
@@ -48,11 +49,16 @@ This is optional. The app asks you once, and nothing is counted before you say y
 - Our server (hosted by Supabase in the European Union) keeps the name you give, those seven days, and the last letters, goals and programs you send each other. What you switch off is removed at once, and days that are no longer updated are removed after two weeks.
 - When either of you stops, the days and the letters are deleted. If one of you reports the other, we keep a copy of the last letters to look into it.
 
+**Sending a workout program.** This is optional. When you make a code for a program, its name, its days and its exercises with their sets, repetitions and rests go to our server (hosted by Supabase in the European Union), and anyone who has the code can get a copy.
+- Your name, your weights and your workouts are not part of it.
+- The code works for 90 days after you last made or sent it, and the program is deleted after that. If somebody reports it, nobody can get it any more, and we look into it.
+- "Delete everything" removes the programs you sent from our server. Copies that others already have stay with them.
+
 <!-- Not in the app yet. Put back with SHARED_RECIPES:
 **Recipes for everyone.** This is optional. A recipe you share, with its first photo and the name you give, can be seen by everyone after we have looked at it. You can take it back at any time. To look at recipes, the app sends the words you search for and your language.
 -->
 
-Instead of an account, the app makes random keys that stay on your phone, one for the coach and another for the counts. Our server keeps only a fingerprint of them, and counts how often the coach's was used that day against misuse.
+Instead of an account, the app makes random keys that stay on your phone, one for the coach, one for the programs you send and one for the counts. Our server keeps only a fingerprint of them, and counts how often the first two were used that day against misuse.
 
 ## Data Stored on Your Device
 
@@ -62,7 +68,7 @@ The following data is kept on your device to provide the app's functionality:
 - **Habits** — Custom habits you create and their daily completion status
 - **Daily Logs** — Mood and sleep entries you record
 - **Food Diary** — Meals, calories and macronutrients you log
-- **Workouts** — Exercises, weights and repetitions
+- **Workouts** — Your programs, exercises, weights and repetitions
 - **Fasting** — Your city, fasting days and days to make up
 - **Weight Entries** — Weight measurements you record
 - **Body Measurements** — Body measurement data and photos you take
@@ -84,7 +90,7 @@ You can revoke HealthKit access at any time through your device's Settings > Hea
 
 ## Camera and Photo Library
 
-Dibs may request access to your device's camera and photo library to scan barcodes, to photograph a meal for an estimate (see above), and to take and store body measurement progress photos. While you line up a new progress photo, your last one is shown over the camera picture, on your device only. Progress photos are:
+Dibs may request access to your device's camera and photo library to scan barcodes, to photograph a meal for an estimate or pick pictures of a program (see above), and to take and store body measurement progress photos. While you line up a new progress photo, your last one is shown over the camera picture, on your device only. Progress photos are:
 
 - Stored locally on your device
 - Never uploaded, transmitted, or shared

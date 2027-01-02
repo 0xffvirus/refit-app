@@ -47,14 +47,9 @@ class _NewProgramScreenState extends State<NewProgramScreen> {
     }
     final l = AppLocalizations.of(context);
     final provider = context.read<WorkoutProvider>();
-    final before = provider.program;
-    await provider.saveProgram(_program);
+    final undo = await provider.addProgram(_program);
     if (!mounted) return;
-    showMessage(
-      context,
-      l.programSaved,
-      onUndo: before == null ? null : () => provider.saveProgram(before),
-    );
+    showMessage(context, l.programSaved, onUndo: undo);
     Navigator.pop(context);
   }
 

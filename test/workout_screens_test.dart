@@ -10,10 +10,12 @@ import 'package:habit_game/providers/workout_provider.dart';
 import 'package:habit_game/screens/workout/day_screen.dart';
 import 'package:habit_game/screens/workout/done_screen.dart';
 import 'package:habit_game/screens/workout/exercise_screen.dart';
+import 'package:habit_game/screens/workout/import_program_screen.dart';
 import 'package:habit_game/screens/workout/library_screen.dart';
 import 'package:habit_game/screens/workout/live_screen.dart';
 import 'package:habit_game/screens/workout/new_program_screen.dart';
 import 'package:habit_game/screens/workout/past_workouts_screen.dart';
+import 'package:habit_game/screens/workout/programs_screen.dart';
 import 'package:habit_game/screens/workout/share_screen.dart';
 import 'package:habit_game/screens/workout/workout_tab.dart';
 import 'package:habit_game/services/database_service.dart';
@@ -54,7 +56,7 @@ final _old = () {
 
 Future<void> _seed() async {
   final db = DatabaseService();
-  await db.saveProgram(_program);
+  await db.savePrograms(_program, const []);
   final at = _old.startedAt;
   await db.saveWorkout(_old);
   for (var i = 0; i < 2; i++) {
@@ -251,7 +253,7 @@ void main() {
   testWidgets('a run is logged in minutes', (tester) async {
     await tester.runAsync(() async {
       await _seed();
-      await DatabaseService().saveProgram(
+      await DatabaseService().savePrograms(
         Program(
           split: _program.split,
           kit: _program.kit,
@@ -263,6 +265,7 @@ void main() {
             ],
           },
         ),
+        const [],
       );
     });
     final provider = await put(tester, const WorkoutTab(), seed: false);
@@ -386,6 +389,28 @@ void main() {
     expect(find.text('Barbell squat'), findsNothing);
   });
 
+  testWidgets('a tap changes to another program, and back', (tester) async {
+    final provider = await put(tester, const WorkoutTab());
+    await tester.runAsync(
+      () => provider.addProgram(Program.make(TrainingSplit.full, 3, Kit.gym)),
+    );
+    await settle(tester);
+    await tap(tester, 'Full body');
+    await tap(tester, 'Push, pull, legs');
+    expect(find.byType(ProgramsScreen), findsNothing);
+    expect(provider.program!.split, TrainingSplit.ppl);
+    expect(provider.programs, hasLength(2));
+    await tap(tester, 'Undo');
+    expect(provider.program!.split, TrainingSplit.full);
+
+    await tap(tester, 'Full body');
+    await tester.tap(find.bySemanticsLabel('More').last);
+    await settle(tester);
+    await tap(tester, 'Remove');
+    expect(provider.programs, hasLength(1));
+    expect(provider.program!.split, TrainingSplit.ppl);
+  });
+
   testWidgets('a past workout can be deleted and brought back', (tester) async {
     final provider = await put(tester, const DoneScreen('old'));
     await tester.tap(find.bySemanticsLabel('Delete workout'));
@@ -401,6 +426,8 @@ void main() {
         ('tab', const WorkoutTab()),
         ('day', const DayScreen(DayKind.push)),
         ('program', const NewProgramScreen()),
+        ('programs', const ProgramsScreen()),
+        ('import', const ImportProgramScreen()),
         ('library', const LibraryScreen(pick: true)),
         ('exercise', const ExerciseScreen('squat')),
         ('done', const DoneScreen('old')),

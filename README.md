@@ -32,7 +32,8 @@ Dibs (دبس) is a habit tracking and fitness app built with Flutter. Dibs the j
 - Food diary by meal, with common Arab dishes, product search and barcodes ([Open Food Facts](https://world.openfoodfacts.org))
 - Recipes: cook step by step with timers, save them, or write your own with photos; calories add themselves up from the ingredients
 - Workouts one set at a time, with last time's numbers, a rest timer, records and a plate helper
-- Programs like push/pull/legs, made from your days and equipment, and yours to change
+- Programs like push/pull/legs, made from your days and equipment, and yours to change. Keep several and change between them with a tap
+- Bring a program from a friend's code, from the workouts exported by Hevy or Lyfta, or from a picture of it, and send yours with a code
 - More than 400 exercises drawn as a figure you move with your finger, with the muscles they train
 - A card of every finished workout to share, in your colours, with what you choose to show
 - Weight, steps, body measurements and photos, week by week
@@ -99,7 +100,7 @@ Dibs (دبس) is a habit tracking and fitness app built with Flutter. Dibs the j
 ## Architecture
 
 - **State:** Global `ChangeNotifier` providers in `lib/providers/` for habits, fitness, food, workouts, water and language, plus `FastingService` and `PlusService`.
-- **Data:** A single `DatabaseService` singleton backed by sqflite. All tables use UUID primary keys, dates are stored as ISO 8601 strings, and inserts use `ConflictAlgorithm.replace`. The database is currently at schema version 13.
+- **Data:** A single `DatabaseService` singleton backed by sqflite. All tables use UUID primary keys, dates are stored as ISO 8601 strings, and inserts use `ConflictAlgorithm.replace`. The database is currently at schema version 14.
 - **Backup:** a zip holding `backup.json` and the progress photos. Plain JSON backups from older versions still import. Backups are validated in full (`lib/services/backup_codec.dart`) before anything is replaced, and restored in a single transaction, so an invalid file never touches existing data. Backups from older app versions are accepted.
 - **UI:** RTL/LTR is driven by `LocaleProvider` via a `Directionality` wrapper. The theme lives in `lib/utils/app_theme.dart`.
 
@@ -183,7 +184,7 @@ For a local release build you don't intend to distribute (e.g. `flutter run --re
 |---|---|---|
 | AI: say your day, snap a meal, a letter about the week | 5 uses in all | Up to 50 a day |
 | Calories | The first goal | They follow the real weight |
-| Workouts | Logging, the full-body program | Every program, changing it, what to lift next, the plate helper |
+| Workouts | Logging, the full-body program, two programs at a time (sent and brought ones too) | Every program, as many as you like, changing them, what to lift next, the plate helper |
 | Lifts | The last 30 days | Everything, records, each week next to the last |
 | Coach | One person | Several |
 | Dibs | Him and his place | Outfits, styles for his place, app icons (iPhone) |
@@ -201,7 +202,7 @@ Habits, water, food, weight, fasting, prayer, Quran and backup are free. Builds 
    ```
    `AI_API_KEY` is a DeepInfra key; set a spending limit there too. `PLUS_DAILY` (50, so that no subscriber costs more than they pay), `FREE_MONTHLY` (5, which is in all since `20270102180000_free_tries.sql`; the name is older) and `FREE_DAILY_TOTAL` (100, for everyone together) can be changed as secrets; the first two are also written in the app (`plus_screen.dart`).
 
-   `AI_FOOD_MODEL` and `AI_TEXT_MODEL` choose other models, and `AI_BASE_URL` another service that speaks like OpenAI's chat completions and keeps to a JSON schema. A new service has to be named in `privacy_policy.md` and in the three texts that ask for permission (`aiConsent…`).
+   `AI_FOOD_MODEL` and `AI_TEXT_MODEL` choose other models, and `AI_BASE_URL` another service that speaks like OpenAI's chat completions and keeps to a JSON schema. A new service has to be named in `privacy_policy.md` and in the four texts that ask for permission (`aiConsent…`).
 4. **App:**
    ```bash
    flutter build ipa \
@@ -210,7 +211,7 @@ Habits, water, food, weight, fasting, prayer, Quran and backup are free. Builds 
    ```
    Android uses `REVENUECAT_ANDROID_KEY`.
 
-Before releasing it, update the App Store privacy answers and store text (purchases, and photos, sentences, the names of habits and exercises, and weekly averages sent for app functionality; speech recognition by Apple or Google), and test a sandbox purchase, a restore and an expired subscription.
+Before releasing it, update the App Store privacy answers and store text (purchases, and photos, pictures of a program, programs sent with a code, sentences, the names of habits and exercises, and weekly averages sent for app functionality; speech recognition by Apple or Google), and test a sandbox purchase, a restore and an expired subscription.
 
 To give somebody Plus for free, yourself included: they copy their ID from About in the app's settings, and you find it under Customers in RevenueCat and grant the entitlement `plus`. Purchases in TestFlight cost nothing either.
 
@@ -240,6 +241,9 @@ update public_recipes set status = 'up', made_at = now() where id = '...';
 -- reports: read `why` and `said`, and ban who did it
 select * from reports order by made_at desc;
 update people set banned = true where id = '...';
+-- programs sent with a code: nobody gets a reported one. Null lets it out again
+select code, reported, program from shared_programs where reported is not null;
+update shared_programs set reported = null where code = '...';
 ```
 
 The photos are in the bucket `recipes`. Three reports put a recipe back to waiting. Apple asks apps with things people write for a way to report and block (both are there), for quick answers to reports, and for a contact address.
@@ -259,11 +263,11 @@ The store texts are in `appstore_listing.md` and `appstore_listing_ar.md`.
 
 - **iOS:** Health sync (nutrition, weight, sleep, steps, workouts, height, age and sex read; water write) uses Apple HealthKit. Usage descriptions are declared in `ios/Runner/Info.plist`; enable the HealthKit capability in Xcode before building. The camera and photo library are used for barcodes, progress photos and meal estimates, and the microphone and speech recognition for telling the app what you did.
 - **Android:** Health sync is not available — Health Connect is not integrated, so the Apple Health section is hidden and all fitness data is entered manually. Water reminders request the notification permission (Android 13+) and use inexact scheduling, so no exact-alarm permission is needed; they are restored after a reboot.
-- **Storage:** sqflite on the phone. Product search, Dibs Plus, a coach, shared recipes and usage counts use the internet.
+- **Storage:** sqflite on the phone. Product search, Dibs Plus, a coach, programs sent with a code, shared recipes and usage counts use the internet.
 
 ## Privacy
 
-No account is needed. Product search sends the words or barcode to Open Food Facts, Dibs Plus sends the sentence, meal or weekly averages you choose, and a coach or shared recipes get what you share with them. People who say yes are counted by which parts of the app they open, never by what they write or log, and can switch it off and erase it in Settings. See [privacy_policy.md](privacy_policy.md) for details.
+No account is needed. Product search sends the words or barcode to Open Food Facts, Dibs Plus sends the sentence, meal, picture of a program or weekly averages you choose, and a coach, a friend with your program's code or shared recipes get what you share with them. People who say yes are counted by which parts of the app they open, never by what they write or log, and can switch it off and erase it in Settings. See [privacy_policy.md](privacy_policy.md) for details.
 
 ## Contributing
 

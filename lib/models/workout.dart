@@ -53,9 +53,7 @@ class Workout {
     finishedAt: map['finished_at'] == null
         ? null
         : DateTime.parse(map['finished_at'] as String),
-    day: map['day'] == null
-        ? null
-        : DayKind.values.byName(map['day'] as String),
+    day: map['day'] == null ? null : DayKind(map['day'] as String),
     items: PlanItem.decode(map['items'] as String? ?? '[]'),
   );
 }

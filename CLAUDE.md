@@ -27,7 +27,7 @@ flutter test test/services/backup_codec_test.dart  # Run a single test file
 - `WaterProvider` — daily water entries and goal; follows "today" across midnight/resume
 - `FoodProvider` — food diary of the open day; day totals are kept in `nutrition_entries`
 - `RecipeProvider` — own recipes with photos, saved recipes, the unfinished draft
-- `WorkoutProvider` — workouts, sets, records, the program, rest and pause
+- `WorkoutProvider` — workouts, sets, records, the programs, rest and pause
 - `FastingService.instance` — fasting mode, times and days to make up
 - `PlusService.instance` — RevenueCat; does nothing without `--dart-define` keys
 - `Parts.instance` — which parts of the app are shown
@@ -37,11 +37,11 @@ flutter test test/services/backup_codec_test.dart  # Run a single test file
 
 Async loads that can race (month/week/date switching) use `RequestSequencer` (`lib/utils/request_sequencer.dart`) so stale results are dropped.
 
-**Data layer:** Single `DatabaseService` singleton using sqflite. Entity tables use UUID primary keys; singleton tables (`macro_targets`, `water_goal`, `step_goal`, `user_profile`) use a fixed `id = 1` row and are written via upsert. Database is at schema version 13 — bump `_databaseVersion` and add an `_onUpgrade` step for schema changes. Models use `toMap()`/`fromMap()` for serialization.
+**Data layer:** Single `DatabaseService` singleton using sqflite. Entity tables use UUID primary keys; singleton tables (`macro_targets`, `water_goal`, `step_goal`, `user_profile`) use a fixed `id = 1` row and are written via upsert. Database is at schema version 14 — bump `_databaseVersion` and add an `_onUpgrade` step for schema changes. Models use `toMap()`/`fromMap()` for serialization.
 
 **Backup/restore:** Export is a zip (`backup.json` + `photos/`); import also accepts the older plain JSON. `lib/services/backup_codec.dart` is the source of truth for backed-up tables, column types, and singleton defaults; it validates a backup fully (version, tables, columns, types, references) before `importFromJson` replaces data in a single transaction. Keep it in sync with the schema when adding tables or columns.
 
-**Key tables:** `habits`, `habit_entries`, `food_entries`, `workouts`, `workout_sets`, `program`, `daily_logs`, `fitness_weeks`, `nutrition_entries`, `weight_entries`, `weekly_assessments`, `body_measurements`, `macro_targets`, `water_goal`, `water_entries`, `step_entries`, `step_goal`, `user_profile`, `recipes`, `saved_recipes`, `health_workouts`
+**Key tables:** `habits`, `habit_entries`, `food_entries`, `workouts`, `workout_sets`, `program`, `other_programs`, `daily_logs`, `fitness_weeks`, `nutrition_entries`, `weight_entries`, `weekly_assessments`, `body_measurements`, `macro_targets`, `water_goal`, `water_entries`, `step_entries`, `step_goal`, `user_profile`, `recipes`, `saved_recipes`, `health_workouts`
 
 **UI:** Direction set via a `Directionality` wrapper in `MaterialApp.builder`, driven by `LocaleProvider`. `MainShell` uses `IndexedStack` for tab persistence, with `Dock` (`lib/widgets/dock.dart`) over it: leave `Dock.spaceOf(context)` free at the bottom of a tab. Theme defined in `utils/app_theme.dart` with `AppColors` constants and `AppTheme.dark`; a coloured screen or sheet is wrapped in `InWorld` (`utils/world.dart`) and takes its colours from `World.of(context)`.
 
@@ -58,6 +58,8 @@ Async loads that can race (month/week/date switching) use `RequestSequencer` (`l
 **Recipes** (`lib/screens/recipes`): the ones that come with the app are in `lib/utils/recipes.dart`, and their numbers are added up from `lib/utils/pantry.dart`, never typed. They are always drawn; only a person's own recipe shows photos, and only their own photos. Recipes stay on the phone, until one is shared.
 
 **Workout** (`lib/screens/workout`): start or carry on a workout only through `openWorkout`. `nextSet` in `lib/models/program.dart` decides what comes next. `LiveScreen` shows one set; leaving it with no sets throws the workout away, and the last planned set finishes it. `lib/figure` draws the athlete: one pose function per exercise in `lifts.dart` and its parts (`lifts_legs`, `lifts_push`, `lifts_pull`, `lifts_core`), driven by a 0–1 position, so a finger can move it. Every exercise in `lib/utils/exercises.dart` (and `exercises_more.dart`) has a lift, three cues and both names; a test checks it, and `flutter test tool/lifts.dart --dart-define=ONLY=squat` draws them into `build/lifts` to look at. Exercise keys are stored in the database: add, never rename. Cardio is `Load.minutes`: shown in minutes, stored as seconds in `reps`. `share_screen.dart` makes the picture of a finished workout; its choices are `CardLook` (`lib/models/card_look.dart`), whose names are stored too. Hiding the weight has to hide it everywhere on the card.
+
+**Programs** (`programs_screen.dart`, `import_program_screen.dart`): the one in use is the row in `program`, the others are in `other_programs`. Two are free, one from a coach comes on top. Go through `addProgram`, `useProgram` and `removeProgram`, which give an `Undo`, so a new program never replaces an old one. `DayKind` is any name now: the ones in `DayKind.values` are stored and have words in both languages (never rename), and a day from elsewhere keeps its own; make one with `AppLocalizations.dayNamed`. `programOfWorkouts` (`program_import.dart`) builds a program out of the workouts Hevy and Lyfta export, because neither exports programs, and `exerciseNamed` (`exercise_names.dart`) finds our exercise for another app's name, or none rather than a wrong one. A picture goes to `refit-ai` as `program`. Sending one is `People.giveProgram`: a code for 90 days, with a key of its own (`programs_key`), and never weights or a name.
 
 **Progress** (`lib/screens/progress`): `progress_screen.dart` turns between four stories at most (lifts, weight, habits, steps, and water or food when there is room), each a `Story` with its words, drawing and buttons. `hill.dart` draws weight, `week_columns.dart` seven days. Weight is always logged through `logWeight` in `weight_sheet.dart`. `week_screen.dart` has averages and the weekly answers, `letter_screen.dart` the AI's letter about them, `body_screen.dart` measures and photos. Say that a number went up or down, never that it is good or bad.
 

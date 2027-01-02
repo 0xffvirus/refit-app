@@ -35,6 +35,12 @@ const LIMITS = {
   report: 20,
   // shortcut: one number for everyone, raise it when `busy` shows in the logs.
   usage: 20_000,
+  give: 20,
+  // Each can take 30 kB for 90 days.
+  given: 300,
+  get: 50,
+  // Codes can't be guessed with this many tries.
+  got: 20_000,
 };
 
 class Refused extends Error {
@@ -275,6 +281,40 @@ async function answer(ask: Ask, hash: string): Promise<object> {
   }
   if (ask.do === "forget") {
     await get(db.from("usage_days").delete().eq("person", hash));
+    await get(db.from("shared_programs").delete().eq("owner", hash));
+    return {};
+  }
+  if (ask.do === "give_program") {
+    await take(hash, "give");
+    await take("", "given");
+    const code = await get(
+      db.rpc("give_program", {
+        p_owner: hash,
+        p_source: ask.source,
+        p_code: makeCode(),
+        p_program: ask.program,
+      }),
+    );
+    if (!code) throw new Refused("gone", 404);
+    return { code };
+  }
+  if (ask.do === "get_program") {
+    await take(hash, "get");
+    await take("", "got");
+    const found = await get(
+      db.from("shared_programs").select("program").eq("code", ask.code)
+        .is("reported", null).gt("ends_at", new Date().toISOString())
+        .maybeSingle(),
+    );
+    if (!found) throw new Refused("gone", 404);
+    return { program: found.program };
+  }
+  if (ask.do === "report_program") {
+    await take(hash, "report");
+    await get(
+      db.from("shared_programs").update({ reported: ask.why })
+        .eq("code", ask.code).is("reported", null),
+    );
     return {};
   }
   let person = await get(

@@ -322,10 +322,12 @@ class AppLocalizations {
   String get askStartBody =>
       _t('اختر عادة واحدة تكفي', 'One habit is enough for now');
   String get pickHabit => _t('اختر عادة', 'Pick a habit');
-  String askWorkout(DayKind day) => _t(
+  String askWorkout(DayKind day) => _ofDay(
+    day,
     ',يوم الدفع؟,يوم السحب؟,يوم الأرجل؟,الجزء العلوي؟,الجزء السفلي؟,كل الجسم؟,يوم الصدر والظهر؟,يوم الأكتاف والذراع؟',
     ',Push day?,Pull day?,Leg day?,Upper body?,Lower body?,Full body day?,Chest and back?,Arm day?',
-  ).split(',')[day.index];
+    _t('${day.name} اليوم؟', '${day.name} today?'),
+  );
   String workoutAhead(int n, String first) => _t(
     '${exerciseCount(n)}، أولها $first',
     '${exerciseCount(n)}. $first first',
@@ -667,19 +669,52 @@ class AppLocalizations {
   String listed(Iterable<String> parts) => parts.join(_t('، ', ', '));
   String about(String what) => _t('نحو $what', 'about $what');
 
-  String dayName(DayKind day) => _t(
+  /// The word for [day] out of the [ar] or [en] ones, or [own] for a day with
+  /// a name of its own.
+  String _ofDay(DayKind day, String ar, String en, String own) {
+    final i = DayKind.values.indexOf(day);
+    return i < 0 ? own : _t(ar, en).split(',')[i];
+  }
+
+  /// The day that is called [name] in either language, or one of its own.
+  static DayKind dayNamed(String name) {
+    final asked = name.trim();
+    for (final l in [
+      AppLocalizations(const Locale('en')),
+      AppLocalizations(const Locale('ar')),
+    ]) {
+      for (final day in DayKind.values.skip(1)) {
+        if ([
+          l.dayName(day),
+          l.dayShort(day),
+        ].any((n) => n.toLowerCase() == asked.toLowerCase())) {
+          return day;
+        }
+      }
+    }
+    return DayKind(
+      String.fromCharCodes(asked.runes.take(DayKind.longest)).trim(),
+    );
+  }
+
+  String dayName(DayKind day) => _ofDay(
+    day,
     'راحة,دفع,سحب,أرجل,علوي,سفلي,كل الجسم,صدر وظهر,أكتاف وذراع',
     'Rest,Push,Pull,Legs,Upper,Lower,Full body,Chest and back,Arms',
-  ).split(',')[day.index];
-  String dayShort(DayKind day) => _t(
+    day.name,
+  );
+  String dayShort(DayKind day) => _ofDay(
+    day,
     'راحة,دفع,سحب,أرجل,علوي,سفلي,كامل,صدر,ذراع',
     'Rest,Push,Pull,Legs,Upper,Lower,Full,Chest,Arms',
-  ).split(',')[day.index];
+    day.name,
+  );
 
   /// What a workout is called: one without a day of the program has no name.
   String workoutName(DayKind? day) => day == null || day == DayKind.rest
       ? _t('تمرين', 'Workout')
       : dayName(day);
+  String get restToday => _t('اليوم راحة', 'Rest today');
   String dayToday(DayKind? day) =>
       _t('اليوم ${workoutName(day)}', '${workoutName(day)} today');
   String dayOn(DayKind? day, DateTime date) => _t(
@@ -709,8 +744,10 @@ class AppLocalizations {
   );
   String get startEmpty => _t('ابدأ بلا برنامج', 'Start without a program');
 
-  String startDay(DayKind day) =>
-      _t('ابدأ ${dayName(day)}', 'Start ${dayName(day).toLowerCase()}');
+  String startDay(DayKind day) => _t(
+    'ابدأ ${dayName(day)}',
+    'Start ${DayKind.values.contains(day) ? dayName(day).toLowerCase() : day.name}',
+  );
 
   // One day of the program
   String moveRow(String name) => _t('انقل $name', 'Move $name');
@@ -775,6 +812,91 @@ class AppLocalizations {
     Kit.dumbbells => _t('ومقعد إن وجد', 'And a bench if you can'),
     Kit.home => _t('الأرض وبار للعقلة', 'The floor and a pull-up bar'),
   };
+
+  // Several programs, and those from somewhere else
+  String get yourPrograms => _t('برامجك', 'Your programs');
+
+  /// What [program] is called: its own name, or that of its split.
+  String nameOfProgram(Program program) => program.name.isNotEmpty
+      ? program.name
+      : program.split == TrainingSplit.own
+      ? _t('برنامجي', 'My program')
+      : splitName(program.split);
+  String get inUse => _t('المستخدم الآن', 'In use');
+  String nowOn(String program) =>
+      _t('برنامجك الآن: $program', 'Now on $program');
+  String get programName => _t('اسم البرنامج', 'Program name');
+  String get rename => _t('غيّر الاسم', 'Rename');
+  String get programRemoved => _t('حُذف البرنامج', 'Program removed');
+  String get morePrograms => _t('برامج أكثر', 'More programs');
+  String get morePrograms2Free => _t(
+    'برنامجان مجاناً. احذف واحداً إن أردت غيره.',
+    'Two are free. Or remove one to add another.',
+  );
+  String get sendToFriend => _t('أرسله إلى صديق', 'Send to a friend');
+  String get sendProgramNote => _t(
+    'من لديه الرمز يأخذ نسخة: اسم البرنامج وأيامه وتمارينه. لا اسمك ولا أوزانك. يعمل الرمز 90 يوماً.',
+    'Anyone with the code gets a copy: the program’s name, its days and its exercises. Not your name, and not your weights. It works for 90 days.',
+  );
+  String get makeCode => _t('أنشئ رمزاً', 'Make a code');
+  String programMessage(String code) => _t(
+    'برنامج تمارين لك. الرمز: $code\nافتح دبس، ثم التمارين، ثم «استورد برنامجاً».',
+    'A workout program for you. The code: $code\nOpen Dibs, then Workout, then Import a program.',
+  );
+  String get programReported => _t(
+    'أُبلغ عن هذا البرنامج، فلا يمكن إرساله',
+    'This program was reported, so it can’t be sent',
+  );
+  String get programCodeNote => _t(
+    'يعمل 90 يوماً، ولأكثر من صديق.',
+    'It works for 90 days, and for more than one friend.',
+  );
+  String get importWord => _t('استيراد', 'Import');
+  String get importProgram => _t('استورد برنامجاً', 'Import a program');
+  String get importProgramNote => _t(
+    'من صديق أو تطبيق آخر أو صورة',
+    'From a friend, another app or a picture',
+  );
+  String get friendsCode => _t('رمز من صديق', 'A friend’s code');
+  String get friendsCodeNote => _t(
+    'اكتب الرمز، أو الصق الرسالة كلها.',
+    'Type the code, or paste the whole message.',
+  );
+  String get getProgram => _t('أحضر البرنامج', 'Get the program');
+  String get programCodeGone => _t(
+    'لا برنامج بهذا الرمز. ربما انتهت مدته، فاطلب رمزاً جديداً.',
+    'No program has this code. It may have expired, so ask for a new one.',
+  );
+  String get fromHevy => _t('من Hevy أو Lyfta', 'From Hevy or Lyfta');
+  String get fromHevyShort =>
+      _t('من ملف تمارينك السابقة', 'From the file of your workouts');
+  String get fromHevyNote => _t(
+    'يصدّر هذان التطبيقان ما تمرّنته فقط، فيكوّن دبس برنامجك من آخر أربعة أسابيع.\n\nفي Hevy: افتح Profile ثم Settings ثم Export & Import Data.\nفي Lyfta: افتح Settings ثم صدّر تمارينك.',
+    'These apps only export the workouts you did, so Dibs makes your program out of the last four weeks.\n\nIn Hevy: Profile, Settings, Export & Import Data.\nIn Lyfta: Settings, then export your workouts.',
+  );
+  String get chooseFile => _t('اختر الملف', 'Choose the file');
+  String get noWorkoutsInFile => _t(
+    'لا تمارين في هذا الملف. اختر ملف CSV الذي صدّره Hevy أو Lyfta.',
+    'There are no workouts in this file. Choose the CSV file from Hevy or Lyfta.',
+  );
+  String get fromPicture => _t('من صورة', 'From a picture');
+  String get fromPictureNote => _t(
+    'لقطة شاشة أو ورقة مدرّبك، حتى أربع صور',
+    'A screenshot or your trainer’s page, up to four',
+  );
+  String get noProgramInPicture =>
+      _t('لم نجد برنامجاً في الصورة', 'No program was found in the picture');
+  String get aiConsentProgramBody => _t(
+    'لقراءة البرنامج نرسل الصور إلى خادمنا ثم إلى DeepInfra في أمريكا، حيث يعمل الذكاء الاصطناعي. لا نرسل اسمك ولا بقية بياناتك، ولا نحفظ الصور. وتقول DeepInfra إنها لا تحفظها ولا تدرّب عليها.',
+    'To read the program, the pictures go to our server and then to DeepInfra in the US, where the AI runs. Your name and other data are not sent, and we don’t keep the pictures. DeepInfra says it doesn’t either, and doesn’t train on them.',
+  );
+  String get tapToSwap =>
+      _t('اضغط أي تمرين لتبدّله.', 'Tap an exercise to swap it.');
+  String keptNames(int n) => _t(
+    'ما لا يعرفه دبس ($n) بقي باسمه.',
+    'What Dibs doesn’t know ($n) keeps its name.',
+  );
+  String get notInDibs => _t('غير معروف لدبس', 'new to Dibs');
 
   // The exercises
   String get exercises => _t('التمارين', 'Exercises');

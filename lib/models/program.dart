@@ -4,8 +4,35 @@ import '../utils/exercises.dart';
 import '../utils/units.dart';
 import 'workout.dart';
 
-/// What a day of the week is for. The names are stored.
-enum DayKind { rest, push, pull, legs, upper, lower, full, chest, arms }
+/// What a day of the week is for. The names are stored. One that came from
+/// somebody else can have any name, "Push A", and is called by it.
+extension type const DayKind(String name) {
+  static const rest = DayKind('rest');
+  static const push = DayKind('push');
+  static const pull = DayKind('pull');
+  static const legs = DayKind('legs');
+  static const upper = DayKind('upper');
+  static const lower = DayKind('lower');
+  static const full = DayKind('full');
+  static const chest = DayKind('chest');
+  static const arms = DayKind('arms');
+
+  /// Those the app has words for, in this order.
+  static const values = [
+    rest,
+    push,
+    pull,
+    legs,
+    upper,
+    lower,
+    full,
+    chest,
+    arms,
+  ];
+
+  /// The longest name there can be.
+  static const longest = 40;
+}
 
 /// How the muscles are divided over the week. The names are stored.
 enum TrainingSplit {
@@ -116,6 +143,12 @@ class PlanItem {
 
 /// A week of training, the same every week.
 class Program {
+  /// Sorts by when it was added. Empty for the one there was before there
+  /// could be several.
+  final String id;
+
+  /// Empty when it is called after its split.
+  final String name;
   final TrainingSplit split;
   final Kit kit;
 
@@ -124,6 +157,8 @@ class Program {
   final Map<DayKind, List<PlanItem>> lists;
 
   const Program({
+    this.id = '',
+    this.name = '',
     required this.split,
     required this.kit,
     required this.days,
@@ -206,10 +241,19 @@ class Program {
   DayKind on(DateTime date) => days[date.weekday % 7];
   List<PlanItem> listOf(DayKind kind) => lists[kind] ?? const [];
 
+  /// The kinds a day can be changed to.
+  List<DayKind> get kinds => split == TrainingSplit.own
+      ? {DayKind.rest, ...lists.keys}.toList()
+      : split.kinds;
+
   Program copyWith({
+    String? id,
+    String? name,
     List<DayKind>? days,
     Map<DayKind, List<PlanItem>>? lists,
   }) => Program(
+    id: id ?? this.id,
+    name: name ?? this.name,
     split: split,
     kit: kit,
     days: days ?? this.days,
@@ -219,34 +263,35 @@ class Program {
   Program withList(DayKind kind, List<PlanItem> items) =>
       copyWith(lists: {...lists, kind: PlanItem.tidy(items)});
 
-  Map<String, dynamic> toMap() => {
-    'id': 1,
-    'data': jsonEncode({
-      'split': split.name,
-      'kit': kit.name,
-      'days': [for (final d in days) d.name],
-      'lists': {
-        for (final MapEntry(:key, :value) in lists.entries)
-          key.name: [for (final i in value) i.toJson()],
-      },
-    }),
+  Map<String, dynamic> toMap() => {'id': 1, 'data': jsonEncode(toJson())};
+
+  Map<String, dynamic> toJson() => {
+    if (id.isNotEmpty) 'id': id,
+    if (name.isNotEmpty) 'name': name,
+    'split': split.name,
+    'kit': kit.name,
+    'days': [for (final d in days) d.name],
+    'lists': {
+      for (final MapEntry(:key, :value) in lists.entries)
+        key.name: [for (final i in value) i.toJson()],
+    },
   };
 
   factory Program.fromMap(Map<String, dynamic> map) =>
       Program.fromJson(jsonDecode(map['data'] as String));
 
   factory Program.fromJson(Map<String, dynamic> data) {
-    final days = [
-      for (final d in data['days'] as List) DayKind.values.byName(d as String),
-    ];
+    final days = [for (final d in data['days'] as List) DayKind(d as String)];
     if (days.length != 7) throw const FormatException('A week has seven days');
     return Program(
+      id: data['id'] as String? ?? '',
+      name: data['name'] as String? ?? '',
       split: TrainingSplit.values.byName(data['split'] as String),
       kit: Kit.values.byName(data['kit'] as String),
       days: days,
       lists: {
         for (final MapEntry(:key, :value) in (data['lists'] as Map).entries)
-          DayKind.values.byName(key as String): [
+          DayKind(key as String): [
             for (final i in value as List)
               PlanItem.fromJson(i as Map<String, dynamic>),
           ],

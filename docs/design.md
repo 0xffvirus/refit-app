@@ -8,6 +8,7 @@ One question at a time, asked by a friend. Dibs, a lime jerboa, asks, does it wi
 - **Shape:** cards and sheets 40, buttons 26 to 28. Rows that belong together are separate shapes 3 apart, 8 on the inner corners and 26 on the outer ones. Tap targets of at least 44.
 - **Objects:** drawn in `lib/art`, never emoji or stock photos. A recipe keeps its drawn dish until a person adds photos of their own.
 - **Exercises:** a drawn athlete, never a video or a photo. The finger moves the lift, and the muscles it trains are lit, strongest first.
+- **Programs:** the name of the one in use is a pill on top of Workout. It opens all of them as cards with their week, and a tap on a card changes to it, with Undo.
 - **The card to share:** the day, what was lifted and how long it took, in one world. People choose the colour, the picture, the size and what it says. Words are never put over their photo.
 - **Numbers:** a wheel for counts, a ruler for weights. Both start where last time ended.
 - **Charts:** one story per screen, said as a sentence first. Columns start at zero, a weight is a hill with a real scale, and touching it reads the day. Each story has its world.

@@ -17,10 +17,12 @@ import '../habit_tracker/habit_scene.dart';
 import 'day_screen.dart';
 import 'done_screen.dart';
 import 'exercise_screen.dart';
+import 'import_program_screen.dart';
 import 'library_screen.dart';
 import 'live_screen.dart';
 import 'new_program_screen.dart';
 import 'past_workouts_screen.dart';
+import 'programs_screen.dart';
 import 'workout_bits.dart';
 
 /// The week of training, and what today has in it.
@@ -170,11 +172,47 @@ class _WorkoutTabState extends State<WorkoutTab> with WidgetsBindingObserver {
             l.exerciseCount(items.length),
             l.about(l.minutes(minutesFor(items))),
           ]);
+    // Leaves the button in sight on a short phone.
+    final scene = (MediaQuery.sizeOf(context).height - 455).clamp(160.0, 266.0);
     return [
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Pressable(
+          radius: 18,
+          onTap: () => open(context, const ProgramsScreen()),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 10, 4),
+            decoration: BoxDecoration(
+              color: World.move.deep,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    l.nameOfProgram(program),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                AppIcon('down', size: 20, color: World.move.ink),
+              ],
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(height: 10),
       _title(
         l,
         resting
-            ? (today ? l.dayToday(DayKind.rest) : l.restOn(_day))
+            ? (today ? l.restToday : l.restOn(_day))
             : today
             ? l.dayToday(kind)
             : l.dayOn(kind, _day),
@@ -182,13 +220,13 @@ class _WorkoutTabState extends State<WorkoutTab> with WidgetsBindingObserver {
       ),
       const SizedBox(height: 10),
       SizedBox(
-        height: 266,
+        height: scene,
         child: resting
             ? _asleep(l)
             : Center(
                 child: BodyMap(
                   levelsOf([for (final i in items) i.exercise]),
-                  height: 262,
+                  height: scene - 4,
                 ),
               ),
       ),
@@ -378,7 +416,7 @@ class _WorkoutTabState extends State<WorkoutTab> with WidgetsBindingObserver {
       Builder(
         builder: (sheet) => Panel.rows(
           children: [
-            for (final kind in program.split.kinds)
+            for (final kind in program.kinds)
               ItemRow(
                 title: l.dayName(kind),
                 trailing: program.days[at] == kind
@@ -432,12 +470,12 @@ class _WorkoutTabState extends State<WorkoutTab> with WidgetsBindingObserver {
                 subtitle: l.dayIsFor,
                 onTap: () => _pickKind(l, provider!, program),
               ),
+            ] else
               ItemRow(
-                title: l.newProgram,
-                subtitle: l.splitName(program.split),
-                onTap: () => open(context, const NewProgramScreen()),
+                title: l.importProgram,
+                subtitle: l.importProgramNote,
+                onTap: () => open(context, const ImportProgramScreen()),
               ),
-            ],
             ItemRow(
               title: l.allExercises,
               onTap: () => open(context, const LibraryScreen()),

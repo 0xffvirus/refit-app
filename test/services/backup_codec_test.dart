@@ -170,6 +170,9 @@ Map<String, Object?> _rawBackup() => {
     {'id': 'kabsa'},
   ],
   'program': [Program.make(TrainingSplit.ppl, 6, Kit.gym).toMap()],
+  'other_programs': [
+    {...Program.make(TrainingSplit.full, 3, Kit.gym).toMap(), 'id': 'b'},
+  ],
 };
 
 ParsedBackup _parse(Object? json) =>
@@ -304,7 +307,7 @@ void main() {
       (program['program'] as List).first['data'] = '{"split":"ppl"}';
       expect(() => _parse(program), _throwsFormat('program'));
       final day = _validBackup();
-      (day['workouts'] as List).first['day'] = 'swimming';
+      (day['workouts'] as List).first['items'] = 'swimming';
       expect(() => _parse(day), _throwsFormat('workouts'));
     });
 

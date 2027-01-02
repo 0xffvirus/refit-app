@@ -323,11 +323,52 @@ class People extends ChangeNotifier {
 
   Future<void> block(String recipe) => ask({'do': 'block', 'recipe': recipe});
 
+  // ── Programs for a friend ──
+
+  /// Nobody needs a name for these, so they have a key of their own.
+  static const _programsName = 'programs_key';
+
+  Future<String> _programsKey() async {
+    final prefs = await SharedPreferences.getInstance();
+    final key = prefs.getString(_programsName) ?? newKey();
+    await prefs.setString(_programsName, key);
+    return key;
+  }
+
+  /// A code for [program]. It stays the same when it is given again.
+  Future<String> giveProgram(Program program) async => _read(
+    {
+      'do': 'give_program',
+      'source': program.id.isEmpty ? 'first' : program.id,
+      'program': program.toJson(),
+    },
+    (a) => a['code'] as String,
+    key: await _programsKey(),
+  );
+
+  Future<Program> getProgram(String code) async => _read(
+    {'do': 'get_program', 'code': code},
+    (a) => Program.fromJson(a['program'] as Map<String, dynamic>),
+    key: await _programsKey(),
+  );
+
+  /// Nobody gets it after that.
+  Future<void> reportProgram(String code, String why) async => ask({
+    'do': 'report_program',
+    'code': code,
+    'why': why,
+  }, key: await _programsKey());
+
   /// Takes everything of this person off the server.
   Future<void> leave() async {
-    if (!available || !await hasAccount) return;
-    await ask({'do': 'leave'});
+    if (!available) return;
     final prefs = await SharedPreferences.getInstance();
+    if (prefs.getString(_programsName) case final key?) {
+      await ask({'do': 'forget'}, key: key);
+      await prefs.remove(_programsName);
+    }
+    if (!await hasAccount) return;
+    await ask({'do': 'leave'});
     await prefs.remove(_keyName);
     await prefs.remove(_lastName);
     mine = null;

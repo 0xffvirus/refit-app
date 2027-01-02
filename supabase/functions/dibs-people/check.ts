@@ -150,6 +150,38 @@ try {
   assertEquals((await counted({ ...count, counts: { app: 2 } })).status, 200);
   assertEquals((await counted({ do: "mine" })).error, "nobody");
   assertEquals((await counted({ do: "forget" })).status, 200);
+
+  // A program needs no account either. It keeps its code until it is reported.
+  const giver = person(), friend = person();
+  const program = {
+    name: "Check",
+    split: "own",
+    kit: "gym",
+    days: Array(7).fill("Push A"),
+    lists: { "Push A": [{ exercise: "squat", sets: 3, reps: 8, rest: 90 }] },
+  };
+  const give = (source: string, name = "Check") =>
+    giver({ do: "give_program", source, program: { ...program, name } });
+  try {
+    const first = (await give("p1")).code;
+    assertEquals((await give("p1", "Changed")).code, first);
+    const got = await friend({ do: "get_program", code: first });
+    assertEquals(got.program, { ...program, name: "Changed" });
+    const bad = (await give("p2")).code;
+    await friend({ do: "report_program", code: bad, why: "spam" });
+    assertEquals(
+      (await friend({ do: "get_program", code: bad })).error,
+      "gone",
+    );
+    assertEquals((await give("p2")).error, "gone");
+    await giver({ do: "forget" });
+    assertEquals(
+      (await friend({ do: "get_program", code: first })).error,
+      "gone",
+    );
+  } finally {
+    await giver({ do: "forget" });
+  }
   console.log("All fine");
 } finally {
   for (const who of [coach, sara, stranger]) {

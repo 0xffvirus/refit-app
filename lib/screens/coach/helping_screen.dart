@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:share_plus/share_plus.dart' as share;
 import '../../l10n/app_localizations.dart';
 import '../../models/people.dart';
 import '../../providers/workout_provider.dart';
@@ -45,7 +44,11 @@ class _HelpingScreenState extends State<HelpingScreen> {
       if (made && mounted) {
         await showSheet<void>(
           context,
-          _Code(code),
+          CodeSheet(
+            code,
+            note: AppLocalizations.of(context).codeWorksOnce,
+            message: AppLocalizations.of(context).codeMessage,
+          ),
           title: AppLocalizations.of(context).giveCode,
           world: World.calm,
         );
@@ -102,58 +105,6 @@ class _HelpingScreenState extends State<HelpingScreen> {
       ],
     );
   });
-}
-
-class _Code extends StatelessWidget {
-  final String code;
-
-  const _Code(this.code);
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final shown = '${code.substring(0, 3)} ${code.substring(3)}';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Semantics(
-          label: code.split('').join(' '),
-          excludeSemantics: true,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              shown,
-              textDirection: TextDirection.ltr,
-              style: const TextStyle(
-                fontSize: 76,
-                height: 1.2,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 4,
-              ),
-            ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 8, 4, 20),
-          child: Text(
-            l.codeWorksOnce,
-            style: const TextStyle(fontSize: 19, height: 1.35),
-          ),
-        ),
-        BigButton(
-          l.sendCode,
-          onPressed: () {
-            final box = context.findRenderObject()! as RenderBox;
-            share.Share.share(
-              l.codeMessage(shown),
-              // Needed on an iPad.
-              sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size,
-            );
-          },
-        ),
-      ],
-    );
-  }
 }
 
 /// One person's last week, and what was said.

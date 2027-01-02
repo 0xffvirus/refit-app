@@ -16,7 +16,6 @@ import '../../utils/undo.dart';
 import '../../utils/world.dart';
 import '../../widgets/ui.dart';
 import '../recipes/recipe_bits.dart';
-import '../workout/workout_bits.dart';
 import 'coach_bits.dart';
 import 'helping_screen.dart';
 import 'sharing_screen.dart';
@@ -421,20 +420,17 @@ class _VisitState extends State<_Visit> {
         ProgramWeek(program),
         if (note.taken == null) ...[
           _answers(
-            no: (l.lookFirst, () => _look(l, program)),
+            no: (
+              l.lookFirst,
+              () => lookAt(context, program, title: l.programForYou),
+            ),
             yes: (
               l.useIt,
               () => _answer(
                 note,
                 true,
                 saying: l.programYours,
-                use: () async {
-                  final before = provider.program;
-                  await provider.saveProgram(program);
-                  return before == null
-                      ? null
-                      : () => provider.saveProgram(before);
-                },
+                use: () => provider.addProgram(program),
               ),
             ),
           ),
@@ -450,27 +446,6 @@ class _VisitState extends State<_Visit> {
       ],
     );
   }
-
-  Future<void> _look(AppLocalizations l, Program program) => showSheet<void>(
-    context,
-    Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final day in {...program.days}..remove(DayKind.rest)) ...[
-          SectionLabel(l.dayName(day)),
-          for (final item in program.listOf(day))
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-              child: Text(
-                l.listed([nameOf(l, item.exercise), planWords(l, item, 0)]),
-                style: const TextStyle(fontSize: 19, height: 1.3),
-              ),
-            ),
-        ],
-      ],
-    ),
-    title: l.programForYou,
-  );
 
   Widget _answers({
     required (String, VoidCallback) no,

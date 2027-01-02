@@ -52,6 +52,46 @@ void main() {
     expect(again.active!.items.single.exercise, 'squat');
   });
 
+  test('keeps several programs and changes between them', () async {
+    Program make(String name) =>
+        Program.make(TrainingSplit.full, 3, Kit.gym).copyWith(name: name);
+    List<String> names() => [for (final p in provider.programs) p.name];
+    // The one from before there could be several.
+    await provider.saveProgram(make('old'));
+    await provider.addProgram(make('a'));
+    final undoAdd = await provider.addProgram(make('b'));
+    expect(provider.program!.name, 'b');
+    expect(names(), ['old', 'a', 'b']);
+
+    final undo = await provider.useProgram(provider.programs[1]);
+    expect(provider.program!.name, 'a');
+    expect(names(), ['old', 'a', 'b'], reason: 'none changes its place');
+    await provider.saveProgram(provider.programs.last.copyWith(name: 'B'));
+    expect(provider.program!.name, 'a', reason: 'only the name changed');
+    expect(names(), ['old', 'a', 'B']);
+
+    final again = WorkoutProvider();
+    await again.load();
+    expect(again.program!.name, 'a');
+    expect([for (final p in again.programs) p.name], ['old', 'a', 'B']);
+
+    final back = await provider.removeProgram(provider.program!);
+    expect(provider.program!.name, 'old');
+    expect(names(), ['old', 'B']);
+    await back();
+    expect(provider.program!.name, 'a');
+    await undo();
+    expect(provider.program!.name, 'b');
+    await undoAdd();
+    expect(names(), ['old', 'a']);
+    for (final _ in [1, 2]) {
+      await provider.removeProgram(provider.programs.last);
+    }
+    await again.load();
+    expect(again.program, isNull);
+    expect(again.programs, isEmpty);
+  });
+
   test('offers last time set by set, until today goes another way', () async {
     await provider.start(items: [squat]);
     expect(provider.offer(provider.active!, squat), (weight: 20.0, reps: 6));

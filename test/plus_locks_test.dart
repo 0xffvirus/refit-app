@@ -11,6 +11,8 @@ import 'package:habit_game/screens/plus/plus_screen.dart';
 import 'package:habit_game/screens/progress/plan_screen.dart';
 import 'package:habit_game/screens/progress/week_screen.dart';
 import 'package:habit_game/screens/settings/look_screen.dart';
+import 'package:habit_game/screens/workout/import_program_screen.dart';
+import 'package:habit_game/screens/workout/programs_screen.dart';
 import 'package:habit_game/screens/workout/day_screen.dart';
 import 'package:habit_game/screens/workout/done_screen.dart';
 import 'package:habit_game/screens/workout/exercise_screen.dart';
@@ -56,13 +58,14 @@ void main() {
   /// Squats 40 days ago and today, and four weeks of food and weight.
   Future<void> full() async {
     final db = DatabaseService();
-    await db.saveProgram(
+    await db.savePrograms(
       Program(
         split: TrainingSplit.ppl,
         kit: Kit.gym,
         days: List.filled(7, DayKind.legs),
         lists: {...Program.suggested(Kit.gym), DayKind.legs: _items},
       ),
+      const [],
     );
     for (final (id, ago, kg) in [('old', 40, 90.0), ('new', 0, 100.0)]) {
       final at = addDays(today, -ago);
@@ -163,6 +166,32 @@ void main() {
     store.active = true;
     await show(tester, const NewProgramScreen());
     await tap(tester, 'Upper, lower');
+    expect(plus, findsNothing);
+  });
+
+  testWidgets('two programs are free', (tester) async {
+    final context = await show(tester, const ProgramsScreen());
+    await tap(tester, 'Import');
+    expect(find.byType(ImportProgramScreen), findsOneWidget);
+    Navigator.pop(tester.element(find.byType(ImportProgramScreen)));
+    final workouts = context.read<WorkoutProvider>();
+    await tester.runAsync(
+      () => workouts.addProgram(Program.make(TrainingSplit.full, 3, Kit.gym)),
+    );
+    await settle(tester);
+    for (final button in ['Import', 'New program']) {
+      await tap(tester, button);
+      expect(plus, findsOneWidget);
+      Navigator.pop(tester.element(plus));
+      await settle(tester);
+    }
+
+    store.active = true;
+    await show(tester, const ProgramsScreen());
+    await tester.runAsync(
+      () => workouts.addProgram(Program.make(TrainingSplit.full, 3, Kit.gym)),
+    );
+    await tap(tester, 'Import');
     expect(plus, findsNothing);
   });
 

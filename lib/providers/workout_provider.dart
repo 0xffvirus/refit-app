@@ -6,6 +6,7 @@ import '../services/database_service.dart';
 import '../services/notification_service.dart';
 import '../utils/dates.dart';
 import '../utils/exercises.dart';
+import '../utils/undo.dart';
 import '../utils/units.dart';
 
 /// The most weight a set suggests someone could lift once (Epley).
@@ -29,10 +30,16 @@ class WorkoutProvider extends ChangeNotifier {
   List<Workout> _workouts = [];
   List<WorkoutSet> _sets = [];
   Program? _program;
+  List<Program> _others = [];
   bool loaded = false;
 
-  /// Null until someone makes one.
+  /// The one in use. Null until someone makes one.
   Program? get program => _program;
+
+  /// All of them, in the order they were added, so that none changes places
+  /// when it is used.
+  List<Program> get programs =>
+      [?_program, ..._others]..sort((a, b) => a.id.compareTo(b.id));
 
   /// Newest first.
   List<Workout> get workouts => _workouts;
@@ -56,14 +63,53 @@ class WorkoutProvider extends ChangeNotifier {
     _workouts = await _db.fetchWorkouts();
     _sets = await _db.fetchWorkoutSets();
     _program = await _db.fetchProgram();
+    _others = await _db.fetchOtherPrograms();
     loaded = true;
     notifyListeners();
   }
 
-  Future<void> saveProgram(Program program) async {
+  /// Keeps what was changed in [program], in use or not.
+  Future<void> saveProgram(Program program) =>
+      _others.any((p) => p.id == program.id)
+      ? _putPrograms(_program, [
+          for (final p in _others) p.id == program.id ? program : p,
+        ])
+      : _putPrograms(program, _others);
+
+  /// Uses a new [program], and keeps the one there was.
+  Future<Undo> addProgram(Program program) =>
+      _change(program.copyWith(id: _uuid.v7()), [..._others, ?_program]);
+
+  /// Changes to another of [programs].
+  Future<Undo> useProgram(Program program) => _change(program, [
+    for (final p in programs)
+      if (p.id != program.id) p,
+  ]);
+
+  /// The next one is used when it was the one in use.
+  Future<Undo> removeProgram(Program program) {
+    final left = [
+      for (final p in programs)
+        if (p.id != program.id) p,
+    ];
+    final used = program.id == _program?.id ? left.firstOrNull : _program;
+    return _change(used, [
+      for (final p in left)
+        if (p.id != used?.id) p,
+    ]);
+  }
+
+  Future<Undo> _change(Program? program, List<Program> others) async {
+    final (was, before) = (_program, _others);
+    await _putPrograms(program, others);
+    return () => _putPrograms(was, before);
+  }
+
+  Future<void> _putPrograms(Program? program, List<Program> others) async {
     _program = program;
+    _others = others;
     notifyListeners();
-    await _db.saveProgram(program);
+    await _db.savePrograms(program, others);
   }
 
   /// Oldest first.

@@ -86,3 +86,38 @@ Deno.test("counts the parts of the app and nothing else", () => {
     assertEquals(ok({ ...count, ...bad }), false);
   }
 });
+
+Deno.test("a program can be given without a name", () => {
+  const item = { exercise: "squat", sets: 3, reps: 8, rest: 90 };
+  const week = Array.from({ length: 7 }, () => "Push A, heavy on the chest");
+  const program = {
+    split: "own",
+    kit: "gym",
+    days: week,
+    lists: { [week[0]]: [item] },
+  };
+  const give = { do: "give_program", source: "p1", program };
+  const parsed = Request_.parse({ ...give, program: { ...program, id: "x" } });
+  // What is not the program stays behind.
+  assertEquals(
+    parsed.do === "give_program" && parsed.program,
+    { name: "", ...program },
+  );
+  for (
+    const bad of [
+      { name: "x".repeat(41) },
+      { days: week.slice(1) },
+      { lists: { A: Array(21).fill(item) } },
+      { lists: { A: [{ ...item, sets: 0 }] } },
+      { lists: { A: [{ ...item, exercise: "x".repeat(61) }] } },
+    ]
+  ) {
+    assertEquals(ok({ ...give, program: { ...program, ...bad } }), false);
+  }
+  assertEquals(ok({ do: "get_program", code: makeCode() }), true);
+  assertEquals(ok({ do: "get_program", code: "abc" }), false);
+  assertEquals(
+    ok({ do: "report_program", code: makeCode(), why: "rude" }),
+    true,
+  );
+});

@@ -299,6 +299,11 @@ const _specs = <String, _TableSpec>{
     },
     required: {'id', 'kind', 'started_at', 'ended_at'},
   ),
+  'other_programs': _TableSpec(
+    sinceVersion: 14,
+    columns: {'id': _text, 'data': _text},
+    required: {'id', 'data'},
+  ),
 };
 
 /// Tables included in a backup, in insertion (parent-before-child) order.
@@ -417,6 +422,7 @@ ParsedBackup parseBackup(String jsonStr, {required int currentVersion}) {
   _checkReadable(tables, 'recipes', Recipe.fromMap);
   _checkReadable(tables, 'workouts', Workout.fromMap);
   _checkReadable(tables, 'program', Program.fromMap);
+  _checkReadable(tables, 'other_programs', Program.fromMap);
 
   return ParsedBackup(
     version: version,

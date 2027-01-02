@@ -27,7 +27,7 @@ import 'backup_codec.dart';
 import 'photo_store.dart';
 
 const _databaseName = 'habit_game.db';
-const _databaseVersion = 13;
+const _databaseVersion = 14;
 
 // Layout of a backup zip.
 const _backupJsonName = 'backup.json';
@@ -268,6 +268,7 @@ class DatabaseService {
     await _addVersion11(db);
     await _addVersion12(db);
     await _addVersion13(db);
+    await _addVersion14(db);
   }
 
   /// Habit schedules, the food diary, workouts and fasting days.
@@ -433,7 +434,16 @@ class DatabaseService {
     if (oldVersion < 11) await _addVersion11(db);
     if (oldVersion < 12) await _addVersion12(db);
     if (oldVersion < 13) await _addVersion13(db);
+    if (oldVersion < 14) await _addVersion14(db);
   }
+
+  /// The programs that are kept beside the one in use.
+  Future<void> _addVersion14(Database db) => db.execute('''
+    CREATE TABLE other_programs (
+      id TEXT PRIMARY KEY,
+      data TEXT NOT NULL
+    )
+  ''');
 
   /// Workouts from Apple Health.
   Future<void> _addVersion13(Database db) => db.execute('''
@@ -1065,13 +1075,24 @@ class DatabaseService {
     return rows.isEmpty ? null : Program.fromMap(rows.first);
   }
 
-  Future<void> saveProgram(Program program) async {
+  Future<List<Program>> fetchOtherPrograms() async {
     final db = await database;
-    await db.insert(
-      'program',
-      program.toMap(),
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    return [
+      for (final row in await db.query('other_programs')) Program.fromMap(row),
+    ];
+  }
+
+  /// The one in use and the [others], in place of all there were.
+  Future<void> savePrograms(Program? program, List<Program> others) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete('program');
+      await txn.delete('other_programs');
+      if (program != null) await txn.insert('program', program.toMap());
+      for (final other in others) {
+        await txn.insert('other_programs', {...other.toMap(), 'id': other.id});
+      }
+    });
   }
 
   // ── Fasting ──

@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import '../models/food_entry.dart';
+import '../models/program.dart';
+import '../utils/program_import.dart';
 import '../utils/units.dart';
 import 'plus_service.dart';
 import 'usage.dart';
@@ -193,6 +195,45 @@ class RefitAi {
     });
     try {
       return Told.fromJson(answer);
+    } catch (_) {
+      throw const AiException(AiProblem.failed);
+    }
+  }
+
+  /// The program in the PNG [pictures], or null when there is none.
+  Future<Program?> readProgram(
+    List<Uint8List> pictures, {
+    required bool arabic,
+  }) async {
+    final answer = await _ask({
+      'kind': 'program',
+      'language': arabic ? 'ar' : 'en',
+      'images': [for (final p in pictures) base64Encode(p)],
+    });
+    int? known(Object? n, [int least = 1]) =>
+        (n as num) < least ? null : n.round();
+    try {
+      final days = <BroughtDay>[
+        for (final day in answer['days'] as List)
+          (
+            title: day['name'] as String,
+            weekday: (day['weekday'] as num?)?.round(),
+            items: [
+              for (final e in day['exercises'] as List)
+                itemNamed(
+                  e['name'] as String,
+                  sets: known(e['sets']),
+                  reps: known(e['reps']),
+                  seconds: known(e['seconds']),
+                  rest: known(e['rest'], 0),
+                  linked: e['superset'] as bool,
+                ),
+            ],
+          ),
+      ];
+      return days.isEmpty
+          ? null
+          : programOfDays(answer['name'] as String, days);
     } catch (_) {
       throw const AiException(AiProblem.failed);
     }

@@ -31,11 +31,13 @@ const Day = z.object({
 const Sees = z.array(z.enum(SHARES)).max(SHARES.length);
 
 const Program = z.object({
+  name: z.string().trim().max(40).default(""),
   split: words(20),
   kit: words(20),
-  days: z.array(words(20)).length(7),
+  // One that came from elsewhere has days with names of their own.
+  days: z.array(words(40)).length(7),
   lists: z.record(
-    words(20),
+    words(40),
     z.array(z.object({
       exercise: words(60),
       sets: z.int().min(1).max(20),
@@ -158,7 +160,16 @@ export const Request_ = z.discriminatedUnion("do", [
 
   z.object({ do: z.literal("leave") }),
 
-  // These two come with a key of their own, not with the person's.
+  // Programs come with a key that is only for them, and need no name.
+  z.object({
+    do: z.literal("give_program"),
+    source: words(60),
+    program: Program,
+  }),
+  z.object({ do: z.literal("get_program"), code }),
+  z.object({ do: z.literal("report_program"), code, why: Why }),
+
+  // So do the counts. The last one is for either key.
   z.object({
     do: z.literal("count"),
     day: z.iso.date().refine(isRecent),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart' as share;
 import '../../l10n/app_localizations.dart';
 import '../../models/people.dart';
 import '../../models/program.dart';
@@ -126,7 +127,7 @@ class Headline extends StatelessWidget {
   );
 }
 
-String _problemText(AppLocalizations l, PeopleProblem problem) =>
+String peopleProblemText(AppLocalizations l, PeopleProblem problem) =>
     switch (problem) {
       PeopleProblem.gone => l.peopleGone,
       PeopleProblem.limit => l.peopleLimit,
@@ -151,7 +152,7 @@ Future<bool> tryPeople(
         context,
         e.problem == PeopleProblem.gone && gone != null
             ? gone
-            : _problemText(l, e.problem),
+            : peopleProblemText(l, e.problem),
       );
     }
     return false;
@@ -488,6 +489,93 @@ class ProgramWeek extends StatelessWidget {
             ),
           ),
         ],
+      ],
+    );
+  }
+}
+
+/// Every day of [program] with its exercises.
+Future<void> lookAt(
+  BuildContext context,
+  Program program, {
+  required String title,
+}) {
+  final l = AppLocalizations.of(context);
+  return showSheet<void>(
+    context,
+    Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final day in {...program.days}..remove(DayKind.rest)) ...[
+          SectionLabel(l.dayName(day)),
+          for (final item in program.listOf(day))
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+              child: Text(
+                l.listed([nameOf(l, item.exercise), planWords(l, item, 0)]),
+                style: const TextStyle(fontSize: 19, height: 1.3),
+              ),
+            ),
+        ],
+      ],
+    ),
+    title: title,
+  );
+}
+
+/// Six letters to give to somebody, and what they are for.
+class CodeSheet extends StatelessWidget {
+  final String code, note;
+
+  /// What is sent with the code in it.
+  final String Function(String code) message;
+
+  const CodeSheet(
+    this.code, {
+    super.key,
+    required this.note,
+    required this.message,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final shown = '${code.substring(0, 3)} ${code.substring(3)}';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          label: code.split('').join(' '),
+          excludeSemantics: true,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              shown,
+              textDirection: TextDirection.ltr,
+              style: const TextStyle(
+                fontSize: 76,
+                height: 1.2,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 4,
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 8, 4, 20),
+          child: Text(note, style: const TextStyle(fontSize: 19, height: 1.35)),
+        ),
+        BigButton(
+          l.sendCode,
+          onPressed: () {
+            final box = context.findRenderObject()! as RenderBox;
+            share.Share.share(
+              message(shown),
+              // Needed on an iPad.
+              sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size,
+            );
+          },
+        ),
       ],
     );
   }

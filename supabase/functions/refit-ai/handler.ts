@@ -63,6 +63,31 @@ export type Told = Omit<Heard, "items"> & {
   items: Omit<Heard["items"][number], "kcal" | "load">[];
 };
 
+/** A training program in pictures of another app, a note or a page. */
+export const Program = z.object({
+  name: z.string().describe("the program's own name, or empty"),
+  days: z.array(z.object({
+    name: z.string().describe("as written, such as Push A"),
+    weekday: z.number().nullable().describe(
+      "0 Sunday to 6 Saturday, only when the picture says it. Otherwise null",
+    ),
+    exercises: z.array(z.object({
+      name: z.string().describe(
+        "its usual English name with what it is done with, such as Bench Press (Dumbbell)",
+      ),
+      sets: z.number().describe("working sets, or 0 when not shown"),
+      reps: z.number().describe(
+        "repetitions of one set, the higher of a range, or 0",
+      ),
+      seconds: z.number().describe("for one that is held or timed, or 0"),
+      rest: z.number().describe("seconds of rest after a set, or -1"),
+      superset: z.boolean().describe(
+        "true when it is done together with the next one",
+      ),
+    })),
+  })),
+});
+
 const MAX_BODY = 4_000_000; // an app photo is about 1 MB
 const language = z.enum(["ar", "en"]);
 
@@ -92,6 +117,12 @@ export const AiRequestSchema = z.discriminatedUnion("kind", [
     habits: z.array(z.string().max(120)).max(40),
     exercises: z.array(z.string().max(60)).max(80),
     pounds: z.boolean().default(false),
+  }),
+  z.object({
+    kind: z.literal("program"),
+    user,
+    language,
+    images: z.array(z.string().regex(/^[A-Za-z0-9+/]+=*$/)).min(1).max(4), // PNG
   }),
 ]);
 export type AiRequest = z.infer<typeof AiRequestSchema>;
@@ -133,8 +164,12 @@ export async function handle(
 
     const answer = await deps.ask(request);
     if (answer) {
-      // A sentence nothing came out of does not count as a use.
-      if (request.kind === "tell" && isEmpty(answer as Told)) {
+      // What nothing came out of does not count as a use.
+      if (
+        request.kind === "tell" && isEmpty(answer as Told) ||
+        request.kind === "program" &&
+          (answer as z.infer<typeof Program>).days.length === 0
+      ) {
         await deps.giveBack(request.user, subscriber);
       }
       return Response.json(answer);
@@ -195,6 +230,32 @@ export function cleanMeal(meal: z.infer<typeof Meal>) {
     protein: amount(meal.protein, 1000),
     carbs: amount(meal.carbs, 1000),
     fat: amount(meal.fat, 1000),
+  };
+}
+
+/** Keeps only what the app can show: days with something to do in them. */
+export function cleanProgram(program: z.infer<typeof Program>) {
+  const whole = (n: number, min: number, max: number) =>
+    Math.round(Math.min(Math.max(n, min), max));
+  return {
+    name: program.name.trim().slice(0, 40),
+    days: program.days.map((day) => ({
+      name: day.name.trim().slice(0, 40),
+      weekday: day.weekday != null && Number.isInteger(day.weekday) &&
+          day.weekday >= 0 && day.weekday <= 6
+        ? day.weekday
+        : null,
+      exercises: day.exercises
+        .filter((e) => e.name.trim() !== "").slice(0, 20)
+        .map((e) => ({
+          name: e.name.trim().slice(0, 60),
+          sets: whole(e.sets, 0, 20),
+          reps: whole(e.reps, 0, 100),
+          seconds: whole(e.seconds, 0, 3600),
+          rest: whole(e.rest, -1, 600),
+          superset: e.superset,
+        })),
+    })).filter((day) => day.exercises.length > 0).slice(0, 12),
   };
 }
 

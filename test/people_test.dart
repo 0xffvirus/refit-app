@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:habit_game/models/habit.dart';
 import 'package:habit_game/models/people.dart';
+import 'package:habit_game/models/program.dart';
 import 'package:habit_game/providers/food_provider.dart';
 import 'package:habit_game/providers/habit_provider.dart';
 import 'package:habit_game/providers/recipe_provider.dart';
 import 'package:habit_game/providers/water_provider.dart';
+import 'package:habit_game/providers/workout_provider.dart';
 import 'package:habit_game/screens/coach/coach_screen.dart';
 import 'package:habit_game/screens/coach/helping_screen.dart';
 import 'package:habit_game/screens/coach/sharing_screen.dart';
@@ -14,6 +16,8 @@ import 'package:habit_game/screens/recipes/recipe_screen.dart';
 import 'package:habit_game/screens/recipes/shared_recipes_screen.dart';
 import 'package:habit_game/screens/settings/settings_screen.dart';
 import 'package:habit_game/screens/today/today_screen.dart';
+import 'package:habit_game/screens/workout/import_program_screen.dart';
+import 'package:habit_game/screens/workout/programs_screen.dart';
 import 'package:habit_game/services/database_service.dart';
 import 'package:habit_game/services/people.dart';
 import 'package:habit_game/utils/dates.dart';
@@ -44,6 +48,8 @@ class FakeServer {
 
   Iterable<Map<String, dynamic>> all(String what) =>
       asked.where((a) => a['do'] == what);
+
+  static bool _gives(Map<String, dynamic> a) => a['do'] == 'give_program';
 
   Future<http.Response> _answer(http.Request request) async {
     if (offline) throw http.ClientException('offline');
@@ -78,6 +84,8 @@ class FakeServer {
       'code' => {'code': 'R7K4M2'},
       'find' => {'name': 'Nora'},
       'look' => look,
+      'give_program' => {'code': 'R7K4M2'},
+      'get_program' => {'program': asked.lastWhere(_gives)['program']},
       'browse' => {'recipes': ask['before'] == null ? shared : <Object>[]},
       _ => <String, Object?>{},
     };
@@ -425,5 +433,73 @@ void main() {
       'recipe': 'r1',
     });
     expect(find.byType(RecipeScreen), findsNothing);
+  });
+
+  test('a code is found in a whole message', () {
+    for (final text in [
+      'R7K4M2',
+      ' r7k 4m2 ',
+      'A workout program for you. The code: R7K 4M2\nOpen Dibs.',
+      'برنامج تمارين لك. الرمز: R7K 4M2\nافتح دبس.',
+    ]) {
+      expect(codeIn(text), 'R7K4M2', reason: text);
+    }
+    expect(codeIn('R7K 4M'), isNull);
+    expect(codeIn(''), isNull);
+  });
+
+  testWidgets('a program goes to a friend with a code', (tester) async {
+    final context = await show(tester, const ProgramsScreen());
+    final workouts = Provider.of<WorkoutProvider>(context, listen: false);
+    await tester.runAsync(
+      () => workouts.addProgram(
+        Program.make(TrainingSplit.own, 3, Kit.gym).copyWith(
+          name: 'Strong',
+          days: List.filled(7, const DayKind('Push A')),
+          lists: {
+            const DayKind('Push A'): [
+              PlanItem.of('squat'),
+              PlanItem.of('Kettlebell halo'),
+            ],
+          },
+        ),
+      ),
+    );
+    await settle(tester);
+    await tester.tap(find.bySemanticsLabel('More').last);
+    await settle(tester);
+    await press(tester, 'Send to a friend');
+    expect(server.all('give_program'), isEmpty);
+    await press(tester, 'Make a code');
+    expect(find.text('R7K 4M2'), findsOneWidget);
+    Navigator.pop(tester.element(find.text('R7K 4M2')));
+    await settle(tester);
+
+    await press(tester, 'Import');
+    await tester.enterText(find.byType(TextField), 'Here: R7K 4M2, enjoy');
+    await press(tester, 'Get the program');
+    expect(server.all('get_program').single['code'], 'R7K4M2');
+    expect(find.text('Push A'), findsWidgets);
+    expect(find.textContaining('new to Dibs'), findsOneWidget);
+    // What isn't known can be swapped.
+    await press(tester, 'Kettlebell halo');
+    await tester.enterText(find.byType(TextField), 'bench press');
+    await settle(tester);
+    await tester.tap(find.text('Bench press').last);
+    await settle(tester);
+    await press(tester, 'Use this program');
+    expect(workouts.programs, hasLength(2));
+    expect(workouts.program!.name, 'Strong');
+    expect(
+      [
+        for (final i in workouts.program!.listOf(const DayKind('Push A')))
+          i.exercise,
+      ],
+      ['squat', 'bench_press'],
+    );
+
+    // Everything of it can be taken off the server.
+    await tester.runAsync(People.instance.leave);
+    expect(server.all('forget'), hasLength(1));
   });
 }

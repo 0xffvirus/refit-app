@@ -1,6 +1,7 @@
 import { assertEquals, assertThrows } from "@std/assert";
 import {
   cleanMeal,
+  cleanProgram,
   cleanTold,
   type Dependencies,
   handle,
@@ -283,4 +284,49 @@ Deno.test("a question without answers is no question", () => {
   assertEquals(ask([{ label: "A glass", say: "I drank a glass" }])?.options, [
     { label: "A glass", say: "I drank a glass" },
   ]);
+});
+
+Deno.test("keeps the days of a program that have something in them", async () => {
+  const exercise = {
+    name: " Squat (Barbell) ",
+    sets: 99,
+    reps: -1,
+    seconds: 0,
+    rest: 90.4,
+    superset: false,
+  };
+  const day = { name: "Legs", weekday: 9, exercises: [exercise] };
+  assertEquals(
+    cleanProgram({
+      name: "x".repeat(50),
+      days: [{ ...day, exercises: [{ ...exercise, name: " " }] }, day],
+    }),
+    {
+      name: "x".repeat(40),
+      days: [{
+        name: "Legs",
+        weekday: null,
+        exercises: [{
+          ...exercise,
+          name: "Squat (Barbell)",
+          sets: 20,
+          reps: 0,
+          rest: 90,
+        }],
+      }],
+    },
+  );
+
+  const program = { kind: "program", user, language: "en", images: ["aGk="] };
+  const found = { ask: () => Promise.resolve({ name: "", days: [day] }) };
+  assertEquals((await send(program, found)).calls, ["take free"]);
+  // Nothing in the picture is not a use.
+  const nothing = { ask: () => Promise.resolve({ name: "", days: [] }) };
+  assertEquals((await send(program, nothing)).calls, [
+    "take free",
+    "give back",
+  ]);
+  for (const images of [[], Array(5).fill("aGk="), ["<svg>"]]) {
+    assertEquals((await send({ ...program, images })).status, 400);
+  }
 });
