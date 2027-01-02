@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../providers/locale_provider.dart';
 import '../screens/settings/settings_sheets.dart' show appVersion;
 import '../utils/dates.dart';
+import 'database_service.dart';
 import 'people.dart';
 
 /// The parts of the app that are counted. The server knows the same names,
@@ -57,7 +58,17 @@ class Usage {
   Future<bool?> get allowed async =>
       (await SharedPreferences.getInstance()).getBool(_answerName);
 
+  /// A child can't agree to this in many countries.
+  Future<bool> get tooYoung async =>
+      ((await DatabaseService().fetchUserProfile()).age ?? 16) < 16;
+
   Future<void> allow(bool yes) async {
+    await _answer(yes);
+    if (yes) await count(Used.app);
+    await send();
+  }
+
+  Future<void> _answer(bool yes) async {
     final prefs = await SharedPreferences.getInstance();
     final key = prefs.getString(_keyName);
     // At the same time, so that two quick answers can't mix.
@@ -70,8 +81,6 @@ class Usage {
         prefs.remove(_daysName),
       ],
     ]);
-    if (yes) await count(Used.app);
-    await send();
   }
 
   List<String> _gone(SharedPreferences prefs) =>
@@ -101,6 +110,9 @@ class Usage {
   Future<void> _send() async {
     if (!available) return;
     final prefs = await SharedPreferences.getInstance();
+    // Here, because nothing leaves the phone any other way, and the age can be
+    // given, or come with a backup, after the yes.
+    if (prefs.containsKey(_keyName) && await tooYoung) await _answer(false);
     try {
       for (final key in _gone(prefs)) {
         await People.instance.ask({'do': 'forget'}, key: key);

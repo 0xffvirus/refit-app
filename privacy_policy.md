@@ -99,7 +99,7 @@ Dibs provides a backup and restore feature that exports your data and progress p
 
 ## Children's Privacy
 
-Dibs does not knowingly collect any personal information from children. The optional features that use the internet are not meant for children. Counting what is used is for people of 16 and over, and the app does not ask when the age in your profile is lower.
+Dibs does not knowingly collect any personal information from children. The optional features that use the internet are not meant for children. Counting what is used is for people of 16 and over, and the app does not ask or count when the age in your profile is lower.
 
 ## Your Rights
 

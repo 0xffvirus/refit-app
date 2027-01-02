@@ -49,7 +49,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _bands = <World, GlobalKey>{};
   World _top = World.done;
 
-  bool _health = false, _counted = false;
+  bool _health = false, _counted = false, _mayCount = false;
   DateTime? _lastCopy;
 
   @override
@@ -69,11 +69,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _load() async {
     final health = await HealthService().isEnabled;
     final counted = await Usage.instance.allowed ?? false;
+    final mayCount = Usage.instance.available && !await Usage.instance.tooYoung;
     final copy = (await SharedPreferences.getInstance()).getString(lastCopyKey);
     if (!mounted) return;
     setState(() {
       _health = health;
       _counted = counted;
+      _mayCount = mayCount;
       _lastCopy = copy == null ? null : DateTime.tryParse(copy);
     });
   }
@@ -210,7 +212,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               plus.isActive ? l.on : l.seeWhatItDoes,
                               () => _go(const PlusScreen()),
                             ),
-                          if (Usage.instance.available)
+                          if (_mayCount)
                             _Line(
                               l.helpImprove,
                               _counted ? l.on : l.off,

@@ -1,11 +1,14 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:habit_game/models/user_profile.dart';
+import 'package:habit_game/services/database_service.dart';
 import 'package:habit_game/services/people.dart';
 import 'package:habit_game/services/usage.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -17,7 +20,13 @@ void main() {
   var now = DateTime(2027, 1, 2, 12);
   late Usage usage;
 
-  setUp(() {
+  setUpAll(() {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  });
+
+  setUp(() async {
+    await DatabaseService.resetForTesting(path: inMemoryDatabasePath);
     SharedPreferences.setMockInitialValues({'app_locale': 'ar'});
     server = {};
     online = true;
@@ -64,6 +73,23 @@ void main() {
     expect(server.values.single, {
       '2027-01-02': {'app': 1, 'recipes': 2},
     });
+  });
+
+  test('under 16 a yes sends nothing and does not stay', () async {
+    await DatabaseService().updateUserProfile(UserProfile(age: 15));
+    await usage.allow(true);
+    expect(server, isEmpty);
+    expect(await usage.allowed, false);
+  });
+
+  test('an age under 16 after the yes erases what was sent', () async {
+    await usage.allow(true);
+    expect(server, hasLength(1));
+    await DatabaseService().updateUserProfile(UserProfile(age: 15));
+    await usage.count(Used.food);
+    await usage.send();
+    expect(server, isEmpty);
+    expect(await usage.allowed, false);
   });
 
   test('days without internet are sent later, for a week', () async {

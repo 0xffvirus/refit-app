@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../l10n/app_localizations.dart';
-import '../services/database_service.dart';
 import '../services/usage.dart';
 import '../utils/world.dart';
 import '../widgets/ui.dart';
@@ -12,9 +11,7 @@ import 'plus/plus_screen.dart' show privacyUrl;
 Future<void> askToCount(BuildContext context) async {
   final usage = Usage.instance;
   if (!usage.available || await usage.allowed != null) return;
-  // A child can't agree to this in many countries.
-  final age = (await DatabaseService().fetchUserProfile()).age;
-  if (age != null && age < 16) return;
+  if (await usage.tooYoung) return;
   // Something else is on top: the next start will do.
   if (!context.mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
   final l = AppLocalizations.of(context);
