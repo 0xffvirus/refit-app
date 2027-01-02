@@ -175,6 +175,7 @@ class WidgetService {
       for (final teller in _tellers) {
         final queue = Told.read(await HomeWidget.getWidgetData('told_$teller'));
         if (queue.isNotEmpty) taken[teller] = queue.last.n;
+        await HomeWidget.saveWidgetData('told_$teller', '[]');
       }
       await HomeWidget.saveWidgetData('day', jsonEncode({'taken': taken}));
       await refresh();

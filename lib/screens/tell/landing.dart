@@ -206,7 +206,7 @@ class Landing {
       world: World.move,
       art: said.amount > 0 ? 'plates' : 'dumbbell',
       big: said.amount > 0
-          ? '\u2066${formatNumber(said.amount, decimals: 2)} × $reps\u2069'
+          ? '\u2066${kilos(said.amount)} × $reps\u2069'
           : '\u2066× $reps\u2069',
       name: said.sets > 1
           ? l.listed([nameOf(l, said.which), l.setCount(said.sets)])

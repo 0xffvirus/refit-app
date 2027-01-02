@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import '../models/habit.dart';
 import '../models/people.dart';
 import '../models/program.dart';
 import '../models/recipe.dart';
@@ -44,6 +45,9 @@ class People extends ChangeNotifier {
 
   /// What the server last said, for when there is no internet.
   static const _lastName = 'people_last';
+
+  /// The habits that are kept from the coach.
+  static const _hiddenName = 'people_hidden';
 
   final http.Client _client;
   final String _endpoint;
@@ -162,6 +166,16 @@ class People extends ChangeNotifier {
     if (sees == null && mine?.coach != null) await sync();
   }
 
+  /// After something was done on the server. It is done, whether or not the
+  /// news comes back.
+  Future<void> _news() async {
+    try {
+      await sync();
+    } on PeopleException catch (e) {
+      debugPrint('Not synced yet: ${e.problem}');
+    }
+  }
+
   // ── A coach ──
 
   Future<String> makeCode() =>
@@ -193,13 +207,13 @@ class People extends ChangeNotifier {
   /// Ends it, from either side.
   Future<void> stop(String link) async {
     await _ask({'do': 'stop', 'link': link});
-    await sync();
+    await _news();
   }
 
   /// What is shared and said, and marks it as read.
   Future<Look> look(String link) async {
     final seen = await _read({'do': 'look', 'link': link}, lookFromJson);
-    await sync();
+    await _news();
     return seen;
   }
 
@@ -232,7 +246,7 @@ class People extends ChangeNotifier {
         null => null,
       },
     });
-    await sync();
+    await _news();
   }
 
   // ── Recipes ──
@@ -272,18 +286,18 @@ class People extends ChangeNotifier {
       },
       if (photo != null) 'photo': base64Encode(photo),
     });
-    await sync();
+    await _news();
   }
 
   Future<void> unpost(String recipe) async {
     await _ask({'do': 'unpost', 'source': recipe});
-    await sync();
+    await _news();
   }
 
   /// [link] is somebody one is connected with; that ends with it.
   Future<void> report(String why, {String? recipe, String? link}) async {
     await _ask({'do': 'report', 'why': why, 'recipe': ?recipe, 'link': ?link});
-    await sync();
+    await _news();
   }
 
   Future<void> block(String recipe) => _ask({'do': 'block', 'recipe': recipe});
@@ -300,6 +314,23 @@ class People extends ChangeNotifier {
   }
 
   // ── What the coach sees ──
+
+  /// The habits a coach can see. Prayer and Quran are never among them.
+  static Future<List<Habit>> habitsToShare() async => [
+    for (final h in await DatabaseService().fetchAllHabits())
+      if (!h.archived && !isPrayer(h.icon, h.name)) h,
+  ];
+
+  /// The ids of those the person keeps to themselves.
+  static Future<Set<String>> hiddenHabits() async => {
+    ...?(await SharedPreferences.getInstance()).getStringList(_hiddenName),
+  };
+
+  Future<void> hideHabits(Set<String> ids) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_hiddenName, [...ids]);
+    await sync();
+  }
 
   /// The last seven days of what is in [sees], today last. Prayer and Quran
   /// are never in it.
@@ -333,10 +364,11 @@ class People extends ChangeNotifier {
         same[key] = (same[key] ?? 0) + 1;
       }
     }
+    final hidden = await hiddenHabits();
     final habits = sees.contains(Share.habits)
         ? [
-            for (final h in await db.fetchAllHabits())
-              if (!h.archived && !isPrayer(h.icon, h.name)) h,
+            for (final h in await habitsToShare())
+              if (!hidden.contains(h.id)) h,
           ]
         : null;
     final done = {
@@ -369,7 +401,8 @@ class People extends ChangeNotifier {
             'habits': [
               // One for some days of the week is not missed on the others.
               for (final h in habits.take(40))
-                if (!h.isWeekly || done.contains((h.id, day)))
+                if (done.contains((h.id, day)) ||
+                    !h.isWeekly && h.isDueOn(DateTime.parse(day)))
                   {
                     'name': cut(h.name, 120),
                     'done': done.contains((h.id, day)),

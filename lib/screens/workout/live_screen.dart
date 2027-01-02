@@ -131,6 +131,13 @@ class _LiveScreenState extends State<LiveScreen> {
     super.dispose();
   }
 
+  /// The lock screen offers what is chosen here.
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    _tell();
+  }
+
   /// Keeps the lock screen up to date from the first rest on.
   void _tell() {
     final workout = _provider.active, rest = _provider.rest;
@@ -173,6 +180,10 @@ class _LiveScreenState extends State<LiveScreen> {
       case 'done':
         final workout = _provider.active;
         if (workout == null || _at == null || _provider.paused) return _hide();
+        // A second tap, before the card showed the next rest.
+        if (_provider.rest != null && _provider.restLeft > Duration.zero) {
+          return;
+        }
         _provider.setRest(0);
         await _done(workout, _provider.itemsOf(workout));
     }

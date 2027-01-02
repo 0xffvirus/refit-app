@@ -72,10 +72,11 @@ class _ConnectState extends State<_Connect> {
         () async => name = await People.instance.find(code),
         gone: l.codeGone,
       );
+      final habits = [for (final h in await People.habitsToShare()) h.name];
       if (!there || !mounted) return;
       final yes = await showSheet<bool>(
         context,
-        _Found(name),
+        _Found(habits),
         title: l.foundPerson(name),
         world: World.calm,
       );
@@ -159,9 +160,10 @@ class _ConnectState extends State<_Connect> {
 }
 
 class _Found extends StatelessWidget {
-  final String name;
+  /// By name, because only the person knows which ones are private.
+  final List<String> habits;
 
-  const _Found(this.name);
+  const _Found(this.habits);
 
   @override
   Widget build(BuildContext context) {
@@ -172,7 +174,10 @@ class _Found extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 0, 4, 20),
           child: Text(
-            l.foundNote,
+            [
+              l.foundNote,
+              if (habits.isNotEmpty) l.habitsTheySee(l.listed(habits)),
+            ].join('\n\n'),
             style: const TextStyle(fontSize: 20, height: 1.35),
           ),
         ),
@@ -282,11 +287,15 @@ class _VisitState extends State<_Visit> {
     _ => context.read<FitnessProvider>().macroTargets[goal.name] ?? 0,
   };
 
-  Future<void> _setGoal(GoalKind goal, double amount) async {
-    final fitness = context.read<FitnessProvider>();
+  static Future<void> _setGoal(
+    WaterProvider water,
+    FitnessProvider fitness,
+    GoalKind goal,
+    double amount,
+  ) async {
     switch (goal) {
       case GoalKind.water:
-        await context.read<WaterProvider>().setGoal(amount.round());
+        await water.setGoal(amount.round());
       case GoalKind.steps:
         await fitness.updateStepGoal(amount.round());
       case GoalKind.calories || GoalKind.protein:
@@ -309,7 +318,8 @@ class _VisitState extends State<_Visit> {
     Future<Undo?> Function()? use,
   }) async {
     final done = await _do(() => People.instance.answer(note.id, taken));
-    if (!done || !mounted) return;
+    if (!done) return;
+    // Also when the screen was left: the coach was told already.
     final back = taken ? await use?.call() : null;
     if (!mounted || saying == null) return;
     showMessage(
@@ -331,6 +341,8 @@ class _VisitState extends State<_Visit> {
     final look = goalLooks[goal]!;
     final unit = l.goalUnit(goal.name);
     final now = _goalNow(goal);
+    final water = context.read<WaterProvider>();
+    final fitness = context.read<FitnessProvider>();
     return _Card(
       world: look.world,
       children: [
@@ -370,8 +382,8 @@ class _VisitState extends State<_Visit> {
                 true,
                 saying: l.newGoalSet,
                 use: () async {
-                  await _setGoal(goal, note.amount);
-                  return () => _setGoal(goal, now);
+                  await _setGoal(water, fitness, goal, note.amount);
+                  return () => _setGoal(water, fitness, goal, now);
                 },
               ),
             ),

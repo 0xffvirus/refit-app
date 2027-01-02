@@ -91,7 +91,20 @@ void main() {
     expect(isPrayer('book', 'قرآن'), isTrue);
     expect(isPrayer('check', 'Pray on time'), isTrue);
     expect(isPrayer('mat', ''), isTrue);
-    expect(isPrayer('book', 'Read'), isFalse);
+    for (final name in [
+      'Fajr on time', 'Tahajjud', 'Witr', "Qur'an", 'Adhkar', 'Azkar', //
+      'Salat', 'Duha', 'أصلي الفجر', 'الوتر', 'سورة الكهف', 'ورد القرآن',
+      'الورد', 'أذكار الصباح', 'الصلوات الخمس', 'استغفار',
+    ]) {
+      expect(isPrayer('check', name), isTrue, reason: name);
+    }
+    for (final name in [
+      'Read', 'Gym', 'Salad', 'Surfing', 'Less stress', 'Call Aisha', //
+      'تمارين الظهر', 'أقل توتر', 'العشاء مبكراً', 'شراء الورود', 'المشي',
+      'وصلت مبكراً', 'صورة كل يوم',
+    ]) {
+      expect(isPrayer('check', name), isFalse, reason: name);
+    }
     expect(habitArt('book', 'Quran'), 'stand');
   });
 }

@@ -28,7 +28,8 @@ const _glassMl = 330;
 @pragma('vm:entry-point')
 Future<void> answerNotice(NotificationResponse response) async {
   DartPluginRegistrant.ensureInitialized();
-  final habit = response.payload ?? '';
+  final payload = response.payload ?? '';
+  final (:habit, :day) = aboutHabit(payload);
   final now = DateTime.now();
   final id = const Uuid().v4();
   switch (response.actionId) {
@@ -38,11 +39,19 @@ Future<void> answerNotice(NotificationResponse response) async {
       );
     case _tick when habit.isNotEmpty:
       await WidgetService.tellNotice(
-        (n) => Told(n: n, id: id, at: now, kind: 'habit', habit: habit),
+        (n) => Told(n: n, id: id, at: day ?? now, kind: 'habit', habit: habit),
       );
     case _later:
-      await NotificationService.instance._askAgain(habit);
+      await NotificationService.instance._askAgain(payload);
   }
+}
+
+/// What a habit reminder is about, from its payload: `id` or `id|2027-01-02`.
+/// The day comes as its noon, which belongs to it while fasting as well.
+({String habit, DateTime? day}) aboutHabit(String payload) {
+  final [habit, ...rest] = payload.split('|');
+  final day = DateTime.tryParse(rest.firstOrNull ?? '');
+  return (habit: habit, day: day?.copyWith(hour: 12));
 }
 
 class NotificationService {
@@ -342,7 +351,7 @@ class NotificationService {
             null,
             _android(_tick, isArabic),
             ios: const DarwinNotificationDetails(categoryIdentifier: _tick),
-            payload: r.habit,
+            payload: '${r.habit}|${dateKey(r.day)}',
           );
         }
         _scheduledHabits = wanted;
@@ -407,16 +416,16 @@ class NotificationService {
         ],
       );
 
-  /// Once more in an hour. Without a [habit] it is about water.
-  Future<void> _askAgain(String habit) async {
+  /// Once more in an hour. Without a [payload] it is about water.
+  Future<void> _askAgain(String payload) async {
     final isArabic =
         (await LocaleProvider.getSavedLocale()).languageCode == 'ar';
     final at = DateTime.now().add(const Duration(hours: 1));
-    if (habit.isEmpty) {
+    if (payload.isEmpty) {
       await _plugin.cancel(_waterAgainId);
       return _schedule((id: _waterAgainId, slot: 0, time: at), isArabic);
     }
-    final name = await WidgetService.habitName(habit);
+    final name = await WidgetService.habitName(aboutHabit(payload).habit);
     if (name == null) return;
     await _scheduleAt(
       _habitAgainId,
@@ -425,7 +434,7 @@ class NotificationService {
       null,
       _android(_tick, isArabic),
       ios: const DarwinNotificationDetails(categoryIdentifier: _tick),
-      payload: habit,
+      payload: payload,
     );
   }
 

@@ -29,9 +29,13 @@ const habitPictures = [
 ];
 const prayerPictures = ['stand', 'mat', 'lantern', 'mosque'];
 
+/// Only words that hardly mean anything else: not الظهر, which is also a back.
 final _prayer = RegExp(
-  r'قر[آا]ن|(^|\s|ال)صلا|صلّ|تراويح|[أا]ذكار|تهجد|قيام الليل|quran|\bpray|'
-  r'\bsalah|taraweeh|dhikr|athkar',
+  r'قر[آا]ن|(^|\s|ال)صل(ا|و)|صلّ|[أاي]صلي|تراويح|ذكار|تهج|قيام الليل|الفجر|'
+  r'(^|\s)(ال)?(وتر|ضحى|ورد)(\s|$)|سورة|سور |الكهف|تسبيح|استغفار|مسجد|'
+  r'qur.?an|koran|\bpray|\bsala[ht]|\bnamaz|tara[wv]ee?h|tahajj|\bfajr|\bwitr|'
+  r'\bd?h?uha\b|\bzuhr|\bdhuhr|\bmaghrib|\bisha\b|dhikr|zikr|a[tdz]h?kar|'
+  r'\bsurah?\b|\bkahf|tasbee?h|istighfar|mosque|masjid',
   caseSensitive: false,
 );
 

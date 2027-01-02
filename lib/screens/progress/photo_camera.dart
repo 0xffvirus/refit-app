@@ -54,6 +54,7 @@ class _PhotoCameraState extends State<PhotoCamera> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _clock?.cancel();
     _camera?.dispose();
+    _drop();
     super.dispose();
   }
 
@@ -108,6 +109,12 @@ class _PhotoCameraState extends State<PhotoCamera> with WidgetsBindingObserver {
     await _start();
   }
 
+  /// A photo that is not kept doesn't stay on the phone.
+  void _drop() {
+    if (_taken case final path?) File(path).delete().ignore();
+    _taken = null;
+  }
+
   void _stopClock() {
     _clock?.cancel();
     if (_left > 0 && mounted) setState(() => _left = 0);
@@ -137,7 +144,8 @@ class _PhotoCameraState extends State<PhotoCamera> with WidgetsBindingObserver {
     try {
       final photo = await camera.takePicture();
       HapticFeedback.heavyImpact();
-      if (mounted) setState(() => _taken = photo.path);
+      _taken = photo.path;
+      mounted ? setState(() {}) : _drop();
     } catch (e) {
       debugPrint('No photo: $e');
       if (mounted) {
@@ -293,16 +301,15 @@ class _PhotoCameraState extends State<PhotoCamera> with WidgetsBindingObserver {
 
   Widget _answer(AppLocalizations l, String taken) => Row(
     children: [
-      BigButton(
-        l.again,
-        quiet: true,
-        onPressed: () => setState(() => _taken = null),
-      ),
+      BigButton(l.again, quiet: true, onPressed: () => setState(_drop)),
       const SizedBox(width: 6),
       Expanded(
         child: BigButton(
           l.keepIt,
-          onPressed: () => Navigator.pop(context, taken),
+          onPressed: () {
+            _taken = null; // the screen before this one has it now
+            Navigator.pop(context, taken);
+          },
         ),
       ),
     ],

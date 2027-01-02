@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/habit.dart';
 import '../../models/people.dart';
 import '../../services/people.dart';
 import '../../utils/world.dart';
@@ -17,14 +18,34 @@ class SharingScreen extends StatefulWidget {
 
 class _SharingScreenState extends State<SharingScreen> {
   SharedDay? _today;
+  List<Habit> _habits = const [];
+  Set<String> _hidden = const {};
   bool _busy = false;
 
   @override
   void initState() {
     super.initState();
-    People.lastDays({...Share.values}).then((days) {
-      if (mounted) setState(() => _today = SharedDay.fromJson(days.last));
+    _load();
+  }
+
+  Future<void> _load() async {
+    final days = await People.lastDays({...Share.values});
+    final habits = await People.habitsToShare();
+    final hidden = await People.hiddenHabits();
+    if (!mounted) return;
+    setState(() {
+      _today = SharedDay.fromJson(days.last);
+      _habits = habits;
+      _hidden = hidden;
     });
+  }
+
+  Future<void> _hide(String habit, bool hide) async {
+    final hidden = hide ? {..._hidden, habit} : ({..._hidden}..remove(habit));
+    setState(() => _busy = true);
+    await tryPeople(context, () => People.instance.hideHabits(hidden));
+    await _load();
+    if (mounted) setState(() => _busy = false);
   }
 
   Future<void> _set(Set<Share> sees) async {
@@ -67,6 +88,25 @@ class _SharingScreenState extends State<SharingScreen> {
               ),
           ],
         ),
+        if (coach.sees.contains(Share.habits) && _habits.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(6, 20, 6, 10),
+            child: Text(
+              l.whichHabits,
+              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+            ),
+          ),
+          Panel.rows(
+            children: [
+              for (final habit in _habits)
+                ToggleRow(
+                  habit.name,
+                  value: !_hidden.contains(habit.id),
+                  onChanged: _busy ? null : (on) => _hide(habit.id, !on),
+                ),
+            ],
+          ),
+        ],
         const SizedBox(height: 14),
         BigButton(
           l.stopSharing,

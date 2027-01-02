@@ -2013,6 +2013,9 @@ class AppLocalizations {
     'يصل أكلك وماؤك وتمارينك وعاداتك لآخر سبعة أيام، وما يتغيّر فيها. لا يصل وزنك ولا القرآن والصلاة. ولا تُشارَك صورك أبداً. تغيّر هذا متى شئت.',
     'They will see your food, water, workouts and habits of the last seven days, as they change. Not your weight, and never Quran, prayer or your photos. You can change this at any time.',
   );
+  String habitsTheySee(String names) =>
+      _t('العادات التي تصل: $names', 'The habits they will see: $names');
+  String get whichHabits => _t('أي العادات؟', 'Which habits');
   String get connect => _t('موافق، ابدأ', 'Yes, connect');
   String get notThem => _t('شخص آخر', 'Not them');
   String get imTheCoach => _t('أنا من يتابع', 'I’m the coach');

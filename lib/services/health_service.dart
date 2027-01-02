@@ -70,7 +70,17 @@ class HealthService {
     }
   }
 
-  Future<void> syncCurrentWeek() async {
+  Future<void> _running = Future.value();
+
+  Future<void> syncCurrentWeek() => _running = _syncCurrentWeek();
+
+  /// Off, and nothing is being written any more.
+  Future<void> stop() async {
+    await setEnabled(false);
+    await _running.catchError((Object _) {});
+  }
+
+  Future<void> _syncCurrentWeek() async {
     if (!Platform.isIOS) return;
 
     final enabled = await isEnabled;

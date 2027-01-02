@@ -101,7 +101,15 @@ final habitReminderIds = [
   for (var i = 0; i < _maxHabitReminders; i++) _firstHabitId + i,
 ];
 
-typedef HabitReminder = ({int id, String habit, String name, DateTime time});
+/// [day] is the one it is about: one that waited for the quiet hours to end
+/// rings a day later.
+typedef HabitReminder = ({
+  int id,
+  String habit,
+  String name,
+  DateTime day,
+  DateTime time,
+});
 
 /// The next habit reminders in order of time, up to two weeks ahead. Habits
 /// in [doneToday] are skipped for today. One in the [quiet] hours waits until
@@ -115,7 +123,7 @@ List<HabitReminder> upcomingHabitReminders(
   DateTime now, {
   Quiet? quiet,
 }) {
-  final all = <({String habit, String name, DateTime time})>[
+  final all = <({String habit, String name, DateTime day, DateTime time})>[
     for (final habit in habits)
       if (habit.reminderMinutes case final minutes? when !habit.archived)
         for (var day = 0; day < 14; day++)
@@ -124,6 +132,7 @@ List<HabitReminder> upcomingHabitReminders(
             (
               habit: habit.id,
               name: habit.name,
+              day: addDays(now, day),
               time: afterQuiet(
                 quiet,
                 DateTime(now.year, now.month, now.day + day, 0, minutes),
@@ -134,7 +143,13 @@ List<HabitReminder> upcomingHabitReminders(
     ..sort((a, b) => a.time.compareTo(b.time));
   return [
     for (final (i, r) in upcoming.take(_maxHabitReminders).indexed)
-      (id: _firstHabitId + i, habit: r.habit, name: r.name, time: r.time),
+      (
+        id: _firstHabitId + i,
+        habit: r.habit,
+        name: r.name,
+        day: r.day,
+        time: r.time,
+      ),
   ];
 }
 

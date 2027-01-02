@@ -133,7 +133,7 @@ struct Day: Codable {
       default:
         break
       }
-      if item.kind != "undo", date.timeIntervalSince(item.date) < undoTime {
+      if item.kind != "undo", (0..<undoTime).contains(date.timeIntervalSince(item.date)) {
         day.undo = item
       }
     }

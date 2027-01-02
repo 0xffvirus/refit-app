@@ -10,7 +10,7 @@ import 'package:path/path.dart' as p;
 import 'app.dart';
 
 class _Camera extends CameraPlatform {
-  final String photo;
+  String photo;
   final List<CameraLensDirection> opened = [];
   bool allowed = true;
   int closed = 0;
@@ -146,6 +146,7 @@ void main() {
     tester,
   ) async {
     final photo = await show(tester);
+    camera.photo = last.copySync('${last.path}.jpg').path;
     expect(camera.opened, [CameraLensDirection.front]);
     expect(turned(tester), true);
 
@@ -172,8 +173,12 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     }
     await settle(tester);
+    // One that is not kept doesn't stay on the phone.
     await tester.tap(find.text('Again'));
+    await tester.runAsync(() => Future.delayed(const Duration(seconds: 1)));
     await tester.pump();
+    expect(File(camera.photo).existsSync(), false);
+    camera.photo = last.path;
     await tester.tap(find.bySemanticsLabel('Wait 10 seconds'));
     await tester.pump();
     await tester.tap(find.bySemanticsLabel('Take a photo'));

@@ -643,6 +643,7 @@ class _BodyScreenState extends State<BodyScreen> {
           '${DateTime.now().millisecondsSinceEpoch}.jpg';
       final folder = await PhotoStore.directory();
       await File(path).copy(PhotoStore.resolve(folder, name).path);
+      if (source == ImageSource.camera) File(path).delete().ignore();
       await fitness.saveBody(_withPhoto(was, name));
       if (!mounted) return;
       setState(() => _after = null);

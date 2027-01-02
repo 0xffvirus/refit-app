@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:habit_game/models/habit.dart';
 import 'package:habit_game/models/people.dart';
 import 'package:habit_game/providers/food_provider.dart';
 import 'package:habit_game/providers/habit_provider.dart';
@@ -8,12 +9,14 @@ import 'package:habit_game/providers/recipe_provider.dart';
 import 'package:habit_game/providers/water_provider.dart';
 import 'package:habit_game/screens/coach/coach_screen.dart';
 import 'package:habit_game/screens/coach/helping_screen.dart';
+import 'package:habit_game/screens/coach/sharing_screen.dart';
 import 'package:habit_game/screens/recipes/recipe_screen.dart';
 import 'package:habit_game/screens/recipes/shared_recipes_screen.dart';
 import 'package:habit_game/screens/settings/settings_screen.dart';
 import 'package:habit_game/screens/today/today_screen.dart';
 import 'package:habit_game/services/database_service.dart';
 import 'package:habit_game/services/people.dart';
+import 'package:habit_game/utils/dates.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
@@ -36,12 +39,16 @@ class FakeServer {
   };
   bool offline = false;
 
+  /// What doesn't get through.
+  String? lost;
+
   Iterable<Map<String, dynamic>> all(String what) =>
       asked.where((a) => a['do'] == what);
 
   Future<http.Response> _answer(http.Request request) async {
     if (offline) throw http.ClientException('offline');
     final ask = jsonDecode(request.body) as Map<String, dynamic>;
+    if (ask['do'] == lost) throw http.ClientException('lost');
     asked.add(ask);
     switch (ask['do']) {
       case 'share':
@@ -179,6 +186,18 @@ void main() {
     await habits.addHabit('Reading', icon: 'book');
     await habits.addHabit('Quran', icon: 'quran');
     await habits.addHabit('صلاة الضحى');
+    await habits.addHabit('Therapy');
+    await People.instance.hideHabits({habits.habits.last.id});
+    // One for a single day is not missed on the other six.
+    await habits.saveHabit(
+      Habit(
+        id: 'once',
+        name: 'Weigh in',
+        sortOrder: 9,
+        createdAt: DateTime.now(),
+        weekdays: 1 << (addDays(DateTime.now(), -1).weekday % 7),
+      ),
+    );
     final water = WaterProvider();
     await water.initialize();
     await water.addWater(600);
@@ -189,6 +208,7 @@ void main() {
     expect(days.last['habits'], [
       {'name': 'Reading', 'done': false},
     ]);
+    expect(days.where((d) => (d['habits'] as List).length == 2), [days[5]]);
     expect(days.last.keys, {'day', 'water', 'habits'});
     expect(await People.lastDays({}), everyElement(hasLength(1)));
   });
@@ -258,6 +278,38 @@ void main() {
     await press(tester, 'Undo');
     expect(water.dailyGoalMl, before);
     expect([for (final a in server.all('answer')) a['state']], ['yes', null]);
+  });
+
+  testWidgets('what was accepted holds when the news gets lost', (
+    tester,
+  ) async {
+    server.coach = makeCoach(
+      notes: [
+        note('w', 'goal', {'goal': 'water', 'amount': 3000}),
+      ],
+    );
+    final context = await show(tester, const CoachScreen());
+    final water = Provider.of<WaterProvider>(context, listen: false);
+    await tester.runAsync(water.initialize);
+    server.lost = 'mine';
+    await press(tester, 'Accept');
+    expect(server.all('answer').single['state'], 'yes');
+    expect(water.dailyGoalMl, 3000);
+  });
+
+  testWidgets('each habit can be kept from the coach', (tester) async {
+    server.coach = makeCoach(notes: []);
+    await tester.runAsync(() => HabitProvider().addHabit('Therapy'));
+    await show(tester, const SharingScreen());
+    await tester.dragUntilVisible(
+      find.text('Therapy'),
+      find.byType(Scrollable).first,
+      const Offset(0, -200),
+    );
+    await settle(tester);
+    await press(tester, 'Therapy');
+    final days = server.all('mine').last['days'] as List;
+    expect((days.last as Map)['habits'], isEmpty);
   });
 
   testWidgets('home says that a letter came', (tester) async {

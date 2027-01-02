@@ -1,8 +1,18 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:habit_game/models/habit.dart';
+import 'package:habit_game/services/notification_service.dart';
 import 'package:habit_game/services/reminder_schedule.dart';
 
 void main() {
+  test('an answer knows which day it is about', () {
+    expect(aboutHabit('h'), (habit: 'h', day: null));
+    expect(aboutHabit(''), (habit: '', day: null));
+    expect(aboutHabit('h|2026-12-31'), (
+      habit: 'h',
+      day: DateTime(2026, 12, 31, 12),
+    ));
+  });
+
   test('covers the coming days at local times, with unique ids', () {
     final reminders = upcomingReminders(DateTime(2026, 12, 31, 6));
 
@@ -81,12 +91,13 @@ void main() {
         quiet: night,
       );
       expect(
-        [for (final r in reminders.take(4)) (r.name, r.time)],
+        [for (final r in reminders.take(4)) (r.name, r.day.day, r.time)],
         [
-          ('early', DateTime(2026, 12, 31, 9, 15)),
-          ('noon', DateTime(2026, 12, 31, 12)),
-          ('late', DateTime(2027, 1, 1, 9, 15)),
-          ('early', DateTime(2027, 1, 1, 9, 15)),
+          ('early', 31, DateTime(2026, 12, 31, 9, 15)),
+          ('noon', 31, DateTime(2026, 12, 31, 12)),
+          // It is still about the evening before.
+          ('late', 31, DateTime(2027, 1, 1, 9, 15)),
+          ('early', 1, DateTime(2027, 1, 1, 9, 15)),
         ],
       );
     });

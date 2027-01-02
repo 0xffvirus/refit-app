@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:habit_game/models/program.dart';
 import 'package:habit_game/models/workout.dart';
@@ -167,6 +168,33 @@ void main() {
     expect(provider.active?.id, workout.id);
     expect(find.byType(LiveScreen), findsOneWidget);
     expect(find.text('Plank'), findsOneWidget);
+  });
+
+  testWidgets('Done on the lock screen doesn’t log during a rest', (
+    tester,
+  ) async {
+    final provider = await put(tester, const WorkoutTab());
+    await tap(tester, 'Start legs');
+    await settle(tester);
+    Future<void> done() async {
+      // It answers only after the set was written, which needs the pumps.
+      tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+        'dibs/live',
+        const StandardMethodCodec().encodeMethodCall(const MethodCall('done')),
+        (_) {},
+      );
+      await settle(tester);
+    }
+
+    await done();
+    final workout = provider.active!;
+    expect(provider.setsOf(workout.id), hasLength(1));
+    expect(provider.restLeft, greaterThan(Duration.zero));
+    await done();
+    expect(provider.setsOf(workout.id), hasLength(1));
+    provider.setRest(0);
+    await done();
+    expect(provider.setsOf(workout.id), hasLength(2));
   });
 
   testWidgets('a workout opened by mistake leaves nothing', (tester) async {

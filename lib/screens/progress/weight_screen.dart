@@ -8,7 +8,6 @@ import '../../l10n/app_localizations.dart';
 import '../../providers/fitness_provider.dart';
 import '../../services/database_service.dart';
 import '../../utils/dates.dart';
-import '../../utils/number_input.dart';
 import '../../utils/request_sequencer.dart';
 import '../../utils/units.dart';
 import '../../utils/world.dart';
@@ -99,9 +98,7 @@ class _WeightScreenState extends State<WeightScreen> with _Weights {
                       TopTitle(l.weight),
                       TopIcon(
                         'edit',
-                        goal == null
-                            ? l.goal
-                            : '${l.goal} ${formatNumber(goal, decimals: 1)}',
+                        goal == null ? l.goal : '${l.goal} ${weightOf(goal)}',
                         () => changeWeightGoal(context),
                       ),
                       TopIcon(
