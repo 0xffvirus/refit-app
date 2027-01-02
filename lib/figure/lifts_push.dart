@@ -136,7 +136,7 @@ SidePose Function(double) _fly({
   Leg leg = const Leg(Pt(36, _ankle), z: 14),
 }) => (p) {
   final s = _shoulder(hip, lean), u = dir(lean);
-  final a = lerp(4, 80, p) * rad;
+  final a = lerp(4, 62, p) * rad;
   final reach = 58 * cos(a) + 3;
   return _pose(
     p,
@@ -250,7 +250,7 @@ final _dipRails = _rails(const Pt(0, 104));
 
 // ── Over the head ──
 
-const _racked = Pt(20, 50), _raised = Pt(17.5, 55);
+const _raised = Pt(17.5, 55);
 
 /// Hands from beside the shoulders to over the head, from the front.
 FrontPose Function(double) _overhead({
@@ -368,9 +368,7 @@ SidePose Function(double) _extend({
   ),
 ]);
 
-/// Pushing down in front of a tower, as in the triceps pushdown.
-SidePose _pushed(double p) => _legacyPushdown(p);
-final SidePose Function(double) _legacyPushdown = _extend(
+final SidePose Function(double) _pushed = _extend(
   hip: _stand(6, 8),
   lean: 12,
   upper: 185,
@@ -380,9 +378,6 @@ final SidePose Function(double) _legacyPushdown = _extend(
 );
 
 const _seatLeg = _Leg(Pt(42, 8));
-
-/// The top of a push-up or a plank on the hands.
-const _high0 = 56.6;
 
 final _pushLifts = <String, Lift>{
   // ── Chest ──
@@ -635,7 +630,7 @@ final _pushLifts = <String, Lift>{
     _hungFly,
     effort: Effort.back,
     tell: 0.4,
-    kit: [_straps(const Pt(-14, 214))],
+    kit: [_straps(const Pt(58, 214))],
   ),
   'dumbbell_pullover': _lift(
     const {_chest: 1, _lats: 0.8, _triceps: 0.3},
@@ -726,8 +721,8 @@ final _pushLifts = <String, Lift>{
       _Kit<SidePose>(
         mid: (g, q) {
           for (final (off, color) in [
-            (-16.0, g.colors.gear2),
-            (-20.0, g.colors.gear),
+            (-13.5, g.colors.gear2),
+            (-17.5, g.colors.gear),
           ]) {
             g.pen(bar(_onTorso(q, 20, off), _onTorso(q, 50, off), 4), color);
           }
@@ -839,7 +834,7 @@ final _pushLifts = <String, Lift>{
     _burpeeHit,
     _burpee(0),
     tempo: (2.1, 0.15, 1.6, 0.3),
-    tell: 0.5,
+    tell: 0.36,
   ),
   'burpee_broad_jump': _lift(
     _burpeeHit,
@@ -849,14 +844,14 @@ final _pushLifts = <String, Lift>{
   ),
   'burpee_over_bar': _lift(
     _burpeeHit,
-    _burpee(64),
+    _burpee(72, 152),
     tempo: (2.1, 0.15, 1.6, 0.3),
     tell: 1,
     kit: [
       _Kit<SidePose>(
-        back: (g, _) => g.barbellFar(const Pt(52, 22.5)),
-        front: (g, _) => g.barbellNear(const Pt(52, 22.5)),
-        held: (_) => _round(const Pt(52, 22.5), 23),
+        back: (g, _) => g.barbellFar(const Pt(72, 22.5)),
+        front: (g, _) => g.barbellNear(const Pt(72, 22.5)),
+        held: (_) => _round(const Pt(72, 22.5), 23),
       ),
     ],
   ),
@@ -927,6 +922,7 @@ final _pushLifts = <String, Lift>{
         0,
         Pt(2, 30),
         -32,
+        head: 24,
         leg: _Leg(Pt(54, 8)),
         arm: _Arm(Pt(-34, 4), z: 20, flat: true, fore: 28),
       ),
@@ -934,6 +930,7 @@ final _pushLifts = <String, Lift>{
         1,
         Pt(2, 18),
         -36,
+        head: 26,
         leg: _Leg(Pt(54, 8)),
         arm: _Arm(Pt(-34, 4), z: 20, flat: true, fore: 28),
       ),
@@ -1400,7 +1397,7 @@ final _pushLifts = <String, Lift>{
   'dumbbell_kickback': _lift(
     _tricepsHit,
     _kickArm,
-    kit: [_bench(from: 4, to: 92, top: 46), _bells(both: false)],
+    kit: [_bench(from: -58, to: 92, top: 46), _bells(both: false)],
   ),
   'cable_triceps_kickback': _lift(
     _tricepsHit,
@@ -1459,7 +1456,7 @@ const _burpeeHit = {
 };
 
 /// Down to a push-up, back, and a jump that lands [far] ahead.
-SidePose Function(double) _burpee(double far) {
+SidePose Function(double) _burpee(double far, [double high = 126]) {
   const on = Pt(-4, 0);
   final push = _pushUp();
   return _film([
@@ -1491,7 +1488,7 @@ SidePose Function(double) _burpee(double far) {
     ),
     _Still(
       1,
-      Pt(far, 126),
+      Pt(far, high),
       4,
       leg: const _Leg.turned(176, 190, point: 40),
       arm: const _Arm.turned(24, 10),
@@ -1507,7 +1504,7 @@ final _hungFly = _film([
     40,
     head: -8,
     leg: const _Leg(Pt(-78, 10), heel: 40, toe: 40),
-    arm: const _Arm(Pt(30, 92), z: 12),
+    arm: const _Arm(Pt(54, 77), z: 12),
   ),
   _Still(
     1,
@@ -1515,7 +1512,7 @@ final _hungFly = _film([
     54,
     head: -12,
     leg: const _Leg(Pt(-78, 10), heel: 54, toe: 54),
-    arm: const _Arm(Pt(42, 78), z: 62, upper: 16, fore: 18),
+    arm: const _Arm(Pt(48, 71), z: 62, upper: 16, fore: 18),
   ),
 ]);
 

@@ -16,7 +16,7 @@ typedef _Hit = Map<Muscle, double>;
 typedef _Tempo = (double, double, double, double);
 
 const _lifting = (1.1, 0.4, 1.7, 0.4), _lowering = (1.8, 0.35, 1.1, 0.5);
-const _holding = (1.0, 5.0, 1.2, 0.6), _quick = (0.5, 0.08, 0.5, 0.08);
+const _holding = (1.0, 5.0, 1.2, 0.6);
 
 // ── Stills ──
 
@@ -361,7 +361,7 @@ FrontPose Function(double) _faces(List<_Face> faces, {bool hangs = false}) =>
         head: lerp(a.head, b.head, t),
         hangs: hangs,
         angle: p,
-        shadow: max(34, feet.reduce(max) + 14),
+        shadow: a.roll.abs() > 45 ? 76 : max(34, feet.reduce(max) + 14),
       );
     };
 
@@ -489,7 +489,7 @@ typedef _FaceKit = _Kit<FrontPose>;
 _SideKit _bar([double k = 1]) => _Kit(
   back: (g, q) => g.barbellFar(q.load, k),
   front: (g, q) => g.barbellNear(q.load, k),
-  held: (q) => _round(q.load, 23 * k),
+  held: (q) => _round(deep(q.load, -66), 23 * k),
 );
 
 /// A bar on rails.
@@ -503,7 +503,7 @@ _SideKit _smith(double x, [double k = 0.9]) => _Kit(
     g.barbellFar(q.load, k);
   },
   front: (g, q) => g.barbellNear(q.load, k),
-  held: (q) => _round(q.load, 23 * k),
+  held: (q) => _round(deep(q.load, -66), 23 * k),
   stands: [Pt(x - 16, 0), Pt(x + 16, 207)],
 );
 
