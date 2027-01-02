@@ -19,6 +19,7 @@ import '../../utils/food_art.dart';
 import '../../utils/number_input.dart';
 import '../../utils/world.dart';
 import '../../widgets/ui.dart';
+import '../plus/ai_consent.dart';
 import '../recipes/recipes_screen.dart';
 import 'barcode_screen.dart';
 import 'describe_meal_sheet.dart';
@@ -54,6 +55,7 @@ Future<void> describeMeal(BuildContext context, {required String meal}) async {
     FoodFormSheet(initial: guess, note: l.estimateNote),
   );
   if (food != null && context.mounted) await logFood(context, food, meal);
+  if (context.mounted) await offerPlus(context);
 }
 
 /// Finds a food and adds it to the open day of the diary.

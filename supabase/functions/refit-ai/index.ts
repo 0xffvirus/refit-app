@@ -26,7 +26,7 @@ const limit = (name: string, fallback: number) => {
 };
 
 // Plus has no monthly limit. This one only stops misuse.
-const PLUS_DAILY = limit("PLUS_DAILY", 200);
+const PLUS_DAILY = limit("PLUS_DAILY", 50);
 const FREE_MONTHLY = limit("FREE_MONTHLY", 5);
 // IDs are free to make up, so all free uses together have a daily ceiling.
 const FREE_DAILY_TOTAL = limit("FREE_DAILY_TOTAL", 100);

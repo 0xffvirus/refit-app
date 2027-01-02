@@ -91,6 +91,9 @@ class _TellScreenState extends State<TellScreen>
   List<Said?> _marked = const [];
   final _takenBack = <Said>{};
 
+  /// Whether the AI did something for them while this was open.
+  bool _helped = false;
+
   String _say = '', _note = '';
   List<_Pick> _picks = const [];
   String _answer = 'none';
@@ -241,6 +244,7 @@ class _TellScreenState extends State<TellScreen>
       }
     }
     if (!mounted || !live()) return;
+    if (landed.isNotEmpty || told.answer != 'none') _helped = true;
 
     _pet.be(Habitually.idle);
     setState(() {
@@ -470,50 +474,55 @@ class _TellScreenState extends State<TellScreen>
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
-      child: Scaffold(
-        backgroundColor: World.night.field,
-        body: InWorld(
-          World.night,
-          child: SafeArea(
-            minimum: const EdgeInsets.only(bottom: 14),
-            child: Stack(
-              key: _body,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: TopIcon(
-                          'close',
-                          l.close,
-                          () => Navigator.pop(context),
+    return PopScope(
+      onPopInvokedWithResult: (closed, _) {
+        if (closed && _helped) offerPlus(Navigator.of(context).context);
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: Scaffold(
+          backgroundColor: World.night.field,
+          body: InWorld(
+            World.night,
+            child: SafeArea(
+              minimum: const EdgeInsets.only(bottom: 14),
+              child: Stack(
+                key: _body,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: TopIcon(
+                            'close',
+                            l.close,
+                            () => Navigator.pop(context),
+                          ),
                         ),
                       ),
-                    ),
-                    Expanded(child: _scene(l)),
-                    if (!typing)
+                      Expanded(child: _scene(l)),
+                      if (!typing)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: _ground(l),
+                        ),
+                      const SizedBox(height: 12),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: _ground(l),
+                        child: MediaQuery.withClampedTextScaling(
+                          maxScaleFactor: 1.2,
+                          child: _composer(l),
+                        ),
                       ),
-                    const SizedBox(height: 12),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: MediaQuery.withClampedTextScaling(
-                        maxScaleFactor: 1.2,
-                        child: _composer(l),
-                      ),
-                    ),
-                    if (typing) const SizedBox(height: 10),
-                  ],
-                ),
-                if (_flying case final thing?) _flyingThing(thing),
-              ],
+                      if (typing) const SizedBox(height: 10),
+                    ],
+                  ),
+                  if (_flying case final thing?) _flyingThing(thing),
+                ],
+              ),
             ),
           ),
         ),

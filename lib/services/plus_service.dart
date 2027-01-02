@@ -59,10 +59,12 @@ class PlusService extends ChangeNotifier {
   }
 
   /// What is for sale, with prices from the store.
-  Future<({Package? yearly, Package? supporter})> offers() async {
+  Future<({Package? yearly, Package? monthly, Package? supporter})>
+  offers() async {
     final offering = (await Purchases.getOfferings()).current;
     return (
       yearly: offering?.annual,
+      monthly: offering?.monthly,
       supporter: offering?.getPackage(supporterPackage),
     );
   }

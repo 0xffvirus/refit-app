@@ -178,8 +178,8 @@ For a local release build you don't intend to distribute (e.g. `flutter run --re
 
 Everything that runs on the phone is free. Dibs Plus only pays for features with a running cost: turning a sentence you say or type into log entries, estimating a meal from a photo or a sentence, and writing a letter about your week. Builds without the keys below show nothing about payments.
 
-1. **App Store Connect:** a yearly auto-renewing subscription `refit_plus_yearly`, and a non-consumable `refit_supporter`.
-2. **RevenueCat:** an entitlement `plus` attached to the subscription only. In the current offering, the annual package holds the subscription and a custom package `supporter` holds the other product.
+1. **App Store Connect:** one subscription group with the auto-renewing `refit_plus_yearly` and `refit_plus_monthly`, and a non-consumable `refit_supporter`.
+2. **RevenueCat:** an entitlement `plus` attached to both subscriptions only. In the current offering, the annual and monthly packages hold them and a custom package `supporter` holds the other product.
 3. **Server:** a Supabase project, then
    ```bash
    supabase link
@@ -187,7 +187,7 @@ Everything that runs on the phone is free. Dibs Plus only pays for features with
    supabase secrets set AI_API_KEY=... REVENUECAT_SECRET_KEY=...   # a secret key that works with RevenueCat API v1
    supabase functions deploy refit-ai
    ```
-   `AI_API_KEY` is a DeepInfra key; set a spending limit there too. `PLUS_DAILY` (200, against misuse), `FREE_MONTHLY` (5) and `FREE_DAILY_TOTAL` (100, for everyone together) can be changed as secrets; the first two are also written in the app (`plus_screen.dart`).
+   `AI_API_KEY` is a DeepInfra key; set a spending limit there too. `PLUS_DAILY` (50, so that no subscriber costs more than they pay), `FREE_MONTHLY` (5) and `FREE_DAILY_TOTAL` (100, for everyone together) can be changed as secrets; the first two are also written in the app (`plus_screen.dart`).
 
    `AI_FOOD_MODEL` and `AI_TEXT_MODEL` choose other models, and `AI_BASE_URL` another service that speaks like OpenAI's chat completions and keeps to a JSON schema. A new service has to be named in `privacy_policy.md` and in the three texts that ask for permission (`aiConsent…`).
 4. **App:**

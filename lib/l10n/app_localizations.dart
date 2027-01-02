@@ -1173,25 +1173,36 @@ class AppLocalizations {
   // ── Dibs Plus ──
   String get appName => _t('دبس', 'Dibs');
   String get plus => _t('دبس بلس', 'Dibs Plus');
-  String get plusShort => _t('بلس', 'Plus');
-  String get free => _t('مجاني', 'Free');
-  String get plusTitle => _t(
-    'التطبيق مجاني. بلس يدفع تكلفة الذكاء الاصطناعي.',
-    'The app is free. Plus pays for the AI.',
-  );
+  String get plusTitle => _t('قلها، ودبس يسجّلها.', 'Say it. Dibs logs it.');
   String get plusMine =>
       _t('شكراً. أنت تبقيه يعمل.', 'Thank you. You keep it running.');
-  String get usesAMonth => _t(
-    'جملة أو صورة أو رسالة كل شهر',
-    'sentences, photos or letters a month',
+  String get plusSay => _t('قل يومك', 'Say your day');
+  String get plusSayNote => _t(
+    'جملة واحدة تسجّل الأكل والماء والعادات والتمرين',
+    'One sentence logs food, water, habits and sets',
   );
-  String get noMonthlyLimit => _t('بلا حدّ شهري', 'No monthly limit');
-  String usesADay(int most) => _t(
-    'الجمل والصور والرسائل، حتى $most في اليوم كي لا يسيء أحد استخدامها.',
-    'Sentences, photos and letters, up to $most a day so nobody can misuse it.',
+  String get plusSnap => _t('صوّر وجبتك', 'Snap your meal');
+  String get plusSnapNote => _t(
+    'تقدير السعرات والبروتين من صورة',
+    'Calories and protein, estimated from a photo',
+  );
+  String get plusLetter => _t('رسالة عن أسبوعك', 'A letter about your week');
+  String get plusLetterNote => _t(
+    'ما الذي تغيّر، وما تجربه بعد ذلك',
+    'What changed, and what to try next',
+  );
+  String plusLimits(int free, int most) => _t(
+    'مجاناً: $free مرات في الشهر. مع بلس: بلا حدّ شهري، وحتى $most في اليوم كي لا يسيء أحد استخدامها.',
+    'Free: $free uses a month. Plus: no monthly limit, and up to $most a day so nobody can misuse it.',
+  );
+  String yearSaves(String perMonth, int percent) => _t(
+    'أي \u2068$perMonth\u2069 في الشهر. توفّر \u2068$percent%\u2069.',
+    'That is $perMonth a month. You save $percent%.',
   );
   String plusForYear(String price) =>
       _t('بلس، \u2068$price\u2069 في السنة', 'Plus, $price a year');
+  String plusForMonth(String price) =>
+      _t('بلس، \u2068$price\u2069 في الشهر', 'Plus, $price a month');
   String get justThanks => _t('اشكرنا فقط', 'Just say thanks');
   String get justThanksNote => _t(
     'مرة واحدة. لا تضيف شيئاً، لكنها تساعد.',
@@ -1203,8 +1214,8 @@ class AppLocalizations {
     'Everything that is free today stays free, with no ads.',
   );
   String get renewNote => _t(
-    'يتجدد كل سنة إلى أن تلغيه من إعدادات حسابك في المتجر.',
-    'Renews every year until you cancel in your store account settings.',
+    'يتجدد تلقائياً. ألغه متى شئت من إعدادات حسابك في المتجر.',
+    'Renews by itself. Cancel any time in your store account settings.',
   );
   String get tryAgain => _t('حاول مرة أخرى', 'Try again');
   String get supporter => _t('ادعم التطبيق مرة واحدة', 'Support the app once');

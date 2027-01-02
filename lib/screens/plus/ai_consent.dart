@@ -54,6 +54,26 @@ String aiProblemText(AppLocalizations l, AiProblem problem) =>
       AiProblem.failed => l.aiFailed,
     };
 
+/// Shows Plus once ever: when someone closes the first thing the AI did for
+/// them. [context] has to outlive the screen that closes.
+Future<void> offerPlus(BuildContext context) async {
+  final plus = PlusService.instance;
+  if (!plus.hasAi || plus.isActive) return;
+  final prefs = await SharedPreferences.getInstance();
+  if (prefs.getBool('plus_offered') ?? false) return;
+  try {
+    // Later than this they are busy with something else.
+    final offers = await plus.offers().timeout(const Duration(seconds: 2));
+    if (offers.yearly == null && offers.monthly == null) return;
+  } on Exception catch (e) {
+    debugPrint('Plus is not offered now: $e');
+    return;
+  }
+  if (!context.mounted) return;
+  await prefs.setBool('plus_offered', true);
+  if (context.mounted) open(context, const PlusScreen());
+}
+
 /// Says what went wrong, and shows Plus once the free uses are gone.
 void showAiProblem(BuildContext context, AiProblem problem) {
   showMessage(context, aiProblemText(AppLocalizations.of(context), problem));

@@ -55,6 +55,9 @@ class _LetterScreenState extends State<LetterScreen> {
   AiProblem? _problem;
   bool _writing = false;
 
+  /// Whether the letter was written while this was open.
+  bool _helped = false;
+
   @override
   void initState() {
     super.initState();
@@ -86,6 +89,7 @@ class _LetterScreenState extends State<LetterScreen> {
       );
       // It counts as a use, so it is kept even when this was closed.
       done(letter);
+      _helped = true;
       if (mounted) setState(() => _letter = letter);
     } on AiException catch (e) {
       if (mounted) setState(() => _problem = e.problem);
@@ -102,112 +106,118 @@ class _LetterScreenState extends State<LetterScreen> {
     final l = AppLocalizations.of(context);
     const world = World.calm;
     final plus = _problem == AiProblem.limit && !PlusService.instance.isActive;
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
-      child: Scaffold(
-        backgroundColor: world.field,
-        body: InWorld(
-          world,
-          child: Stack(
-            children: [
-              // The ground goes on when the page is pulled up.
-              PositionedDirectional(
-                start: 0,
-                end: 0,
-                bottom: 0,
-                height: 120,
-                child: ColoredBox(color: world.deep),
-              ),
-              SafeArea(
-                bottom: false,
-                child: Column(
-                  children: [
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: TopIcon(
-                          'back',
-                          MaterialLocalizations.of(context).backButtonTooltip,
-                          () => Navigator.pop(context),
+    return PopScope(
+      onPopInvokedWithResult: (closed, _) {
+        if (closed && _helped) offerPlus(Navigator.of(context).context);
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.dark,
+        child: Scaffold(
+          backgroundColor: world.field,
+          body: InWorld(
+            world,
+            child: Stack(
+              children: [
+                // The ground goes on when the page is pulled up.
+                PositionedDirectional(
+                  start: 0,
+                  end: 0,
+                  bottom: 0,
+                  height: 120,
+                  child: ColoredBox(color: world.deep),
+                ),
+                SafeArea(
+                  bottom: false,
+                  child: Column(
+                    children: [
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: TopIcon(
+                            'back',
+                            MaterialLocalizations.of(context).backButtonTooltip,
+                            () => Navigator.pop(context),
+                          ),
                         ),
                       ),
-                    ),
-                    Expanded(
-                      child: LayoutBuilder(
-                        builder: (context, box) => SingleChildScrollView(
-                          child: ConstrainedBox(
-                            constraints: BoxConstraints(
-                              minHeight: box.maxHeight,
-                            ),
-                            child: ColoredBox(
-                              color: world.field,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 16,
-                                    ),
-                                    child: _paper(l),
-                                  ),
-                                  _signature(l, box.maxWidth),
-                                  ColoredBox(
-                                    color: world.deep,
-                                    child: Padding(
-                                      padding: EdgeInsets.fromLTRB(
-                                        20,
-                                        0,
-                                        20,
-                                        24 +
-                                            MediaQuery.paddingOf(
-                                              context,
-                                            ).bottom,
+                      Expanded(
+                        child: LayoutBuilder(
+                          builder: (context, box) => SingleChildScrollView(
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                minHeight: box.maxHeight,
+                              ),
+                              child: ColoredBox(
+                                color: world.field,
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
                                       ),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.stretch,
-                                        children: [
-                                          Text(
-                                            l.letterNote,
-                                            style: const TextStyle(
-                                              fontSize: 17,
-                                              height: 1.35,
+                                      child: _paper(l),
+                                    ),
+                                    _signature(l, box.maxWidth),
+                                    ColoredBox(
+                                      color: world.deep,
+                                      child: Padding(
+                                        padding: EdgeInsets.fromLTRB(
+                                          20,
+                                          0,
+                                          20,
+                                          24 +
+                                              MediaQuery.paddingOf(
+                                                context,
+                                              ).bottom,
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
+                                          children: [
+                                            Text(
+                                              l.letterNote,
+                                              style: const TextStyle(
+                                                fontSize: 17,
+                                                height: 1.35,
+                                              ),
                                             ),
-                                          ),
-                                          const SizedBox(height: 16),
-                                          BigButton(
-                                            _writing
-                                                ? l.writing
-                                                : plus
-                                                ? l.plus
-                                                : _letter == null
-                                                ? l.tryAgain
-                                                : l.writeAgain,
-                                            onPressed: _writing
-                                                ? null
-                                                : plus
-                                                ? () => open(
-                                                    context,
-                                                    const PlusScreen(),
-                                                  )
-                                                : _write,
-                                          ),
-                                        ],
+                                            const SizedBox(height: 16),
+                                            BigButton(
+                                              _writing
+                                                  ? l.writing
+                                                  : plus
+                                                  ? l.plus
+                                                  : _letter == null
+                                                  ? l.tryAgain
+                                                  : l.writeAgain,
+                                              onPressed: _writing
+                                                  ? null
+                                                  : plus
+                                                  ? () => open(
+                                                      context,
+                                                      const PlusScreen(),
+                                                    )
+                                                  : _write,
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

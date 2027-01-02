@@ -18,9 +18,9 @@ const _appleTermsUrl =
     'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 
 /// What the server allows: for free in a month, with Plus in a day.
-const _freeUses = 5, _plusUses = 200;
+const _freeUses = 5, _plusUses = 50;
 
-/// What Dibs Plus pays for, its price, and the one-time supporter purchase.
+/// What Dibs Plus pays for, its prices, and the one-time supporter purchase.
 class PlusScreen extends StatefulWidget {
   const PlusScreen({super.key});
 
@@ -29,11 +29,9 @@ class PlusScreen extends StatefulWidget {
 }
 
 class _PlusScreenState extends State<PlusScreen> {
-  late Future<({Package? yearly, Package? supporter})> _offers;
+  late Future<({Package? yearly, Package? monthly, Package? supporter})>
+  _offers;
   bool _busy = false;
-
-  /// Whether the squares show Plus, and not what is free.
-  bool _showPlus = true;
 
   @override
   void initState() {
@@ -121,11 +119,15 @@ class _PlusScreenState extends State<PlusScreen> {
   List<Widget> _plus(
     AppLocalizations l,
     PlusService plus,
-    AsyncSnapshot<({Package? yearly, Package? supporter})> offers,
+    AsyncSnapshot<({Package? yearly, Package? monthly, Package? supporter})>
+    offers,
   ) {
     final mine = plus.isActive;
-    final showPlus = mine || _showPlus;
-    final yearly = offers.data?.yearly;
+    final saving = _saving(l, offers.data);
+    final plans = [
+      if (offers.data?.yearly case final plan?) (plan, l.plusForYear),
+      if (offers.data?.monthly case final plan?) (plan, l.plusForMonth),
+    ];
     return [
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -140,54 +142,20 @@ class _PlusScreenState extends State<PlusScreen> {
           ),
         ),
       ),
-      const SizedBox(height: 24),
-      if (!mine) ...[
-        Row(
-          children: [
-            for (final (i, (label, plus)) in [
-              (l.free, false),
-              (l.plusShort, true),
-            ].indexed) ...[
-              if (i > 0) const SizedBox(width: 3),
-              Expanded(
-                child: Choice(
-                  label: label,
-                  selected: _showPlus == plus,
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    setState(() => _showPlus = plus);
-                  },
-                ),
-              ),
-            ],
-          ],
-        ),
-        const SizedBox(height: 12),
-      ],
-      ExcludeSemantics(child: _squares(showPlus ? 50 : _freeUses)),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(4, 10, 4, 18),
-        child: MergeSemantics(
-          child: Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 6,
-            children: [
-              Text(
-                showPlus ? l.noMonthlyLimit : '$_freeUses',
-                style: const TextStyle(
-                  fontSize: 38,
-                  height: 1.2,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              Text(
-                showPlus ? l.usesADay(_plusUses) : l.usesAMonth,
-                style: const TextStyle(fontSize: 18, height: 1.3),
-              ),
-            ],
+      const SizedBox(height: 20),
+      Panel.rows(
+        children: [
+          ItemRow(art: 'phone', title: l.plusSay, subtitle: l.plusSayNote),
+          ItemRow(art: 'camera', title: l.plusSnap, subtitle: l.plusSnapNote),
+          ItemRow(
+            art: 'letter',
+            title: l.plusLetter,
+            subtitle: l.plusLetterNote,
           ),
-        ),
+        ],
       ),
+      _note(l.plusLimits(_freeUses, _plusUses)),
+      const SizedBox(height: 18),
       if (!mine) ...[
         if (offers.connectionState != ConnectionState.done)
           BigButton(
@@ -196,17 +164,29 @@ class _PlusScreenState extends State<PlusScreen> {
             color: World.night.raised,
             onPressed: null,
           )
-        else if (yearly == null)
+        else if (plans.isEmpty)
           ..._noStore(l)
         else ...[
-          BigButton(
-            l.plusForYear(yearly.storeProduct.priceString),
-            quiet: true,
-            color: World.done.field,
-            ink: World.done.ink,
-            onPressed: _busy ? null : () => _buy(yearly, l.plusActive),
-          ),
-          _note(l.renewNote),
+          for (final (i, (plan, label)) in plans.indexed) ...[
+            if (i > 0) const SizedBox(height: 14),
+            BigButton(
+              label(plan.storeProduct.priceString),
+              quiet: true,
+              color: i == 0 ? World.done.field : World.night.raised,
+              ink: i == 0 ? World.done.ink : null,
+              onPressed: _busy ? null : () => _buy(plan, l.plusActive),
+            ),
+            if (i == 0 && saving != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  saving,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 18, height: 1.3),
+                ),
+              ),
+          ],
+          _note(l.renewNote, clear: true),
         ],
       ] else
         _note(l.renewNote),
@@ -226,37 +206,21 @@ class _PlusScreenState extends State<PlusScreen> {
     ),
   ];
 
-  /// One square for each free use, and all of them with Plus.
-  Widget _squares(int uses) => Column(
-    children: [
-      for (var row = 0; row < 5; row++) ...[
-        if (row > 0) const SizedBox(height: 4),
-        Row(
-          children: [
-            for (var i = row * 10; i < row * 10 + 10; i++) ...[
-              if (i % 10 > 0) const SizedBox(width: 4),
-              Expanded(
-                child: AspectRatio(
-                  aspectRatio: 1,
-                  child: AnimatedContainer(
-                    duration: Duration(
-                      milliseconds: MediaQuery.disableAnimationsOf(context)
-                          ? 0
-                          : 120 + i * 9,
-                    ),
-                    decoration: BoxDecoration(
-                      color: i < uses ? World.done.field : World.night.raised,
-                      borderRadius: BorderRadius.circular(9),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ],
-    ],
-  );
+  /// What a year comes to next to twelve months, when the store says so.
+  String? _saving(
+    AppLocalizations l,
+    ({Package? yearly, Package? monthly, Package? supporter})? offers,
+  ) {
+    final year = offers?.yearly?.storeProduct;
+    final month = offers?.monthly?.storeProduct;
+    final perMonth = year?.pricePerMonthString;
+    if (year == null || month == null || perMonth == null) return null;
+    if (year.currencyCode != month.currencyCode || month.price <= 0) {
+      return null;
+    }
+    final percent = (100 - year.price / (month.price * 12) * 100).floor();
+    return percent > 0 ? l.yearSaves(perMonth, percent) : null;
+  }
 
   Widget _thanks(AppLocalizations l, Package supporter) => InWorld(
     World.wine,
@@ -342,11 +306,16 @@ class _PlusScreenState extends State<PlusScreen> {
     ],
   );
 
-  Widget _note(String text) => Padding(
+  /// What someone agrees to by paying is [clear], not grey.
+  Widget _note(String text, {bool clear = false}) => Padding(
     padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
     child: Text(
       text,
-      style: TextStyle(fontSize: 17, height: 1.35, color: World.night.quiet),
+      style: TextStyle(
+        fontSize: 17,
+        height: 1.35,
+        color: clear ? null : World.night.quiet,
+      ),
     ),
   );
 }

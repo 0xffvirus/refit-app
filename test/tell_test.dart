@@ -6,6 +6,7 @@ import 'package:habit_game/providers/food_provider.dart';
 import 'package:habit_game/providers/habit_provider.dart';
 import 'package:habit_game/providers/water_provider.dart';
 import 'package:habit_game/providers/workout_provider.dart';
+import 'package:habit_game/screens/plus/plus_screen.dart';
 import 'package:habit_game/screens/progress/letter_screen.dart';
 import 'package:habit_game/screens/tell/landing.dart';
 import 'package:habit_game/screens/tell/tell_screen.dart';
@@ -329,6 +330,33 @@ void main() {
     expect(sent.last['text'], 'bench 80 for 8');
     expect(button('Undo: 500 ml'), findsOneWidget);
     expect(find.text('Bench press'), findsOneWidget);
+  });
+
+  testWidgets('Plus is shown once, after the first thing he did', (
+    tester,
+  ) async {
+    phone(tester);
+    final water = _told(items: [_item('water', '500 ml', 500)]);
+    final answers = ai([(200, _told()), (200, water), (200, water)]);
+    await tester.pumpWidget(refit(const Scaffold()));
+    await settle(tester);
+    Future<void> tell(String words) async {
+      open(tester.element(find.byType(Scaffold)), TellScreen(ai: answers));
+      await settle(tester);
+      await say(tester, words);
+      expect(find.byType(PlusScreen), findsNothing);
+      await tester.tap(button('Close'));
+      await settle(tester);
+    }
+
+    await tell('hmm');
+    expect(find.byType(PlusScreen), findsNothing);
+    await tell('Drank 500 ml');
+    expect(find.byType(PlusScreen), findsOneWidget);
+    await tester.tap(button('Back'));
+    await settle(tester);
+    await tell('Drank 500 ml');
+    expect(find.byType(PlusScreen), findsNothing);
   });
 
   testWidgets('a sample only fills the field', (tester) async {
