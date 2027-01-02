@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -25,6 +26,9 @@ mixin _Weights<T extends StatefulWidget> on State<T> {
   final _loads = RequestSequencer();
   Map<String, double>? weight;
 
+  /// The point that is picked, or null for the last one.
+  int? _at;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -40,7 +44,11 @@ mixin _Weights<T extends StatefulWidget> on State<T> {
       DateTime(2000),
       DateTime.now(),
     );
-    if (mounted && _loads.isCurrent(token)) setState(() => weight = all);
+    if (!mounted || !_loads.isCurrent(token) || mapEquals(all, weight)) return;
+    setState(() {
+      weight = all;
+      _at = null;
+    });
   }
 }
 
@@ -56,7 +64,6 @@ class _WeightScreenState extends State<WeightScreen> with _Weights {
   static const _foot = 108.0;
 
   int? _range = 91;
-  int? _at;
 
   @override
   Widget build(BuildContext context) {
@@ -66,7 +73,7 @@ class _WeightScreenState extends State<WeightScreen> with _Weights {
     final points = weight == null
         ? const <WeightPoint>[]
         : weightPoints(weight, _range);
-    final at = (_at ?? points.length - 1).clamp(0, points.length);
+    final at = _at ?? points.length - 1;
     final bottom = MediaQuery.viewPaddingOf(context).bottom;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,

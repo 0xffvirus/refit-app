@@ -64,6 +64,8 @@ class Landing {
   /// Null when there is nothing in the app that fits it.
   Future<Landed?> log(Said said) async {
     final today = addDays(DateTime.now(), 0);
+    // While fasting, the day of habits, mood and sleep lasts until dawn.
+    final day = _habits.today;
     switch (said.kind) {
       case SaidKind.water:
         final ml = said.amount.round();
@@ -101,7 +103,7 @@ class Landing {
         final habit = _habits.habits
             .where((h) => h.name == said.which)
             .firstOrNull;
-        return habit == null ? null : _habit(said, habit, today);
+        return habit == null ? null : _habit(said, habit, day);
       case SaidKind.set:
         return _set(said, today);
       case SaidKind.weight:
@@ -127,7 +129,7 @@ class Landing {
       case SaidKind.sleep:
         final minutes = (said.amount * 60).round();
         // Only the length was said, so the time of waking up stays.
-        final wake = _habits.getDailyLogForDate(today)?.wake ?? 7 * 60;
+        final wake = _habits.getDailyLogForDate(day)?.wake ?? 7 * 60;
         return Landed(
           said,
           world: World.calm,
@@ -136,7 +138,7 @@ class Landing {
           name: l.sleep,
           act: PetAct.yawn,
           undo: await _habits.saveDailyLog(
-            date: today,
+            date: day,
             night: (wake - minutes, wake),
           ),
         );
@@ -149,18 +151,18 @@ class Landing {
           big: l.moodLabels[mood],
           name: l.moodToday,
           act: PetAct.nod,
-          undo: await _habits.saveDailyLog(date: today, mood: mood),
+          undo: await _habits.saveDailyLog(date: day, mood: mood),
         );
     }
   }
 
-  Future<Landed> _habit(Said said, Habit habit, DateTime today) async {
-    final was = _habits.progressOn(habit, today);
+  Future<Landed> _habit(Said said, Habit habit, DateTime day) async {
+    final was = _habits.progressOn(habit, day);
     final now = (said.amount < 1 || habit.target == 1)
         ? habit.target
         : (was + said.amount.round()).clamp(0, habit.target);
     final there = was >= habit.target;
-    if (!there) await _habits.setAmount(habit, today, now);
+    if (!there) await _habits.setAmount(habit, day, now);
     final art = habitArt(habit.icon, habit.name);
     return Landed(
       said,
@@ -179,7 +181,7 @@ class Landing {
           : art == 'dumbbell'
           ? PetAct.gym
           : PetAct.cheer,
-      undo: there ? null : () => _habits.setAmount(habit, today, was),
+      undo: there ? null : () => _habits.setAmount(habit, day, was),
     );
   }
 

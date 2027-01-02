@@ -213,6 +213,38 @@ void main() {
     });
   });
 
+  testWidgets('mood and sleep are taken back on their own, on the habit day', (
+    tester,
+  ) async {
+    // As after midnight while fasting, when the day is still yesterday.
+    final day = addDays(DateTime.now(), -1);
+    final habits = HabitProvider(clock: () => day);
+    await tester.pumpWidget(
+      refit(
+        ChangeNotifierProvider.value(value: habits, child: const Scaffold()),
+      ),
+    );
+    await tester.pump();
+    final context = tester.element(find.byType(Scaffold));
+    await tester.runAsync(() async {
+      await habits.addHabit('Reading', icon: 'book');
+      final landing = Landing(context);
+      await landing.log(
+        const Said(SaidKind.habit, amount: 0, which: 'Reading'),
+      );
+      expect(habits.progressOn(habits.habits.first, day), 1);
+
+      final mood = await landing.log(const Said(SaidKind.mood, amount: 4));
+      final sleep = await landing.log(const Said(SaidKind.sleep, amount: 7.5));
+      await mood!.undo!();
+      expect(habits.getDailyLogForDate(day)!.mood, 0);
+      expect(habits.getDailyLogForDate(day)!.sleepHours, 7.5);
+      await sleep!.undo!();
+      expect(habits.getDailyLogForDate(day)!.mood, 0);
+      expect(habits.getDailyLogForDate(day)!.sleepHours, 0);
+    });
+  });
+
   testWidgets('a spoken sentence lands, and one part is taken back', (
     tester,
   ) async {

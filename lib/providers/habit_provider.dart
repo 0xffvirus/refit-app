@@ -215,7 +215,7 @@ class HabitProvider extends ChangeNotifier {
   DailyLog? getDailyLogForDate(DateTime date) => _logs[dateKey(date)];
 
   /// Saves the parts that are given. [night] is when it began and ended, as in
-  /// [DailyLog.bed].
+  /// [DailyLog.bed]. Undo takes back only those parts.
   Future<Undo> saveDailyLog({
     required DateTime date,
     int? mood,
@@ -240,6 +240,19 @@ class HabitProvider extends ChangeNotifier {
         sleepQuality: quality ?? was.sleepQuality,
       ),
     );
-    return () => save(was);
+    return () {
+      final now = getDailyLogForDate(date) ?? was;
+      return save(
+        DailyLog(
+          id: now.id,
+          date: date,
+          mood: mood == null ? now.mood : was.mood,
+          sleepHours: night == null ? now.sleepHours : was.sleepHours,
+          bed: night == null ? now.bed : was.bed,
+          wake: night == null ? now.wake : was.wake,
+          sleepQuality: quality == null ? now.sleepQuality : was.sleepQuality,
+        ),
+      );
+    };
   }
 }

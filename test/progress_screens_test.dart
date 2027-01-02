@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:habit_game/models/workout.dart';
 import 'package:habit_game/providers/fitness_provider.dart';
 import 'package:habit_game/providers/workout_provider.dart';
+import 'package:habit_game/screens/progress/hill.dart';
 import 'package:habit_game/screens/progress/body_screen.dart';
 import 'package:habit_game/screens/progress/progress_screen.dart';
 import 'package:habit_game/screens/progress/week_screen.dart';
@@ -139,6 +140,20 @@ void main() {
     await tester.tap(find.text('Undo'));
     await settle(tester);
     expect(fitness.latestWeight!.weight, 80.5);
+  });
+
+  testWidgets('a picked weight is let go when it is deleted', (tester) async {
+    final fitness = await show(tester, const WeightScreen(), seed: full);
+    final hill = find.byType(Hill);
+    await tester.tapAt(tester.getTopLeft(hill) + const Offset(10, 200));
+    await settle(tester);
+    expect(find.text('84 kg'), findsOneWidget);
+    await tester.tapAt(tester.getTopRight(hill) + const Offset(-10, 200));
+    await settle(tester);
+    await tester.runAsync(() => fitness.removeWeight(today));
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.text('84 kg'), findsOneWidget);
   });
 
   testWidgets('a measure shows the change since last time', (tester) async {
