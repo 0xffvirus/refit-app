@@ -2,9 +2,12 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:habit_game/models/daily_log.dart';
+import 'package:habit_game/models/health_workout.dart';
 import 'package:habit_game/models/nutrition_entry.dart';
+import 'package:habit_game/models/step_entry.dart';
 import 'package:habit_game/models/weight_entry.dart';
 import 'package:habit_game/services/database_service.dart';
+import 'package:habit_game/services/health_service.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -84,6 +87,77 @@ void main() {
 
     await db.upsertWeightEntry(weight('m', week, 81));
     expect((await db.fetchWeightsForWeek(week)).single.weight, 81);
+  });
+
+  test('a night in stages, from a watch and a band, counts once', () {
+    DateTime at(int day, int hour, [int minute = 0]) =>
+        DateTime(2026, 9, day, hour, minute);
+    final nights = nightsOf([
+      // A band with one long sleep, and a watch with its stages.
+      (from: at(27, 23), to: at(28, 6)),
+      (from: at(28, 2), to: at(28, 3)),
+      (from: at(28, 5), to: at(28, 7)),
+      // Awake from 7 to 7:30, and then a little more.
+      (from: at(28, 7, 30), to: at(28, 8)),
+      // A nap is not a night, and nothing is nothing.
+      (from: at(28, 15), to: at(28, 16)),
+      (from: at(29, 1), to: at(29, 1)),
+      // After midnight belongs to the same morning.
+      (from: at(30, 1), to: at(30, 6, 30)),
+    ]);
+    expect(nights, {
+      at(28, 0): (hours: 8.5, bed: -60, wake: 480),
+      at(30, 0): (hours: 5.5, bed: 60, wake: 390),
+    });
+  });
+
+  test('a birthday later this year has not been yet', () {
+    final born = DateTime(1990, 10, 5);
+    expect(ageOn(DateTime(2026, 10, 4), born), 35);
+    expect(ageOn(DateTime(2026, 10, 5), born), 36);
+  });
+
+  test('the past never changes steps that are there', () async {
+    final week = (await db.ensureWeek(day)).id;
+    Future<void> steps(int steps, {required bool replace}) =>
+        db.upsertStepEntry(
+          StepEntry(id: '$steps', weekId: week, date: day, steps: steps),
+          replace: replace,
+        );
+    Future<double?> there() async => (await db.fetchDailyValues(
+      'step_entries',
+      'steps',
+      day,
+      day,
+    )).values.firstOrNull;
+    await steps(4000, replace: false);
+    await steps(9000, replace: false);
+    expect(await there(), 4000);
+    await steps(9000, replace: true);
+    expect(await there(), 9000);
+  });
+
+  test('a workout is kept once, and is in the backup', () async {
+    HealthWorkout run(String id, int from, int to) => HealthWorkout(
+      id: id,
+      kind: 'running',
+      startedAt: DateTime(2026, 9, 28, 18, from),
+      endedAt: DateTime(2026, 9, 28, 18, to),
+    );
+    await db.addHealthWorkouts([run('band', 0, 40), run('watch', 2, 41)]);
+    await db.addHealthWorkouts([run('band', 0, 40), run('next', 41, 55)]);
+    Future<List<String>> ids() async => [
+      for (final w in await db.fetchHealthWorkouts()) w.id,
+    ];
+    expect(await ids(), ['next', 'band']);
+    // Not the workout of the day: there is nothing in it to carry on with.
+    expect(await db.fetchWorkouts(), isEmpty);
+
+    final backup = await db.exportToJson();
+    await DatabaseService.resetForTesting(path: inMemoryDatabasePath);
+    expect(await ids(), isEmpty);
+    await db.importFromJson(backup);
+    expect(await ids(), ['next', 'band']);
   });
 
   test('upgrading from version 6 keeps entries and protects them', () async {

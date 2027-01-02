@@ -1,7 +1,10 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:habit_game/l10n/app_localizations.dart';
+import 'package:habit_game/pet/pet.dart';
+import 'package:habit_game/pet/pet_view.dart';
 import 'package:habit_game/providers/fitness_provider.dart';
 import 'package:habit_game/providers/food_provider.dart';
 import 'package:habit_game/providers/habit_provider.dart';
@@ -56,3 +59,17 @@ Future<void> settle(WidgetTester tester) async {
     await tester.pump(const Duration(milliseconds: 100));
   }
 }
+
+/// How far he moves [joint] within [time].
+Future<double> most(WidgetTester tester, Joint joint, Duration time) async {
+  var most = double.negativeInfinity;
+  for (var at = Duration.zero; at < time; at += _frame) {
+    await tester.pump(_frame);
+    for (final view in tester.widgetList<PetView>(find.byType(PetView))) {
+      most = max(most, view.pet[joint]);
+    }
+  }
+  return most;
+}
+
+const _frame = Duration(milliseconds: 16);

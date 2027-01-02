@@ -245,7 +245,7 @@ class WidgetService {
   // ── Pictures ──
 
   /// Goes up when a drawing changes, so that it is drawn again.
-  static const _edition = 2;
+  static const _edition = 3;
   static final _drawn = <String>{};
 
   static Future<void> _draw(Map<String, dynamic> day) async {
@@ -262,19 +262,26 @@ class WidgetService {
         InWorld(World.calm, paint: false, child: ObjectArt(name, size: 120)),
       );
     }
+    final outfit = PetService.instance.outfit;
+    final changed =
+        (await HomeWidget.getWidgetData<String>('pet_outfit') ?? 'none') !=
+        outfit.name;
     for (final MapEntry(key: world, value: name) in _worldNames.entries) {
       await _save(
         'pet_$name',
         CustomPaint(
           size: const Size.square(240),
           painter: PetPainter(
-            Pet(x: 112, y: 228, scale: .75, flip: true, shadow: false),
+            Pet(x: 112, y: 228, scale: .72, flip: true, shadow: false)
+              ..outfit = outfit,
             world,
           ),
         ),
         size: 240,
+        again: changed,
       );
     }
+    if (changed) await HomeWidget.saveWidgetData('pet_outfit', outfit.name);
     await _save(
       'symbol',
       const CustomPaint(
@@ -289,11 +296,12 @@ class WidgetService {
     String name,
     Widget picture, {
     double size = 120,
+    bool again = false,
   }) async {
     final key = '${name}_$_edition';
-    if (_drawn.contains(key)) return;
+    if (_drawn.contains(key) && !again) return;
     final path = await HomeWidget.getWidgetData<String>(key);
-    if (path == null || !File(path).existsSync()) {
+    if (again || path == null || !File(path).existsSync()) {
       await HomeWidget.renderFlutterWidget(
         picture,
         key: key,

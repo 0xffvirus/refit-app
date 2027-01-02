@@ -9,6 +9,7 @@ import '../../pet/pet.dart';
 import '../../pet/pet_view.dart';
 import '../../providers/habit_provider.dart';
 import '../../services/fasting_service.dart';
+import '../../services/sounds.dart';
 import '../../utils/dates.dart';
 import '../../utils/habit_icons.dart';
 import '../../utils/world.dart';
@@ -50,6 +51,13 @@ Future<void> logHabit(
   final was = provider.progressOn(habit, date);
   if (amount == was) return;
   HapticFeedback.lightImpact();
+  if (!isPrayer(habit.icon, habit.name)) {
+    Sounds.play(switch (amount) {
+      _ when amount < was => Sound.undo,
+      _ when amount < habit.target => Sound.pop,
+      _ => Sound.done,
+    });
+  }
   await provider.setAmount(habit, date, amount);
   if (!context.mounted) return;
   final name = when ?? habit.name;

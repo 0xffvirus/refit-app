@@ -18,6 +18,7 @@ import '../food/food_diary_screen.dart';
 import '../habit_tracker/habit_grid_screen.dart';
 import '../habit_tracker/mood_sleep_screen.dart';
 import '../plus/ai_consent.dart';
+import '../plus/plus_lock.dart';
 import '../recipes/recipe_bits.dart';
 import '../workout/workout_bits.dart';
 import 'body_screen.dart';
@@ -357,6 +358,11 @@ class _WeekScreenState extends State<WeekScreen> {
           style: TextStyle(fontSize: 16, color: World.night.quiet),
         ),
       ),
+      if (context.watch<PlusService>().locked &&
+          metrics.any((m) => _both(m.days).$2 != null)) ...[
+        const SizedBox(height: 16),
+        PlusRow(l.besideWeekBefore, l.besideWeekBeforeNote),
+      ],
       if (context.watch<PlusService>().hasAi &&
           metrics.any((m) => _both(m.days).$1 != null)) ...[
         const SizedBox(height: 16),
@@ -421,7 +427,9 @@ class _WeekScreenState extends State<WeekScreen> {
         ),
       ),
     );
-    final small = before == null ? null : l.weekBefore(metric.show(before));
+    final small = before == null || PlusService.instance.locked
+        ? null
+        : l.weekBefore(metric.show(before));
     return InWorld(
       metric.world,
       paint: false,

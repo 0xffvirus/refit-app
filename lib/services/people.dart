@@ -10,6 +10,7 @@ import '../models/recipe.dart';
 import '../utils/dates.dart';
 import '../utils/habit_icons.dart';
 import 'database_service.dart';
+import 'plus_service.dart';
 
 enum PeopleProblem {
   /// The code, the person or the recipe is not there any more.
@@ -17,6 +18,9 @@ enum PeopleProblem {
 
   /// Enough for today, for this person or for everyone.
   limit,
+
+  /// More than one person is helped only with Plus.
+  plus,
   banned,
   failed,
 }
@@ -78,7 +82,8 @@ class People extends ChangeNotifier {
   bool get coachWrote =>
       mine?.coach?.notes.any((n) => n.fromCoach && !n.seen) ?? false;
 
-  Future<Map<String, dynamic>> _ask(
+  /// One question to the server. Throws only a [PeopleException].
+  Future<Map<String, dynamic>> ask(
     Map<String, Object?> body, {
     String? key,
   }) async {
@@ -88,7 +93,7 @@ class People extends ChangeNotifier {
             Uri.parse(_endpoint),
             headers: {
               'Content-Type': 'application/json',
-              'Authorization': 'Bearer ${key ?? await _key() ?? _newKey()}',
+              'Authorization': 'Bearer ${key ?? await _key() ?? newKey()}',
             },
             body: jsonEncode(body),
           )
@@ -99,6 +104,7 @@ class People extends ChangeNotifier {
       throw PeopleException(switch (answer['error']) {
         'gone' => PeopleProblem.gone,
         'limit' || 'busy' => PeopleProblem.limit,
+        'plus' => PeopleProblem.plus,
         'banned' => PeopleProblem.banned,
         _ => PeopleProblem.failed,
       });
@@ -109,7 +115,7 @@ class People extends ChangeNotifier {
     }
   }
 
-  static String _newKey() {
+  static String newKey() {
     final random = Random.secure();
     return base64UrlEncode([
       for (var i = 0; i < 32; i++) random.nextInt(256),
@@ -121,7 +127,7 @@ class People extends ChangeNotifier {
     T Function(Map<String, dynamic>) read, {
     String? key,
   }) async {
-    final answer = await _ask(body, key: key);
+    final answer = await ask(body, key: key);
     try {
       return read(answer);
     } catch (_) {
@@ -160,7 +166,7 @@ class People extends ChangeNotifier {
 
   /// Makes the account, or changes its [name].
   Future<void> setName(String name) async =>
-      _renew({'do': 'name', 'name': name}, key: await _key() ?? _newKey());
+      _renew({'do': 'name', 'name': name}, key: await _key() ?? newKey());
 
   /// Sends the last days to the coach, if there is one, and asks what is new.
   /// Does nothing without an account.
@@ -187,8 +193,14 @@ class People extends ChangeNotifier {
 
   // ── A coach ──
 
-  Future<String> makeCode() =>
-      _read({'do': 'code'}, (a) => a['code'] as String);
+  /// The server asks RevenueCat about the ID, and does not keep it.
+  Future<String> makeCode() async {
+    final plus = PlusService.instance;
+    return _read({
+      'do': 'code',
+      if (plus.isActive) 'plus': await plus.userId,
+    }, (a) => a['code'] as String);
+  }
 
   /// The name of whoever made [code].
   Future<String> find(String code) =>
@@ -204,7 +216,7 @@ class People extends ChangeNotifier {
   }
 
   Future<void> share(Set<Share> sees) async {
-    await _ask({
+    await ask({
       'do': 'share',
       'sees': [for (final s in sees) s.name],
     });
@@ -215,7 +227,7 @@ class People extends ChangeNotifier {
 
   /// Ends it, from either side.
   Future<void> stop(String link) async {
-    await _ask({'do': 'stop', 'link': link});
+    await ask({'do': 'stop', 'link': link});
     await _news();
   }
 
@@ -226,7 +238,7 @@ class People extends ChangeNotifier {
     return seen;
   }
 
-  Future<void> _send(String link, NoteKind kind, Object? body) => _ask({
+  Future<void> _send(String link, NoteKind kind, Object? body) => ask({
     'do': 'note',
     'link': link,
     'note': {'kind': kind.name, 'body': body},
@@ -246,7 +258,7 @@ class People extends ChangeNotifier {
 
   /// Says whether a goal or a program was taken. Null takes that back.
   Future<void> answer(String note, bool? taken) async {
-    await _ask({
+    await ask({
       'do': 'answer',
       'note': note,
       'state': switch (taken) {
@@ -282,7 +294,7 @@ class People extends ChangeNotifier {
     required bool arabic,
     Uint8List? photo,
   }) async {
-    await _ask({
+    await ask({
       'do': 'post',
       'source': recipe.id,
       'recipe': {
@@ -299,22 +311,22 @@ class People extends ChangeNotifier {
   }
 
   Future<void> unpost(String recipe) async {
-    await _ask({'do': 'unpost', 'source': recipe});
+    await ask({'do': 'unpost', 'source': recipe});
     await _news();
   }
 
   /// [link] is somebody one is connected with; that ends with it.
   Future<void> report(String why, {String? recipe, String? link}) async {
-    await _ask({'do': 'report', 'why': why, 'recipe': ?recipe, 'link': ?link});
+    await ask({'do': 'report', 'why': why, 'recipe': ?recipe, 'link': ?link});
     await _news();
   }
 
-  Future<void> block(String recipe) => _ask({'do': 'block', 'recipe': recipe});
+  Future<void> block(String recipe) => ask({'do': 'block', 'recipe': recipe});
 
   /// Takes everything of this person off the server.
   Future<void> leave() async {
     if (!available || !await hasAccount) return;
-    await _ask({'do': 'leave'});
+    await ask({'do': 'leave'});
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_keyName);
     await prefs.remove(_lastName);

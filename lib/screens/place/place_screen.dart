@@ -8,11 +8,13 @@ import '../../l10n/app_localizations.dart';
 import '../../models/habit.dart';
 import '../../pet/pet.dart';
 import '../../pet/pet_view.dart';
+import '../../providers/fitness_provider.dart';
 import '../../providers/food_provider.dart';
 import '../../providers/habit_provider.dart';
 import '../../providers/water_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../services/pet_service.dart';
+import '../../services/usage.dart';
 import '../../utils/dates.dart';
 import '../../utils/food_art.dart';
 import '../../utils/habit_icons.dart';
@@ -96,6 +98,7 @@ class _PlaceScreenState extends State<PlaceScreen>
   @override
   void initState() {
     super.initState();
+    Usage.instance.count(Used.place);
     _settle();
   }
 
@@ -267,6 +270,8 @@ class _PlaceScreenState extends State<PlaceScreen>
         ...days(Room.gym),
         for (final w in workouts)
           if (w.finishedAt != null) dateKey(w.date),
+        for (final w in context.watch<FitnessProvider>().healthWorkouts)
+          dateKey(w.startedAt),
       }.length,
       days: {for (final h in habits.habits) ...habits.doneDates(h.id)}.length,
       foods: [
@@ -433,7 +438,7 @@ class _PlaceScreenState extends State<PlaceScreen>
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
         child: Scaffold(
-          backgroundColor: const Color(0xFF4C0D2A),
+          backgroundColor: denColors(pet.den).earth,
           bottomNavigationBar: AnimatedSize(
             duration: Duration(milliseconds: _calm ? 0 : 320),
             curve: Curves.easeOutCubic,
@@ -562,6 +567,7 @@ class _PlaceScreenState extends State<PlaceScreen>
                           fresh: _fresh,
                           fall: _fall,
                           mirror: l.isArabic,
+                          den: context.watch<PetService>().den,
                         ),
                       ),
                     ),

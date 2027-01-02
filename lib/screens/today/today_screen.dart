@@ -14,6 +14,7 @@ import '../../providers/water_provider.dart';
 import '../../services/database_service.dart';
 import '../../services/fasting_service.dart';
 import '../../services/people.dart';
+import '../../services/plus_service.dart';
 import '../../utils/dates.dart';
 import '../../utils/dishes.dart';
 import '../../utils/food_art.dart';
@@ -29,6 +30,7 @@ import '../fasting/fasting_settings_screen.dart';
 import '../food/add_food_screen.dart';
 import '../habit_tracker/habit_editor_screen.dart';
 import '../place/place_screen.dart';
+import '../progress/plan_screen.dart';
 import '../water_tracker/water_tracking_screen.dart' show vesselFor;
 import 'ask.dart';
 import 'ask_card.dart';
@@ -62,6 +64,9 @@ class _TodayScreenState extends State<TodayScreen> {
   late final Timer _minute;
   bool _ramadan = false;
 
+  /// There is another number to eat by.
+  bool _news = false;
+
   /// Put off: when to ask again, or null for not today.
   final _again = <String, DateTime?>{};
   String _day = '';
@@ -90,6 +95,7 @@ class _TodayScreenState extends State<TodayScreen> {
     );
     People.instance.addListener(_peopleSaid);
     _checkRamadan();
+    _checkPlan();
     _loadUsual();
     SharedPreferences.getInstance().then((prefs) {
       if (mounted) setState(() => _partied = prefs.getString(_partyKey) ?? '');
@@ -133,6 +139,21 @@ class _TodayScreenState extends State<TodayScreen> {
     final last = DateTime.tryParse(prefs.getString(_promptKey) ?? '');
     if (!mounted || last != null && now.difference(last).inDays < 60) return;
     setState(() => _ramadan = true);
+  }
+
+  /// Once a week, for who has Plus.
+  Future<void> _checkPlan() async {
+    if (PlusService.instance.locked) return;
+    final news = await planHasNews(
+      context.read<FitnessProvider>(),
+      addDays(widget.clock(), 0),
+    );
+    if (mounted && news) setState(() => _news = true);
+  }
+
+  Future<void> _dismissPlan() async {
+    setState(() => _news = false);
+    await planSeen(addDays(widget.clock(), 0));
   }
 
   Future<void> _dismissRamadan() async {
@@ -181,6 +202,7 @@ class _TodayScreenState extends State<TodayScreen> {
           : _meals.toSet(),
       letter: People.instance.hasPost,
       ramadan: _ramadan && !fasting.ramadan,
+      plan: _news && !PlusService.instance.locked,
       again: _again,
     );
   }
@@ -211,6 +233,16 @@ class _TodayScreenState extends State<TodayScreen> {
             (art: 'mosque', size: 1, name: '', note: '', yes: ''),
           ],
           sacred: true,
+          throwable: false,
+        );
+      case AskKind.plan:
+        return AskFace(
+          world: World.food,
+          question: l.askPlan,
+          note: l.askPlanBody,
+          yes: l.seeIt,
+          later: l.notNow,
+          options: const [(art: 'plate', size: 1, name: '', note: '', yes: '')],
           throwable: false,
         );
       case AskKind.start:
@@ -325,6 +357,13 @@ class _TodayScreenState extends State<TodayScreen> {
           MaterialPageRoute(builder: (_) => const FastingSettingsScreen()),
         );
         return null;
+      case AskKind.plan:
+        await Navigator.push<void>(
+          context,
+          MaterialPageRoute(builder: (_) => const PlanScreen()),
+        );
+        if (mounted) await _dismissPlan();
+        return null;
       case AskKind.start:
         await Navigator.push<void>(
           context,
@@ -404,6 +443,10 @@ class _TodayScreenState extends State<TodayScreen> {
     final l = AppLocalizations.of(context);
     if (ask.kind == AskKind.ramadan) {
       _dismissRamadan();
+      return;
+    }
+    if (ask.kind == AskKind.plan) {
+      _dismissPlan();
       return;
     }
     if (ask.kind == AskKind.meal) {
@@ -541,6 +584,7 @@ class _TodayScreenState extends State<TodayScreen> {
                   child: AskCard(
                     face: c.face,
                     returning: c.returning,
+                    sleepy: isLate(now),
                     top: barTop + 62,
                     onYes: (option) => _yes(c.ask, option),
                     onLater: () => _later(c.ask),

@@ -133,7 +133,7 @@ export async function handle(
 
     const answer = await deps.ask(request);
     if (answer) {
-      // A sentence nothing came out of is not one of the month's uses.
+      // A sentence nothing came out of does not count as a use.
       if (request.kind === "tell" && isEmpty(answer as Told)) {
         await deps.giveBack(request.user, subscriber);
       }

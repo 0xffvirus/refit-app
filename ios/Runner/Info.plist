@@ -31,11 +31,11 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Dibs uses the camera to scan food barcodes and to take meal and progress photos.</string>
+	<string>Dibs uses the camera to scan food barcodes and to take photos of your meals, your progress and your workouts.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>This app uses Face ID to unlock your data when App Lock is on.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>This app needs access to your health data to sync nutrition, weight, sleep, and steps.</string>
+	<string>Dibs reads your sleep, workouts, steps, weight and food, and your height, age and sex, so you don’t start from zero.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>This app needs to save nutrition, weight, sleep, and steps data to the Health app.</string>
 	<key>NSMicrophoneUsageDescription</key>
@@ -43,7 +43,7 @@
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Dibs saves the picture of your workout to your photos when you ask it to.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Dibs lets you choose photos of your progress and your meals.</string>
+	<string>Dibs lets you choose photos of your progress, your meals and your workouts.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Your speech is turned into text so that Dibs can log what you say.</string>
 	<key>UIApplicationSceneManifest</key>

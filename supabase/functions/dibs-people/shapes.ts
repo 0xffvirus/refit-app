@@ -69,13 +69,42 @@ export const Recipe = z.object({
 
 const Why = z.enum(["rude", "unsafe", "spam", "other"]);
 
+/** The parts of the app that are counted, the same as `Used` in the app.
+ * Nothing that says something about a faith or about health: no fasting,
+ * prayer, mood, sleep, weight or body. */
+const Used = z.enum([
+  "app",
+  "food",
+  "workout",
+  "progress",
+  "addWater",
+  "addFood",
+  "addHabit",
+  "addWorkout",
+  "tell",
+  "meal",
+  "letter",
+  "recipes",
+  "coach",
+  "place",
+  "plus",
+  "backup",
+]);
+
+/** The last week, and tomorrow for who is ahead of this clock. */
+function isRecent(day: string): boolean {
+  const days = (Date.now() - Date.parse(day)) / 86_400_000;
+  return days > -2 && days < 9;
+}
+
 export const Request_ = z.discriminatedUnion("do", [
   // The name coaches, the people they help and readers of a recipe see.
   z.object({ do: z.literal("name"), name: words(40) }),
   // Everything of this person. Sends the last days along when it has a coach.
   z.object({ do: z.literal("mine"), days: z.array(Day).max(7).optional() }),
 
-  z.object({ do: z.literal("code") }),
+  // With the ID RevenueCat gave the phone, from who has Plus.
+  z.object({ do: z.literal("code"), plus: words(200).optional() }),
   z.object({ do: z.literal("find"), code }),
   z.object({ do: z.literal("connect"), code, sees: Sees }),
   z.object({ do: z.literal("share"), sees: Sees }),
@@ -128,6 +157,16 @@ export const Request_ = z.discriminatedUnion("do", [
   z.object({ do: z.literal("block"), recipe: id }),
 
   z.object({ do: z.literal("leave") }),
+
+  // These two come with a key of their own, not with the person's.
+  z.object({
+    do: z.literal("count"),
+    day: z.iso.date().refine(isRecent),
+    counts: z.partialRecord(Used, z.number().int().min(1).max(10_000)),
+    version: z.string().regex(/^\d+\.\d+\.\d+$/).max(20),
+    language: z.enum(["ar", "en"]),
+  }),
+  z.object({ do: z.literal("forget") }),
 ]);
 export type Ask = z.infer<typeof Request_>;
 export type DayShared = z.infer<typeof Day>;

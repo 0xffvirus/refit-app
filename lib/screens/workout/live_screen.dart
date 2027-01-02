@@ -15,6 +15,8 @@ import '../../pet/pet_view.dart';
 import '../../providers/workout_provider.dart';
 import '../../services/live_activity.dart';
 import '../../services/notification_service.dart';
+import '../../services/plus_service.dart';
+import '../../services/sounds.dart';
 import '../../utils/app_theme.dart';
 import '../../utils/exercises.dart';
 import '../../utils/number_input.dart';
@@ -22,6 +24,7 @@ import '../../utils/units.dart';
 import '../../utils/world.dart';
 import '../../widgets/ui.dart';
 import '../../widgets/wheel.dart';
+import '../plus/plus_lock.dart';
 import '../recipes/recipe_bits.dart';
 import 'done_screen.dart';
 import 'exercise_screen.dart';
@@ -202,6 +205,7 @@ class _LiveScreenState extends State<LiveScreen> {
         !_provider.paused &&
         _provider.restLeft == Duration.zero) {
       HapticFeedback.heavyImpact();
+      Sounds.play(Sound.rest);
       _provider.setRest(0);
     }
     if (_provider.rest != null || _holding != null) setState(() {});
@@ -214,10 +218,13 @@ class _LiveScreenState extends State<LiveScreen> {
     final workout = _provider.active;
     if (at == null || workout == null) return;
     final item = _provider.itemsOf(workout)[at];
-    final offer = _provider.offer(workout, item);
+    final offer = _provider.offer(workout, item, next: _suggests);
     _weight = offer.weight;
     _setReps(offer.reps);
   }
+
+  /// Whether he says what to lift, or only what it was last time.
+  bool get _suggests => !PlusService.instance.locked;
 
   void _setReps(int reps) {
     _reps = reps;
@@ -247,6 +254,7 @@ class _LiveScreenState extends State<LiveScreen> {
     if (!mounted) return;
     final record = _provider.isRecord(set);
     record ? HapticFeedback.heavyImpact() : HapticFeedback.mediumImpact();
+    if (!record) Sounds.play(Sound.done);
     final next = nextSet(
       _provider.itemsOf(workout),
       at,
@@ -259,10 +267,13 @@ class _LiveScreenState extends State<LiveScreen> {
       _go(next?.at);
       if (record) {
         _record = (set: set, was: _provider.bestOf(set.exercise, before: set)!);
+        // He cannot believe it, and then he can.
         _pet
           ..be(Habitually.idle)
-          ..act(PetAct.gym);
-        Future.delayed(const Duration(milliseconds: 2100), () {
+          ..act(PetAct.surprise).then((_) {
+            if (mounted && _record?.set == set) _pet.act(PetAct.cheer);
+          });
+        Future.delayed(const Duration(milliseconds: 2900), () {
           if (mounted && _record?.set == set) _afterRecord();
         });
       }
@@ -690,16 +701,18 @@ class _LiveScreenState extends State<LiveScreen> {
         ),
       );
 
-  Future<void> _typeReps(AppLocalizations l, {required bool held}) async {
+  Future<void> _typeReps(AppLocalizations l, Load load) async {
     final reps = await askNumber(
       context,
-      title: held ? l.seconds : l.reps,
+      title: l.countOf(load),
       unit: '',
-      initial: _reps,
+      initial: max(1, _reps ~/ load.unit),
       whole: true,
-      max: held ? 3600 : 999,
+      max: load == Load.time ? 3600 : 999,
     );
-    if (reps != null && mounted) setState(() => _setReps(reps.round()));
+    if (reps != null && mounted) {
+      setState(() => _setReps(reps.round() * load.unit));
+    }
   }
 
   Widget _numbers(AppLocalizations l, Load load) => SizedBox(
@@ -731,7 +744,7 @@ class _LiveScreenState extends State<LiveScreen> {
               const SizedBox(width: 10),
               Pressable(
                 label: l.repCount(_reps),
-                onTap: () => _typeReps(l, held: false),
+                onTap: () => _typeReps(l, load),
                 child: Text(
                   '× $_reps',
                   textDirection: TextDirection.ltr,
@@ -748,18 +761,18 @@ class _LiveScreenState extends State<LiveScreen> {
             ]
           : [
               Expanded(
-                child: load == Load.time
+                child: load.timed
                     ? _big(
                         clock(_holding == null ? _reps : _held),
                         '',
-                        l.seconds,
-                        onTap: () => _typeReps(l, held: true),
+                        l.countOf(load),
+                        onTap: () => _typeReps(l, load),
                       )
                     : _big(
                         '$_reps',
                         l.repsWord(_reps),
                         l.reps,
-                        onTap: () => _typeReps(l, held: false),
+                        onTap: () => _typeReps(l, load),
                       ),
               ),
             ],
@@ -771,7 +784,14 @@ class _LiveScreenState extends State<LiveScreen> {
     final done = _provider.doneIn(workout, item.exercise);
     final then = before.isEmpty ? null : before[min(done, before.length - 1)];
     final plates = platesFor(_weight, _bar);
-    final text = _provider.wouldBeat(item.exercise, _weight, _reps)
+    final locked = context.watch<PlusService>().locked;
+    final to = locked || then == null ? null : nextLift(item, before);
+    final text =
+        to != null &&
+            to == (weight: _weight, reps: _reps) &&
+            (then!.weight != _weight || then.reps != _reps)
+        ? l.tryThis(wordsOf(l, then))
+        : _provider.wouldBeat(item.exercise, _weight, _reps)
         ? l.aNewBest
         : then == null
         ? _provider.bestOf(item.exercise) == null
@@ -802,10 +822,13 @@ class _LiveScreenState extends State<LiveScreen> {
             ),
             child: switch (load) {
               Load.bar => _side(
-                plates.isEmpty
+                locked
+                    ? l.whatToLoad
+                    : plates.isEmpty
                     ? l.justTheBar
                     : '\u2066${plates.map(kilos).join(' + ')}\u2069 ${l.aSide}',
                 () async {
+                  if (needsPlus(context)) return;
                   final chosen = await showPlates(context, _weight, _bar);
                   if (chosen == null || !mounted) return;
                   setState(() {
@@ -841,7 +864,7 @@ class _LiveScreenState extends State<LiveScreen> {
                   }
                 },
               ),
-              Load.time => _side(
+              Load.time || Load.minutes => _side(
                 _holding == null ? l.timeIt : l.stop,
                 () => setState(() {
                   if (_holding == null) {
@@ -884,17 +907,18 @@ class _LiveScreenState extends State<LiveScreen> {
   );
 
   Widget _ruler(AppLocalizations l, Load load) {
-    final value = (load.hasWeight ? massShown(_weight) : _reps.toDouble())
+    final value = (load.hasWeight ? massShown(_weight) : _reps / load.unit)
         .clamp(load.min, load.max);
     void set(double to) => setState(() {
       if (load.hasWeight) {
         _weight = massStored(to);
       } else {
-        _reps = to.round();
+        _reps = to.round() * load.unit;
       }
     });
     String say(double v) => switch (load) {
       Load.time => l.secondCount(v.round()),
+      Load.minutes => l.minutes(v.round()),
       Load.self => l.repCount(v.round()),
       _ => '${formatNumber(v, decimals: 2)} ${l.kg}',
     };
@@ -929,11 +953,7 @@ class _LiveScreenState extends State<LiveScreen> {
               step: load.step,
               every: load.every,
               value: value.toDouble(),
-              label: load.hasWeight
-                  ? l.weight
-                  : load == Load.time
-                  ? l.seconds
-                  : l.reps,
+              label: load.hasWeight ? l.weight : l.countOf(load),
               say: say,
               onChanged: set,
               inverted: true,
@@ -1042,7 +1062,7 @@ class _LiveScreenState extends State<LiveScreen> {
     final item = items[_at!];
     final left = _provider.restLeft;
     final no = _provider.doneIn(workout, item.exercise) + 1;
-    final offer = _provider.offer(workout, item);
+    final offer = _provider.offer(workout, item, next: _suggests);
     final body = Stack(
       children: [
         Padding(

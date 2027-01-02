@@ -36,11 +36,11 @@ flutter test test/services/backup_codec_test.dart  # Run a single test file
 
 Async loads that can race (month/week/date switching) use `RequestSequencer` (`lib/utils/request_sequencer.dart`) so stale results are dropped.
 
-**Data layer:** Single `DatabaseService` singleton using sqflite. Entity tables use UUID primary keys; singleton tables (`macro_targets`, `water_goal`, `step_goal`, `user_profile`) use a fixed `id = 1` row and are written via upsert. Database is at schema version 12 — bump `_databaseVersion` and add an `_onUpgrade` step for schema changes. Models use `toMap()`/`fromMap()` for serialization.
+**Data layer:** Single `DatabaseService` singleton using sqflite. Entity tables use UUID primary keys; singleton tables (`macro_targets`, `water_goal`, `step_goal`, `user_profile`) use a fixed `id = 1` row and are written via upsert. Database is at schema version 13 — bump `_databaseVersion` and add an `_onUpgrade` step for schema changes. Models use `toMap()`/`fromMap()` for serialization.
 
 **Backup/restore:** Export is a zip (`backup.json` + `photos/`); import also accepts the older plain JSON. `lib/services/backup_codec.dart` is the source of truth for backed-up tables, column types, and singleton defaults; it validates a backup fully (version, tables, columns, types, references) before `importFromJson` replaces data in a single transaction. Keep it in sync with the schema when adding tables or columns.
 
-**Key tables:** `habits`, `habit_entries`, `food_entries`, `workouts`, `workout_sets`, `program`, `daily_logs`, `fitness_weeks`, `nutrition_entries`, `weight_entries`, `weekly_assessments`, `body_measurements`, `macro_targets`, `water_goal`, `water_entries`, `step_entries`, `step_goal`, `user_profile`, `recipes`, `saved_recipes`
+**Key tables:** `habits`, `habit_entries`, `food_entries`, `workouts`, `workout_sets`, `program`, `daily_logs`, `fitness_weeks`, `nutrition_entries`, `weight_entries`, `weekly_assessments`, `body_measurements`, `macro_targets`, `water_goal`, `water_entries`, `step_entries`, `step_goal`, `user_profile`, `recipes`, `saved_recipes`, `health_workouts`
 
 **UI:** Direction set via a `Directionality` wrapper in `MaterialApp.builder`, driven by `LocaleProvider`. `MainShell` uses `IndexedStack` for tab persistence, with `Dock` (`lib/widgets/dock.dart`) over it: leave `Dock.spaceOf(context)` free at the bottom of a tab. Theme defined in `utils/app_theme.dart` with `AppColors` constants and `AppTheme.dark`; a coloured screen or sheet is wrapped in `InWorld` (`utils/world.dart`) and takes its colours from `World.of(context)`.
 
@@ -54,9 +54,11 @@ Async loads that can race (month/week/date switching) use `RequestSequencer` (`l
 
 **Recipes** (`lib/screens/recipes`): the ones that come with the app are in `lib/utils/recipes.dart`, and their numbers are added up from `lib/utils/pantry.dart`, never typed. They are always drawn; only a person's own recipe shows photos, and only their own photos. Recipes stay on the phone, until one is shared.
 
-**Workout** (`lib/screens/workout`): start or carry on a workout only through `openWorkout`. `nextSet` in `lib/models/program.dart` decides what comes next. `LiveScreen` shows one set; leaving it with no sets throws the workout away, and the last planned set finishes it. `lib/figure` draws the athlete: one pose function per exercise in `lifts.dart`, driven by a 0–1 position, so a finger can move it. Exercise keys are stored in the database: add to `lib/utils/exercises.dart`, never rename.
+**Workout** (`lib/screens/workout`): start or carry on a workout only through `openWorkout`. `nextSet` in `lib/models/program.dart` decides what comes next. `LiveScreen` shows one set; leaving it with no sets throws the workout away, and the last planned set finishes it. `lib/figure` draws the athlete: one pose function per exercise in `lifts.dart` and its parts (`lifts_legs`, `lifts_push`, `lifts_pull`, `lifts_core`), driven by a 0–1 position, so a finger can move it. Every exercise in `lib/utils/exercises.dart` (and `exercises_more.dart`) has a lift, three cues and both names; a test checks it, and `flutter test tool/lifts.dart --dart-define=ONLY=squat` draws them into `build/lifts` to look at. Exercise keys are stored in the database: add, never rename. Cardio is `Load.minutes`: shown in minutes, stored as seconds in `reps`. `share_screen.dart` makes the picture of a finished workout; its choices are `CardLook` (`lib/models/card_look.dart`), whose names are stored too. Hiding the weight has to hide it everywhere on the card.
 
 **Progress** (`lib/screens/progress`): `progress_screen.dart` turns between four stories (lifts, weight, habits, steps), each a `Story` with its words, drawing and buttons. `hill.dart` draws weight, `week_columns.dart` seven days. Weight is always logged through `logWeight` in `weight_sheet.dart`. `week_screen.dart` has averages and the weekly answers, `letter_screen.dart` the AI's letter about them, `body_screen.dart` measures and photos. Say that a number went up or down, never that it is good or bad.
+
+**The plan** (`plan_screen.dart`, `lib/utils/steer.dart`): `steer` works out what a body uses from four weeks of food and weight, and moves the calorie goal by 150 at most, once a week, only after a yes. Never under 1,200, never for under 18, and never helps somebody light to lose. `nextLift` in `program.dart` says what to lift next.
 
 **Fasting** (`lib/screens/fasting`): `sky.dart` draws the day from fajr to fajr, and a finger moves it. `FastingService` works out which days are fasted (Ramadan by the calculated lunar month plus `moonShift`, weekdays, the white days, never Eid) and keeps only the days that are not as planned in the database. Change its settings through `change`. After a change call `followFasting`, because water and food follow the fasting day.
 
@@ -64,13 +66,15 @@ Async loads that can race (month/week/date switching) use `RequestSequencer` (`l
 
 **Pet and drawings:** `lib/pet` and `lib/art` are painted from paths, with no image files. Add objects to `lib/art/drawings.dart`. The pet is never sad, never asks for anything for himself, and never appears with Quran or prayer (`isPrayer`).
 
+**His looks** (`look_screen.dart`): `Outfit` and `Den` in `pet_service.dart`, painted in `pet_painter.dart` and `burrow.dart`; the prayer room never changes. Their names are stored: add, never rename. App icons are `AppIconStyle` in `brand.dart`, drawn by `tool/brand.dart`, and need an `AppIcon*.appiconset` and its name in the Xcode project.
+
 **Fitness tracking** is organized around weekly cycles (`FitnessWeek` with start/end dates). Each week can have daily nutrition, weight, and step entries, a weekly assessment, and body measurements with optional photos.
 
 **Progress and recipe photos** live in `<documents>/body_photos`; the database stores file names only. Always go through `PhotoStore`. A removed photo stays on disk until the app starts again, so that Undo works.
 
 **Health sync** never overwrites entries typed by hand: `nutrition_entries` and `weight_entries` have a `from_health` flag, and so has `daily_logs`: sleep sync leaves mood, and a night set by hand, alone.
 
-**Dibs Plus:** `lib/screens/plus`, `lib/services/plus_service.dart`, `lib/services/refit_ai.dart` and the server in `supabase/`. Setup is in the README. Only features with a running cost may be paid; never move a free feature behind it. Nothing is sent before `agreedToSend`. The app is not trusted: the server checks the entitlement and the quota. `offerPlus` shows the Plus screen once ever, when the first thing the AI did is closed; otherwise only when the free uses are gone, or from Settings.
+**Dibs Plus:** `lib/screens/plus`, `lib/services/plus_service.dart`, `lib/services/refit_ai.dart` and the server in `supabase/`. Setup is in the README. What is paid is in the README table (decided 2027-01-02): ask `PlusService.locked`, open it with `needsPlus`, and show it with `PlusRow` or `PlusMark` (`plus_lock.dart`). Anything about prayer, Quran or Ramadan, basic habits, water, weight, backup and the barcode scanner are never paid. Nothing that was logged is hidden without saying that it is kept, and what somebody made or chose with Plus stays when it ends. Nothing is sent before `agreedToSend`. The app is not trusted: the server checks the entitlement and the quota. The Plus screen comes by itself twice at most: at the end of the first run, and when the first thing the AI did is closed (`offerPlus`); otherwise only when the free uses are gone, or from Settings. A free trial on the yearly plan is set up in the store alone: the screen shows it when this person can have it (`Offers.freeDays`).
 
 **Tell him** (`lib/screens/tell`): a sentence becomes log entries. `Ears` (`lib/services/ears.dart`) turns speech into words on the phone, `RefitAi.understand` sends them with the names of habits and exercises, `cleanTold` on the server checks what comes back, and `Landing` logs each part for today and gives its Undo. A new kind needs all three: the `Tell` schema, `SaidKind` and `Landing`. The sample sentences only fill the field, because they are not true.
 
@@ -79,6 +83,8 @@ Async loads that can race (month/week/date switching) use `RequestSequencer` (`l
 **Widgets, lock screen and notification answers:** the app writes the day for them (`widget_service.dart`), and they only write down what was tapped (`told.dart`, `Day.swift`), which the app puts in the database when it runs. The entry's ID comes from the tap, so taking it twice changes nothing. Widget kinds are stored with the widgets people placed: never rename. The rest timer and iftar on the lock screen are `live_activity.dart`, `DibsLive.swift` and `Live.swift`, and get their words from the app.
 
 **Pounds and feet** (`lib/utils/units.dart`): the database always keeps kilos and centimetres. Show a weight with `weightOf` or `kilos`, a measure with `lengthOf`, and turn typed ones back with `massStored` and `lengthStored`. Water stays in millilitres.
+
+**Counting what is used** (`lib/services/usage.dart`, question in `lib/screens/usage_question.dart`, table `usage_days`, view `usage_by_day`): only after a yes, under a key of its own, through `dibs-people`. A no, and "Delete everything", erase it on the server. A new part needs `Used` in the app and in `shapes.ts`, the server deployed first, and a line in `privacy_policy.md`. Never count what people write or log, Apple Health, or anything about faith or health. Don't call the app offline or say that nothing leaves the phone.
 
 **Delete everything** (`delete_everything.dart`) leaves the server first, and deletes nothing when that fails. A new place where something of a person is kept has to be added there.
 
@@ -90,9 +96,11 @@ Async loads that can race (month/week/date switching) use `RequestSequencer` (`l
 
 **The brand:** the app is called Dibs (دبس). The package, bundle ids, database, store products and server names still say `habit_game` or `refit`, and must not change. `lib/art/brand.dart` has his symbol (the Ears) and the wordmarks; `flutter test tool/brand.dart` draws every icon, launch picture and App Store picture (`store/`) from it. `Opening` starts as the launch picture, so change both together, and is skipped with reduced motion. iOS keeps an old launch picture under its file name, so a new one needs a new name (`DibsLaunch`).
 
-**First run** (`lib/screens/onboarding`): six steps, and every one can be skipped. Goals are only saved at the end. Show a new feature where it is used, not in a tour.
+**First run** (`lib/screens/onboarding`): one question a page, and every one can be skipped (Apple asks for that). `_steps` leaves out what the earlier answers make needless. `About` in `first_plan.dart` turns the answers into the first goals: no calorie number under 18, and none for losing weight when it is already low. `first_looks.dart` has the samples of features. Answers and goals are only saved in `_finish`, which then shows Plus once, when `plusIsForSale()`.
 
-**Health sync** (`HealthService`) is iOS-only (Apple HealthKit). Android Health Connect is not implemented; `HealthService.isSupported` is false there and the UI hides the toggle.
+**Sounds** (`lib/services/sounds.dart`): `Sounds.play(Sound.x)` beside the haptic, played by the phone itself (`AppDelegate.swift`, `MainActivity.kt`), so they follow the silent switch and never stop music. The files in `assets/sounds` are made by `tool/sounds.py`: change them there. Prayer and Quran make no sound.
+
+**Health sync** (`HealthService`) is iOS-only (Apple HealthKit). It brings in the last year once, then the last week each time; `health_synced_until` is only set when everything could be read. Whoop, Oura, Garmin and the rest come through Apple Health: WHOOP's own API stops at 10 people for a new app. Workouts from there are in `health_workouts`, apart from `workouts`, because they have no sets and must not count as the workout of the day. Android Health Connect is not implemented; `HealthService.isSupported` is false there and the UI hides the toggle.
 
 ## Conventions
 

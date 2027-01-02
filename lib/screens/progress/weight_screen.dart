@@ -7,16 +7,19 @@ import 'package:provider/provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/fitness_provider.dart';
 import '../../services/database_service.dart';
+import '../../services/plus_service.dart';
 import '../../utils/dates.dart';
 import '../../utils/request_sequencer.dart';
 import '../../utils/units.dart';
 import '../../utils/world.dart';
 import '../../widgets/ui.dart';
+import '../plus/plus_lock.dart';
 import '../recipes/recipe_bits.dart';
 import '../today/ask_card.dart';
 import '../workout/workout_bits.dart';
 import 'body_screen.dart';
 import 'hill.dart';
+import 'plan_screen.dart';
 import 'weight_sheet.dart';
 import 'weight_story.dart';
 
@@ -153,7 +156,21 @@ class _WeightScreenState extends State<WeightScreen> with _Weights {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                    child: Panel.rows(
+                      children: [
+                        ItemRow(
+                          title: l.livePlan,
+                          subtitle: l.livePlanNote,
+                          trailing: context.watch<PlusService>().locked
+                              ? const PlusMark()
+                              : null,
+                          onTap: () => open(context, const PlanScreen()),
+                        ),
+                      ],
+                    ),
+                  ),
                   Expanded(
                     child: Hill(
                       key: ValueKey(_range),

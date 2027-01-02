@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../art/drawing.dart';
 import '../l10n/app_localizations.dart';
+import '../services/sounds.dart';
 import '../utils/app_theme.dart';
 import '../utils/number_input.dart';
 import '../utils/world.dart';
@@ -914,6 +915,7 @@ void showMessage(BuildContext context, String text, {VoidCallback? onUndo}) {
                     radius: 18,
                     onTap: () {
                       messenger.hideCurrentSnackBar();
+                      Sounds.play(Sound.undo);
                       onUndo();
                     },
                     child: Container(

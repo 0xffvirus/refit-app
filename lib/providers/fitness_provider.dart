@@ -4,6 +4,7 @@ import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 import '../models/body_measurement.dart';
 import '../models/fitness_week.dart';
+import '../models/health_workout.dart';
 import '../models/step_entry.dart';
 import '../models/weekly_assessment.dart';
 import '../models/weight_entry.dart';
@@ -29,6 +30,7 @@ class FitnessProvider extends ChangeNotifier {
   int _todaySteps = 0;
   List<FitnessWeek> _weeks = [];
   List<BodyMeasurement> _bodies = [];
+  List<HealthWorkout> _healthWorkouts = [];
 
   Map<String, double> get macroTargets => _macroTargets;
   int get stepGoal => _stepGoal;
@@ -37,6 +39,9 @@ class FitnessProvider extends ChangeNotifier {
   /// The last weight logged on any day.
   WeightEntry? get latestWeight => _latestWeight;
   int get todaySteps => _todaySteps;
+
+  /// From a watch, a band or another app. Newest first.
+  List<HealthWorkout> get healthWorkouts => _healthWorkouts;
 
   /// Measurements and photos, with the Sunday of their week. Oldest first.
   List<(DateTime, BodyMeasurement)> get bodies {
@@ -58,7 +63,7 @@ class FitnessProvider extends ChangeNotifier {
     if (!_disposed) super.notifyListeners();
   }
 
-  /// Syncs health data for the current week. Concurrent calls (app start and
+  /// Brings in what Apple Health has. Concurrent calls (app start and
   /// resume firing together) share a single in-flight sync.
   Future<void> syncHealthData() {
     return _healthSync ??= _syncHealthData().whenComplete(() {
@@ -67,8 +72,16 @@ class FitnessProvider extends ChangeNotifier {
   }
 
   Future<void> _syncHealthData() async {
-    await _health.syncCurrentWeek();
+    await _health.sync();
+    await loadHealthWorkouts();
     await initialize();
+  }
+
+  /// Apart from [initialize], because only Apple Health and a backup change
+  /// them.
+  Future<void> loadHealthWorkouts() async {
+    _healthWorkouts = await _db.fetchHealthWorkouts();
+    notifyListeners();
   }
 
   Future<void> initialize() async {

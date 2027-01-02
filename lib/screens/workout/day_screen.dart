@@ -5,9 +5,11 @@ import '../../figure/figure.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/program.dart';
 import '../../providers/workout_provider.dart';
+import '../../services/plus_service.dart';
 import '../../utils/exercises.dart';
 import '../../utils/world.dart';
 import '../../widgets/ui.dart';
+import '../plus/plus_lock.dart';
 import '../recipes/recipe_bits.dart';
 import 'exercise_screen.dart';
 import 'library_screen.dart';
@@ -54,6 +56,10 @@ class DayScreen extends StatelessWidget {
     List<PlanItem> items,
     PlanItem item,
   ) async {
+    // How it is done is there for everyone.
+    if (PlusService.instance.locked) {
+      return open(context, ExerciseScreen(item.exercise));
+    }
     final l = AppLocalizations.of(context);
     final choice = await showSheet<Object>(
       context,
@@ -177,12 +183,14 @@ class DayScreen extends StatelessWidget {
             ),
             footer: Padding(
               padding: EdgeInsets.only(top: items.isEmpty ? 0 : 10),
-              child: BigButton(
-                l.addExercise,
-                quiet: true,
-                color: World.night.raised,
-                onPressed: () => _add(context, items),
-              ),
+              child: context.watch<PlusService>().locked
+                  ? PlusRow(l.changeDay, l.changeDayNote, art: 'pen')
+                  : BigButton(
+                      l.addExercise,
+                      quiet: true,
+                      color: World.night.raised,
+                      onPressed: () => _add(context, items),
+                    ),
             ),
             itemCount: items.length,
             itemBuilder: (context, i) => _row(context, l, provider, items, i),
@@ -242,31 +250,34 @@ class DayScreen extends StatelessWidget {
                     onTap: () => _edit(context, items, item),
                   ),
                 ),
-                Semantics(
-                  label: l.moveRow(nameOf(l, item.exercise)),
-                  child: ReorderableDragStartListener(
-                    index: i,
-                    child: SizedBox(
-                      width: 60,
-                      height: 72,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          for (var k = 0; k < 3; k++)
-                            Container(
-                              width: 24,
-                              height: 4,
-                              margin: const EdgeInsets.symmetric(vertical: 1.5),
-                              decoration: BoxDecoration(
-                                color: world.ink,
-                                borderRadius: BorderRadius.circular(1),
+                if (!context.watch<PlusService>().locked)
+                  Semantics(
+                    label: l.moveRow(nameOf(l, item.exercise)),
+                    child: ReorderableDragStartListener(
+                      index: i,
+                      child: SizedBox(
+                        width: 60,
+                        height: 72,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            for (var k = 0; k < 3; k++)
+                              Container(
+                                width: 24,
+                                height: 4,
+                                margin: const EdgeInsets.symmetric(
+                                  vertical: 1.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: world.ink,
+                                  borderRadius: BorderRadius.circular(1),
+                                ),
                               ),
-                            ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
               ],
             ),
           ),
@@ -348,7 +359,7 @@ class _ItemSheetState extends State<_ItemSheet> {
         for (final (i, other) in items.indexed) i == at ? to : other,
       ]),
     );
-    final held = exerciseOf(item.exercise).load == Load.time;
+    final load = exerciseOf(item.exercise).load, held = load.timed;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -360,12 +371,12 @@ class _ItemSheetState extends State<_ItemSheet> {
               onChanged: (v) => set(item.copyWith(sets: v.round())),
             ),
             CountRow(
-              label: held ? l.seconds : l.reps,
+              label: l.countOf(load),
               value: item.reps.toDouble(),
               text: held ? clock(item.reps) : null,
-              min: held ? 5 : 1,
-              max: held ? 600 : 100,
-              step: held ? 5 : 1,
+              min: held ? load.min * load.unit : 1,
+              max: held ? load.max * load.unit : 100,
+              step: held ? load.step * load.unit : 1,
               onChanged: (v) => set(item.copyWith(reps: v.round())),
             ),
             CountRow(

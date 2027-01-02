@@ -6,11 +6,14 @@ import '../../l10n/app_localizations.dart';
 import '../../pet/pet.dart';
 import '../../pet/pet_view.dart';
 import '../../providers/workout_provider.dart';
+import '../../services/plus_service.dart';
 import '../../utils/number_input.dart';
 import '../../utils/units.dart';
 import '../../utils/world.dart';
 import '../../widgets/ui.dart';
 import '../habit_tracker/habit_scene.dart';
+import '../plus/plus_lock.dart';
+import '../workout/exercise_screen.dart';
 import '../workout/live_screen.dart';
 import '../workout/workout_bits.dart';
 import 'progress_screen.dart';
@@ -43,7 +46,10 @@ class _LiftsStoryState extends State<LiftsStory> {
   String? _best(WorkoutProvider provider) {
     final all = provider.recentExercises;
     double growth(String exercise) {
-      final history = provider.history(exercise);
+      final history = provider.history(
+        exercise,
+        recent: PlusService.instance.locked,
+      );
       return history.length < 2 ? 0 : history.last.$2 / history.first.$2;
     }
 
@@ -68,7 +74,10 @@ class _LiftsStoryState extends State<LiftsStory> {
     final exercise = _picked ?? _best(provider);
     final history = exercise == null
         ? const <(DateTime, double)>[]
-        : provider.history(exercise);
+        : provider.history(
+            exercise,
+            recent: context.watch<PlusService>().locked,
+          );
     if (exercise == null || history.isEmpty) return _empty(l);
 
     String say(double value) => _words(l, provider, exercise, value);
@@ -90,7 +99,15 @@ class _LiftsStoryState extends State<LiftsStory> {
           ? l.liftSame(history.length)
           : l.liftFromTo(say(first), say(last), history.length),
       bleeds: true,
-      buttons: [(l.allMyLifts, () => _choose(l, provider))],
+      buttons: [
+        (l.allMyLifts, () => _choose(l, provider)),
+        (
+          l.allTime,
+          () {
+            if (!needsPlus(context)) open(context, ExerciseScreen(exercise));
+          },
+        ),
+      ],
       drawing: (low) => _columns(l, history, at, low, say, weighted),
     );
   }

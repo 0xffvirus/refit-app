@@ -289,7 +289,9 @@ void _side(Gear g, Lift ex, SidePose pose, Color Function(double) lit) {
   void leg(Leg leg, bool far) {
     final z = far ? -9.0 : 9.0;
     final h = deep(hip, z * 0.55), a = deep(leg.ankle, leg.z ?? z);
-    final k = joint(h, a, _thigh, _shank, 1);
+    final k = leg.knee == null
+        ? joint(h, a, _thigh, _shank, 1)
+        : deep(leg.knee!, leg.z ?? z);
     final l = Limb(h, k, a, _thighSide, _shankSide, _legWide);
     // The seat: round from the back of the pelvis to the back of the thigh,
     // however far the hip folds.
@@ -566,22 +568,69 @@ void _frontal(Gear g, Lift ex, FrontPose pose, Color Function(double) lit) {
     return Pt(q.x * _girth(q.y) + dx * e, y + q.y + dy * e.abs(), q.sharp);
   }
 
-  void muscle(Muscle m, Path Function(List<Pt>) map) {
+  void muscle(
+    Muscle m,
+    Path Function(List<Pt>) map, [
+    void Function(Path, Color)? draw,
+  ]) {
     final level = ex.hit[m];
     if (level == null) return;
     for (final q in muscles[m] ?? const <List<Pt>>[]) {
-      pen.both(map(q), lit(level));
+      (draw ?? pen.both)(map(q), lit(level));
     }
   }
 
+  // Each half by itself when they differ.
+  void halves(
+    void Function(
+      FrontPose half,
+      void Function(Path, Color) draw,
+      void Function(void Function()) place,
+    )
+    paint,
+  ) {
+    void right(void Function() draw) => draw();
+    final left = pose.left;
+    if (left == null) {
+      return paint(pose, pen.both, (draw) {
+        draw();
+        pen.mirrored(draw);
+      });
+    }
+    paint(
+      left,
+      (path, color) => pen.mirrored(() => pen(path, color)),
+      pen.mirrored,
+    );
+    paint(pose, pen.call, right);
+  }
+
+  // The body may lean, lie or stand beside the middle; equipment does not.
+  void enter({bool top = false}) {
+    pen.canvas
+      ..save()
+      ..translate(pose.shift, -pose.rise)
+      ..rotate(-pose.roll * rad);
+    if (!top) return;
+    pen.canvas
+      ..translate(0, -y)
+      ..rotate(-pose.tilt * rad)
+      ..translate(0, y);
+  }
+
+  void leave() => pen.canvas.restore();
+
   if (!pose.hangs) pen(disc(const Pt(0, -1), pose.shadow, 2.6), c.shadow);
   ex.back?.call(g, pose);
-  if ((pose.knee, pose.ankle) case (final knee?, final ankle?)) {
+  enter();
+  halves((half, draw, place) {
+    final FrontPose(:knee, :ankle) = half;
+    if (knee == null || ankle == null) return;
     final l = Limb(Pt(9.4, y), knee, ankle, _thighFront, shankFront, _legWide);
     Pt e(double t, double v, [bool sharp = false]) =>
         l.onUpper(t, v * 1.07, sharp);
-    pen.both(l.skin, c.skin);
-    pen.both(l.shade(-0.3), c.skin2);
+    draw(l.skin, c.skin);
+    draw(l.shade(-0.3), c.skin2);
     void foot() => pen.at(ankle, 0, () {
       pen(
         pose.hangs
@@ -600,9 +649,8 @@ void _frontal(Gear g, Lift ex, FrontPose pose, Color Function(double) lit) {
         c.sole,
       );
     });
-    foot();
-    pen.mirrored(foot);
-    pen.both(
+    place(foot);
+    draw(
       blob([
         e(0, 1),
         e(0.12, 1),
@@ -618,7 +666,7 @@ void _frontal(Gear g, Lift ex, FrontPose pose, Color Function(double) lit) {
       ]),
       c.low,
     );
-    pen.both(
+    draw(
       blob([
         e(0.02, -0.7),
         e(0.47, -0.4, true),
@@ -629,8 +677,38 @@ void _frontal(Gear g, Lift ex, FrontPose pose, Color Function(double) lit) {
       ]),
       c.low2,
     );
-  }
+    // The outside of the hip and the inside of the thigh have no shape of
+    // their own on the map.
+    if (!behind) {
+      if (ex.hit[Muscle.glutes] case final level?) {
+        draw(
+          blob([
+            e(0, 0.98),
+            e(0.14, 0.98),
+            e(0.34, 0.9),
+            e(0.2, 0.3),
+            e(0, 0.35),
+          ]),
+          lit(level),
+        );
+      }
+      if (ex.hit[Muscle.hamstrings] case final level? when level > 0.5) {
+        draw(
+          blob([
+            e(0.16, -0.95), e(0.4, -0.95), e(0.66, -0.88), e(0.8, -0.7), //
+            e(0.5, -0.25), e(0.22, -0.3),
+          ]),
+          lit(level),
+        );
+      }
+    }
+    muscle(Muscle.quads, l.muscleUp, draw);
+    muscle(Muscle.hamstrings, l.muscleUp, draw);
+    muscle(Muscle.calves, l.muscleLow, draw);
+  });
+  leave();
   ex.seat?.call(g, pose);
+  enter(top: true);
   if (!behind) {
     pen(
       blob([
@@ -707,6 +785,7 @@ void _frontal(Gear g, Lift ex, FrontPose pose, Color Function(double) lit) {
     );
   }
   for (final m in const [
+    Muscle.glutes,
     Muscle.lowerBack,
     Muscle.obliques,
     Muscle.abs,
@@ -716,7 +795,9 @@ void _frontal(Gear g, Lift ex, FrontPose pose, Color Function(double) lit) {
   ]) {
     muscle(m, (q) => blob([for (final p in q) body(p)]));
   }
+  leave();
   ex.mid?.call(g, pose);
+  enter(top: true);
   void head() {
     if (behind) {
       pen(
@@ -736,48 +817,60 @@ void _frontal(Gear g, Lift ex, FrontPose pose, Color Function(double) lit) {
   }
 
   if (!pose.hangs) head();
-  final d = (pose.grip - pose.elbow).unit;
-  final l = Limb(
-    s,
-    pose.elbow,
-    pose.grip - d * 7,
-    _armFront,
-    _foreFront,
-    _armWide,
-  );
-  pen.both(l.skin, c.skin);
-  pen.both(l.shade(-0.35, 0.15), c.skin2);
-  for (final m in [
-    Muscle.biceps,
-    Muscle.triceps,
-    behind ? Muscle.rearDelts : Muscle.frontDelts,
-    Muscle.sideDelts,
-  ]) {
-    muscle(m, (q) => blob([for (final p in q) l.onUpper(p.x, p.y, p.sharp)]));
-  }
-  final a = (pose.elbow - s).unit;
-  if (a.x * d.x + a.y * d.y < -0.35) {
-    pen.both(l.over, c.skin);
-    pen.both(l.overShade(-0.97), c.skin2);
-  }
-  muscle(
-    Muscle.forearms,
-    (q) => blob([for (final p in q) l.onLower(p.x, p.y, p.sharp)]),
-  );
+  halves((half, draw, _) {
+    final d = (half.grip - half.elbow).unit;
+    final l = Limb(
+      s,
+      half.elbow,
+      half.grip - d * 7,
+      _armFront,
+      _foreFront,
+      _armWide,
+    );
+    draw(l.skin, c.skin);
+    draw(l.shade(-0.35, 0.15), c.skin2);
+    for (final m in [
+      Muscle.biceps,
+      Muscle.triceps,
+      behind ? Muscle.rearDelts : Muscle.frontDelts,
+      Muscle.sideDelts,
+    ]) {
+      muscle(
+        m,
+        (q) => blob([for (final p in q) l.onUpper(p.x, p.y, p.sharp)]),
+        draw,
+      );
+    }
+    final a = (half.elbow - s).unit;
+    if (a.x * d.x + a.y * d.y < -0.35) {
+      draw(l.over, c.skin);
+      draw(l.overShade(-0.97), c.skin2);
+    }
+    muscle(
+      Muscle.forearms,
+      (q) => blob([for (final p in q) l.onLower(p.x, p.y, p.sharp)]),
+      draw,
+    );
+  });
   if (pose.hangs) head();
+  leave();
   ex.front?.call(g, pose);
-  final n = d.front;
-  Pt q(double a, double b) => pose.grip + d * a + n * b;
-  pen.both(
-    blob([
-      q(-7, 2.8), q(-7, -2.8), q(-3, -4.3), q(1.4, -4.5), q(4, -3.6), //
-      q(4.6, 0), q(4, 3.6), q(1.4, 4.5), q(-3, 4.3),
-    ]),
-    c.skin,
-  );
-  for (final k in const [-1.1, 1.1]) {
-    pen.both(bar(q(3.6, k), q(-0.6, k), 0.5), c.skin2);
-  }
+  enter(top: true);
+  halves((half, draw, _) {
+    final d = (half.grip - half.elbow).unit, n = d.front;
+    Pt q(double a, double b) => half.grip + d * a + n * b;
+    draw(
+      blob([
+        q(-7, 2.8), q(-7, -2.8), q(-3, -4.3), q(1.4, -4.5), q(4, -3.6), //
+        q(4.6, 0), q(4, 3.6), q(1.4, 4.5), q(-3, 4.3),
+      ]),
+      c.skin,
+    );
+    for (final k in const [-1.1, 1.1]) {
+      draw(bar(q(3.6, k), q(-0.6, k), 0.5), c.skin2);
+    }
+  });
+  leave();
   ex.over?.call(g, pose);
 }
 
@@ -821,20 +914,46 @@ class Gear {
   });
 
   /// The barbell of a side view, far half first, so the lifter stands between
-  /// the two.
-  void barbellFar(Pt p) {
+  /// the two. The plates are smaller with [k].
+  void barbellFar(Pt p, [double k = 1]) {
     final c = colors;
-    cylinder(deep(p, -66), -_away, 0.97, 22.5, 3.2, c.gear2, c.gear3);
-    cylinder(deep(p, -62), -_away, 0.97, 19.35, 3, c.gear, c.gear3, 5);
+    cylinder(deep(p, -66), -_away, 0.97, 22.5 * k, 3.2, c.gear2, c.gear3);
+    cylinder(deep(p, -62), -_away, 0.97, 19.35 * k, 3, c.gear, c.gear3, 5);
     pen(bar(deep(p, -64), deep(p, 30), 2.8), c.metal);
   }
 
-  void barbellNear(Pt p) {
+  void barbellNear(Pt p, [double k = 1]) {
     final c = colors;
     pen(bar(deep(p, 24), deep(p, 58), 2.8), c.metal);
     cylinder(deep(p, 74), -_away, 0.97, 2.5, 4.4, c.metal, c.metal2);
     cylinder(deep(p, 56), -_away, 0.97, 3.3, 1.6, c.gear2, c.gear3);
   }
+
+  /// Hangs [way] from the hand at [p].
+  void kettlebell(Pt p, double way, {bool dim = false}) {
+    final c = colors, at = p + dir(way) * 13.5;
+    pen(
+      Path()
+        ..fillType = PathFillType.evenOdd
+        ..addPath(disc(p + dir(way) * 3.4, 7), Offset.zero)
+        ..addPath(disc(p + dir(way) * 3.4, 4.2), Offset.zero),
+      dim ? c.gear3 : c.gear2,
+    );
+    pen(disc(at, 9.6), dim ? c.gear3 : c.gear);
+    if (!dim) pen(disc(at + const Pt(-2, 1.6), 4.4), c.gear2);
+  }
+
+  /// A single plate with its face to you.
+  void plate(Pt p, double r) =>
+      cylinder(p, -_away, 0.97, r, 3.4, colors.gear, colors.gear2, r * 0.2);
+
+  void ring(Pt p) => pen(
+    Path()
+      ..fillType = PathFillType.evenOdd
+      ..addPath(disc(p + const Pt(0, 6), 8.4), Offset.zero)
+      ..addPath(disc(p + const Pt(0, 6), 5.8), Offset.zero),
+    colors.gear,
+  );
 
   /// The barbell of a front view: plates from the side.
   void barbellWide(double y, double half) {

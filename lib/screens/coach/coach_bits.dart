@@ -130,6 +130,7 @@ String _problemText(AppLocalizations l, PeopleProblem problem) =>
     switch (problem) {
       PeopleProblem.gone => l.peopleGone,
       PeopleProblem.limit => l.peopleLimit,
+      PeopleProblem.plus => l.peoplePlus,
       PeopleProblem.banned => l.peopleBanned,
       PeopleProblem.failed => l.peopleFailed,
     };

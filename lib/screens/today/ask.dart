@@ -1,7 +1,7 @@
 import '../../models/habit.dart';
 import '../../utils/dates.dart';
 
-enum AskKind { letter, ramadan, start, water, habit, meal }
+enum AskKind { letter, ramadan, start, plan, water, habit, meal }
 
 /// One question of the day.
 class Ask {
@@ -30,7 +30,8 @@ const _mealHours = {
 ///
 /// [again] holds what was put off: the time to ask again, or null for not
 /// today. [undone] are the habits still to do. [iftar] is set on a day that is
-/// fasted. [letter] is when a coach, or somebody coached, wrote.
+/// fasted. [letter] is when a coach, or somebody coached, wrote, and [plan] when
+/// there is another number to eat by.
 DayPlan planDay({
   required DateTime now,
   required DateTime today,
@@ -41,6 +42,7 @@ DayPlan planDay({
   required Set<String> mealsLogged,
   bool letter = false,
   bool ramadan = false,
+  bool plan = false,
   Map<String, DateTime?> again = const {},
 }) {
   final asks = <Ask>[];
@@ -67,6 +69,7 @@ DayPlan planDay({
   if (letter) add(const Ask(AskKind.letter));
   if (ramadan) add(const Ask(AskKind.ramadan));
   if (!hasHabits) add(const Ask(AskKind.start));
+  if (plan) add(const Ask(AskKind.plan));
   if (needsWater) add(const Ask(AskKind.water), iftar);
   for (final habit in undone) {
     final minutes = habit.reminderMinutes;
@@ -95,6 +98,9 @@ DayPlan planDay({
   later.sort((a, b) => a.at.compareTo(b.at));
   return (now: asks, later: later);
 }
+
+/// Late enough for him to nod off.
+bool isLate(DateTime now) => now.hour >= 22 || now.hour < 4;
 
 /// When to ask again about something answered or put off at [now], on the half
 /// hour. Null when the day is nearly over.

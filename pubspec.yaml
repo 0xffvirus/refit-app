@@ -1,7 +1,7 @@
 name: habit_game
 description: "تطبيق تتبع العادات واللياقة البدنية"
 publish_to: 'none'
-version: 2.0.0+5
+version: 2.0.0+8
 
 environment:
   sdk: ^3.10.8
@@ -53,6 +53,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/fonts/Zain-OFL.txt
+    - assets/sounds/
   fonts:
     - family: Zain
       fonts:

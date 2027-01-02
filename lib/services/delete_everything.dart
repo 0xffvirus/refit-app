@@ -13,6 +13,8 @@ import 'notification_service.dart';
 import 'people.dart';
 import 'pet_service.dart';
 import 'photo_store.dart';
+import 'sounds.dart';
+import 'usage.dart';
 import 'widget_service.dart';
 
 /// What is about the phone and not about the person.
@@ -22,7 +24,8 @@ const _kept = {'app_locale', 'us_units'};
 /// photos, the settings, files made for a backup, what rings and what the
 /// widgets show. The app has to start again after it.
 Future<void> deleteEverything() async {
-  // First, because it can fail: then nothing is deleted yet.
+  // First, because these can fail: then nothing is deleted yet.
+  await Usage.instance.forget();
   await People.instance.leave();
   // It would write what it is reading into the new database.
   await HealthService().stop();
@@ -63,5 +66,6 @@ Future<void> deleteEverything() async {
   await WidgetService.clear();
   await AppLockService.instance.initialize();
   await PetService.instance.load();
+  await Sounds.load();
   await FastingService.instance.load();
 }

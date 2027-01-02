@@ -49,10 +49,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
       if (_equipment != null && exerciseOf(key).equipment != _equipment) {
         return false;
       }
-      final e = exerciseOf(key);
-      return normalizeArabic(
-        [e.ar, e.en, for (final m in mainMuscles(key)) l.muscle(m)].join(' '),
-      ).contains(query);
+      return isFound(
+        key,
+        typed,
+        [for (final m in mainMuscles(key)) l.muscle(m)].join(' '),
+      );
     }
 
     final all = [

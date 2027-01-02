@@ -20,6 +20,7 @@ import '../../services/backup_codec.dart';
 import '../../services/database_service.dart';
 import '../../services/fasting_service.dart';
 import '../../services/pet_service.dart';
+import '../../services/usage.dart';
 import '../../utils/dates.dart';
 import '../../utils/number_input.dart';
 import '../../utils/world.dart';
@@ -59,6 +60,7 @@ class _BackupScreenState extends State<BackupScreen>
   @override
   void initState() {
     super.initState();
+    Usage.instance.count(Used.backup);
     _findBefore();
   }
 
@@ -185,6 +187,7 @@ class _BackupScreenState extends State<BackupScreen>
         context.read<WaterProvider>().initialize(),
         context.read<FoodProvider>().load(),
         context.read<WorkoutProvider>().load(),
+        context.read<FitnessProvider>().loadHealthWorkouts(),
         context.read<RecipeProvider>().load(),
       ]);
       await _findBefore();

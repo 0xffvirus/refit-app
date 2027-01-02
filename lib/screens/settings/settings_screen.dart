@@ -14,6 +14,8 @@ import '../../services/health_service.dart';
 import '../../services/people.dart';
 import '../../services/pet_service.dart';
 import '../../services/plus_service.dart';
+import '../../services/sounds.dart';
+import '../../services/usage.dart';
 import '../../utils/dates.dart';
 import '../../utils/units.dart';
 import '../../utils/world.dart';
@@ -48,7 +50,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _bands = <World, GlobalKey>{};
   World _top = World.done;
 
-  bool _health = false;
+  bool _health = false, _counted = false, _mayCount = false;
   DateTime? _lastCopy;
 
   @override
@@ -67,10 +69,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _load() async {
     final health = await HealthService().isEnabled;
+    final counted = await Usage.instance.allowed ?? false;
+    final mayCount = Usage.instance.available && !await Usage.instance.tooYoung;
     final copy = (await SharedPreferences.getInstance()).getString(lastCopyKey);
     if (!mounted) return;
     setState(() {
       _health = health;
+      _counted = counted;
+      _mayCount = mayCount;
       _lastCopy = copy == null ? null : DateTime.tryParse(copy);
     });
   }
@@ -185,6 +191,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             AppLockService.instance.isEnabled ? l.on : l.off,
                             () => _sheet(showLockSheet),
                           ),
+                          _Line(l.sounds, Sounds.on ? l.on : l.off, () {
+                            Sounds.turn(!Sounds.on);
+                            setState(() {});
+                          }),
                           _Line(l.backup, switch (_lastCopy) {
                             null => l.noCopyYet,
                             final day when isSameDay(day, now) => l.today,
@@ -206,6 +216,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               plus.hasAi ? l.plus : l.supporter,
                               plus.isActive ? l.on : l.seeWhatItDoes,
                               () => _go(const PlusScreen()),
+                            ),
+                          if (_mayCount)
+                            _Line(
+                              l.helpImprove,
+                              _counted ? l.on : l.off,
+                              () => _sheet(showUsageSheet),
                             ),
                           _Line(l.aboutApp, '', () => _sheet(showAboutSheet)),
                           _Line(

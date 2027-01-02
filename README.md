@@ -17,7 +17,7 @@
 
 ---
 
-Dibs (دبس) is an offline-first habit tracking and fitness app built with Flutter. Dibs the jerboa asks about habits, food, water, workouts, weight and fasting, one thing at a time, and does them with you. No account, no ads, no tracking: your data stays on your device, except what you choose to send (see [Privacy](#privacy)).
+Dibs (دبس) is a habit tracking and fitness app built with Flutter. Dibs the jerboa asks about habits, food, water, workouts, weight and fasting, one thing at a time, and does them with you. No account and no ads. With your permission it counts which parts are used, to make the app better (see [Privacy](#privacy)).
 
 ## Features
 
@@ -33,7 +33,8 @@ Dibs (دبس) is an offline-first habit tracking and fitness app built with Flut
 - Recipes: cook step by step with timers, save them, or write your own with photos; calories add themselves up from the ingredients
 - Workouts one set at a time, with last time's numbers, a rest timer, records and a plate helper
 - Programs like push/pull/legs, made from your days and equipment, and yours to change
-- Exercises drawn as a figure you move with your finger, with the muscles they train
+- More than 400 exercises drawn as a figure you move with your finger, with the muscles they train
+- A card of every finished workout to share, in your colours, with what you choose to show
 - Weight, steps, body measurements and photos, week by week
 - Progress, one story at a time: lifts, weight with a goal, habits and steps, your week against the one before, body measures and a photo slider
 - Step tracking, with Apple Health sync on iOS
@@ -63,9 +64,10 @@ Dibs (دبس) is an offline-first habit tracking and fitness app built with Flut
 - Backup to one file, progress photos included. Restoring compares both sides first and can be undone
 - Optional app lock (face, fingerprint or device passcode)
 - A pet, Dibs, who can be renamed, made small or turned off
-- A first run of about a minute, with no account
+- A first run with no account that asks about you and makes your first goals. Every question can be skipped
+- Sounds that follow the silent switch, and can be turned off
 - Kilos or pounds, centimetres or feet, and "Delete everything" when you want to start over
-- Dibs Plus, optional: say or type what you did and watch it land in the right places, meal estimates, and a letter about your week, by AI
+- Dibs Plus, optional: the AI (say your day, snap a meal, a letter about your week), calories that follow your real weight, what to lift next, every gym program, the whole lift history, coaching several people, and outfits for Dibs
 
 ## Screenshots
 
@@ -176,7 +178,16 @@ For a local release build you don't intend to distribute (e.g. `flutter run --re
 
 ## Dibs Plus
 
-Everything that runs on the phone is free. Dibs Plus only pays for features with a running cost: turning a sentence you say or type into log entries, estimating a meal from a photo or a sentence, and writing a letter about your week. Builds without the keys below show nothing about payments.
+| | Free | Plus |
+|---|---|---|
+| AI: say your day, snap a meal, a letter about the week | 5 uses in all | Up to 50 a day |
+| Calories | The first goal | They follow the real weight |
+| Workouts | Logging, the full-body program | Every program, changing it, what to lift next, the plate helper |
+| Lifts | The last 30 days | Everything, records, each week next to the last |
+| Coach | One person | Several |
+| Dibs | Him and his place | Outfits, styles for his place, app icons (iPhone) |
+
+Habits, water, food, weight, fasting, prayer, Quran and backup are free. Builds without the keys below show nothing about payments, and nothing is closed in them.
 
 1. **App Store Connect:** one subscription group with the auto-renewing `refit_plus_yearly` and `refit_plus_monthly`, and a non-consumable `refit_supporter`.
 2. **RevenueCat:** an entitlement `plus` attached to both subscriptions only. In the current offering, the annual and monthly packages hold them and a custom package `supporter` holds the other product.
@@ -187,7 +198,7 @@ Everything that runs on the phone is free. Dibs Plus only pays for features with
    supabase secrets set AI_API_KEY=... REVENUECAT_SECRET_KEY=...   # a secret key that works with RevenueCat API v1
    supabase functions deploy refit-ai
    ```
-   `AI_API_KEY` is a DeepInfra key; set a spending limit there too. `PLUS_DAILY` (50, so that no subscriber costs more than they pay), `FREE_MONTHLY` (5) and `FREE_DAILY_TOTAL` (100, for everyone together) can be changed as secrets; the first two are also written in the app (`plus_screen.dart`).
+   `AI_API_KEY` is a DeepInfra key; set a spending limit there too. `PLUS_DAILY` (50, so that no subscriber costs more than they pay), `FREE_MONTHLY` (5, which is in all since `20270102180000_free_tries.sql`; the name is older) and `FREE_DAILY_TOTAL` (100, for everyone together) can be changed as secrets; the first two are also written in the app (`plus_screen.dart`).
 
    `AI_FOOD_MODEL` and `AI_TEXT_MODEL` choose other models, and `AI_BASE_URL` another service that speaks like OpenAI's chat completions and keeps to a JSON schema. A new service has to be named in `privacy_policy.md` and in the three texts that ask for permission (`aiConsent…`).
 4. **App:**
@@ -238,19 +249,20 @@ The app icons, launch pictures, web icons and the App Store pictures in `store/`
 
 ```bash
 flutter test tool/brand.dart
+uv run tool/sounds.py            # Makes the sounds in assets/sounds
 ```
 
 The store texts are in `appstore_listing.md` and `appstore_listing_ar.md`.
 
 ## Platform Notes
 
-- **iOS:** Health sync (nutrition, weight, sleep, steps read; water write) uses Apple HealthKit. Usage descriptions are declared in `ios/Runner/Info.plist`; enable the HealthKit capability in Xcode before building. The camera and photo library are used for barcodes, progress photos and meal estimates, and the microphone and speech recognition for telling the app what you did.
+- **iOS:** Health sync (nutrition, weight, sleep, steps, workouts, height, age and sex read; water write) uses Apple HealthKit. Usage descriptions are declared in `ios/Runner/Info.plist`; enable the HealthKit capability in Xcode before building. The camera and photo library are used for barcodes, progress photos and meal estimates, and the microphone and speech recognition for telling the app what you did.
 - **Android:** Health sync is not available — Health Connect is not integrated, so the Apple Health section is hidden and all fitness data is entered manually. Water reminders request the notification permission (Android 13+) and use inexact scheduling, so no exact-alarm permission is needed; they are restored after a reboot.
-- **Storage:** Everything is stored locally with sqflite. Only product search, Dibs Plus, a coach and shared recipes use the internet.
+- **Storage:** sqflite on the phone. Product search, Dibs Plus, a coach, shared recipes and usage counts use the internet.
 
 ## Privacy
 
-Your data stays on your device and no account is needed. It uses the internet only when you ask: product search sends the words or barcode to Open Food Facts, Dibs Plus sends the sentence, meal or weekly averages you choose, and a coach or shared recipes get what you share with them. See [privacy_policy.md](privacy_policy.md) for details.
+No account is needed. Product search sends the words or barcode to Open Food Facts, Dibs Plus sends the sentence, meal or weekly averages you choose, and a coach or shared recipes get what you share with them. People who say yes are counted by which parts of the app they open, never by what they write or log, and can switch it off and erase it in Settings. See [privacy_policy.md](privacy_policy.md) for details.
 
 ## Contributing
 

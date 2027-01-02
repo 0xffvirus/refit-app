@@ -8,26 +8,39 @@ Dibs ("we", "our", "the app") is a habit tracking and fitness app. Your privacy 
 
 ## Data Collection
 
-All data you enter into the app is stored locally on your device. It leaves the device only in the cases listed under "When Dibs Uses the Internet", and only when you ask for that feature.
+What you enter into the app is kept in the app on your device. Parts of it are sent when you use a feature that needs the internet, and, if you say yes, the app counts which of its parts you use. Both are described below.
 
 The app does not:
 - Require an account, an email address or a phone number
-- Use analytics or tracking services
+- Track you across other companies' apps and websites
 - Display advertisements
 - Sell your data
 
-## When Dibs Uses the Internet
+Bahaa Najjar, who makes Dibs, is responsible for your data. You can write to [ceo@bahaanajjar.com](mailto:ceo@bahaanajjar.com).
+
+## Counting What Is Used
+
+This is optional. The app asks you once, and nothing is counted before you say yes. Saying no changes nothing else in the app. It is for people of 16 and over.
+
+- **What is counted:** for each day, how often you open the app, its Food, Workout and Progress tabs, recipes, the coach, Dibs's place, Dibs Plus and backup; how often you start to add water, food, a habit or a workout; and how often you use the AI features.
+- **What goes with it:** the date, the version of the app, its language (Arabic or English), and a random number made only for this. That number is not connected to your name, your coach or your purchases.
+- **What is never counted or sent:** what you write, eat, lift or weigh, the names of your habits, photos, anything from Apple Health, and anything about fasting, prayer, sleep, mood or your body.
+- **Why:** to see which parts are used, what to fix and what to build next. The counts are not used for advertising and are not given to anyone else.
+- **Where and how long:** on our server, hosted by Supabase in the European Union, for up to 12 months. Like any server, the host sees your internet address while your phone is connected, and keeps it for a short time in its technical logs. We do not store it with the counts.
+- **Changing your mind:** switch it off in Settings under "Help improve Dibs". What was counted is then erased from our server, or as soon as your phone is online again. "Delete everything" erases it too.
+
+## Other Times Dibs Uses the Internet
 
 **Product search and barcodes.** The words you search for or the barcode you scan are sent to Open Food Facts to find the product. Nothing else about you is sent.
 
-**Purchases (Dibs Plus and the supporter purchase).** Payments are handled by Apple or Google. We use RevenueCat to check purchases. It receives a random ID for this installation, your purchase history in this app, and basic device information. We never see your payment details.
+**Purchases (Dibs Plus and the supporter purchase).** Payments are handled by Apple or Google. We use RevenueCat to check purchases. It receives a random ID for this installation, your purchase history in this app, and basic device information. If you have Dibs Plus and give somebody a code to coach them, our server checks that ID with RevenueCat and does not keep it. We never see your payment details.
 
 **Telling the app what you did, meal estimates and the weekly letter.** These are optional and ask for your permission first.
 - When you tell the app what you did, the sentence is sent with the names of your habits and exercises, so that it can be matched to them. If you speak, your phone's own speech recognition turns your voice into text; depending on your phone and its settings, Apple or Google may do that on their servers. We never receive the recording.
 - For a meal estimate, the photo (without its location or date) and the text you typed are sent.
 - For a weekly letter, your daily averages of this week and last week are sent: habits done, sleep, steps, water and calories. If Apple Health sync is on, these can include numbers from Apple Health.
 - They go to our server (hosted by Supabase) and then to DeepInfra in the United States, which runs the AI that writes the answer. Your name is not sent. They are used only to answer you, not for advertising.
-- Our server does not store the sentence, the names, the photo, the text, the averages or the answer. It keeps the random installation ID and how many times it was used this month, or today with Dibs Plus, and removes old counts as new months and days begin.
+- Our server does not store the sentence, the names, the photo, the text, the averages or the answer. It keeps the random installation ID and how many times it was used each month, for up to a year, because the free uses are counted in all. With Dibs Plus it also keeps how many times it was used today.
 - [DeepInfra says](https://docs.deepinfra.com/account/data-privacy) that it keeps requests and answers only in memory while it works on them, and does not train on them.
 
 **A coach.** This is optional. If you type somebody's code, they can see the last seven days of what you choose: food, water, workouts, habits and weight.
@@ -39,12 +52,13 @@ The app does not:
 **Recipes for everyone.** This is optional. A recipe you share, with its first photo and the name you give, can be seen by everyone after we have looked at it. You can take it back at any time. To look at recipes, the app sends the words you search for and your language.
 -->
 
-Instead of an account, the app makes a random key that stays on your phone. Our server keeps only a fingerprint of it, and counts how often it was used that day against misuse.
+Instead of an account, the app makes random keys that stay on your phone, one for the coach and another for the counts. Our server keeps only a fingerprint of them, and counts how often the coach's was used that day against misuse.
 
 ## Data Stored on Your Device
 
-The following data is stored locally on your device to provide the app's functionality:
+The following data is kept on your device to provide the app's functionality:
 
+- **About You** — Your name, gender, age, height and weight, if you give them. Every one is optional
 - **Habits** — Custom habits you create and their daily completion status
 - **Daily Logs** — Mood and sleep entries you record
 - **Food Diary** — Meals, calories and macronutrients you log
@@ -59,11 +73,11 @@ This data is stored in a local database on your device. You can export a backup 
 
 ## Apple HealthKit
 
-Dibs may request access to Apple HealthKit to read and write health data including nutrition, weight, sleep, and step count. This data is:
+Dibs may request access to Apple HealthKit to read your nutrition, weight, sleep, steps and workouts, and your height, date of birth and sex so that you don't have to type them, and to write the water you log. The first time, it reads the last year. What other apps and devices, such as Whoop, Oura or Garmin, put in Apple Health is read from there; Dibs does not connect to them. This data is:
 
 - Only accessed with your explicit permission
 - Used to sync information between Dibs and the Health app on your device
-- Never used for advertising or sold
+- Never used for advertising, never sold, and never part of what is counted
 - Sent elsewhere only as part of the weekly averages described above, if you agree to that and ask for a weekly letter, or as part of what you choose to share with a coach
 
 You can revoke HealthKit access at any time through your device's Settings > Health > Data Access.
@@ -86,17 +100,23 @@ Dibs provides a backup and restore feature that exports your data and progress p
 
 ## Children's Privacy
 
-Dibs does not knowingly collect any personal information from children. The optional features that use the internet are not meant for children.
+Dibs does not knowingly collect any personal information from children. The optional features that use the internet are not meant for children. Counting what is used is for people of 16 and over, and the app does not ask or count when the age in your profile is lower.
+
+## Your Rights
+
+Everything optional above happens because you agreed to it, and that agreement is the legal basis for it. You can take it back at any time in the app, without a reason. That does not change what was done before.
+
+You can ask us for a copy of what our server keeps about you, to correct it or to erase it, and you can complain to the data protection authority where you live. Because we keep no names with most of it, we may need a number from your app to find it. Write to [ceo@bahaanajjar.com](mailto:ceo@bahaanajjar.com).
 
 ## Data Deletion
 
-You can delete all app data at any time by tapping "Delete everything" in the app's settings. That also deletes your name and everything you shared from our server. Deleting the app deletes what is on your device; do the above first if you have a coach.
+You can delete all app data at any time by tapping "Delete everything" in the app's settings. That also deletes your name, everything you shared and what was counted from our server. Deleting the app deletes what is on your device; do the above first if you have a coach or said yes to counting.
 
 What is left on our server is the random installation ID and usage count described above. RevenueCat keeps purchase records under the same random ID. Contact us to have them deleted.
 
 ## Changes to This Policy
 
-We may update this Privacy Policy from time to time. Any changes will be reflected by updating the "Last Updated" date at the top of this page.
+We may update this Privacy Policy from time to time. If we want to count or send something new, the app asks you first. Any changes will be reflected by updating the "Last Updated" date at the top of this page.
 
 ## Contact
 

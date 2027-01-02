@@ -61,6 +61,8 @@ class _RestCardState extends State<RestCard> {
     if (old.done != widget.done) {
       _pet.dispose();
       _begin();
+    } else if (widget.done && !isLate(old.now) && isLate(widget.now)) {
+      _nodOff(1400);
     }
   }
 
@@ -74,15 +76,23 @@ class _RestCardState extends State<RestCard> {
     );
     if (widget.done) {
       _pet.act(PetAct.cheer).then((_) {
-        if (mounted) _pet.be(Habitually.sit);
+        if (!mounted) return;
+        _pet.be(Habitually.sit);
+        if (isLate(widget.now)) _nodOff(3000);
       });
     } else {
       _pet.be(Habitually.sit);
-      _yawn = Timer(const Duration(milliseconds: 1400), () async {
-        await _pet.act(PetAct.yawn);
-        if (mounted) _pet.be(Habitually.sleep);
-      });
+      _nodOff(1400);
     }
+  }
+
+  /// Late at night he fights it once before he sleeps.
+  void _nodOff(int wait) {
+    _yawn?.cancel();
+    _yawn = Timer(Duration(milliseconds: wait), () async {
+      await _pet.act(isLate(widget.now) ? PetAct.doze : PetAct.yawn);
+      if (mounted) _pet.be(Habitually.sleep);
+    });
   }
 
   @override

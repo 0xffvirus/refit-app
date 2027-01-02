@@ -14,10 +14,12 @@ import '../../services/health_service.dart';
 import '../../services/notification_service.dart';
 import '../../services/people.dart';
 import '../../services/plus_service.dart';
+import '../../services/usage.dart';
 import '../../utils/units.dart';
 import '../../utils/world.dart';
 import '../../widgets/ui.dart';
 import '../plus/plus_screen.dart';
+import '../usage_question.dart';
 import 'backup_screen.dart';
 
 /// A test holds it to the one in pubspec.yaml.
@@ -251,6 +253,7 @@ class _HealthState extends State<_Health> {
           ],
         ),
         _note(l.healthIn),
+        _note(l.healthFrom),
         _note(l.healthOut),
         _note(l.healthNote),
       ],
@@ -314,6 +317,55 @@ class _LockState extends State<_Lock> {
       ],
     );
   }
+}
+
+// ── Counting what is used ──
+
+Future<void> showUsageSheet(BuildContext context) => showSheet<void>(
+  context,
+  const _Counting(),
+  title: AppLocalizations.of(context).helpImprove,
+  world: World.calm,
+);
+
+class _Counting extends StatefulWidget {
+  const _Counting();
+
+  @override
+  State<_Counting> createState() => _CountingState();
+}
+
+class _CountingState extends State<_Counting> {
+  bool _on = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Usage.instance.allowed.then((on) {
+      if (mounted) setState(() => _on = on ?? false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Panel.rows(
+        children: [
+          ToggleRow(
+            AppLocalizations.of(context).countWhatIOpen,
+            value: _on,
+            onChanged: (on) {
+              setState(() => _on = on);
+              Usage.instance.allow(on);
+            },
+          ),
+        ],
+      ),
+      const SizedBox(height: 14),
+      const CountedNote(),
+    ],
+  );
 }
 
 // ── Delete everything ──

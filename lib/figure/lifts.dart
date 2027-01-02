@@ -4,14 +4,23 @@ import 'athlete.dart';
 import 'muscles.dart';
 import 'shapes.dart';
 
+part 'moves.dart';
+part 'lifts_legs.dart';
+part 'lifts_push.dart';
+part 'lifts_pull.dart';
+part 'lifts_core.dart';
+
 class Leg {
   final Pt ankle;
+
+  /// Where it is when the thigh comes towards you; worked out otherwise.
+  final Pt? knee;
 
   /// How far the heel is up and the toes are bent, in degrees.
   final double heel, toe;
   final double? z;
 
-  const Leg(this.ankle, {this.heel = 0, this.toe = 0, this.z});
+  const Leg(this.ankle, {this.heel = 0, this.toe = 0, this.z, this.knee});
 }
 
 class Arm {
@@ -79,6 +88,25 @@ class SidePose extends Pose {
     this.knee = const Pt(0, 0),
     this.angle = 0,
   }) : super(shadow);
+
+  Pt get shoulder => _shoulder(hip, lean);
+
+  /// Where a hand and an elbow are on the picture.
+  Pt hand(bool far) => deep(far ? arms.$2.grip : arms.$1.grip, _depth(far));
+  Pt elbow(bool far) {
+    final a = far ? arms.$2 : arms.$1, z = far ? -17.0 : 17.0;
+    if (a.elbow case final e?) return deep(e, z);
+    return joint(
+      deep(shoulder, z) + a.shift,
+      hand(far),
+      a.upper ?? 30,
+      a.fore ?? 33,
+      a.side,
+    );
+  }
+
+  double _depth(bool far) =>
+      (far ? arms.$2.z : arms.$1.z) ?? (far ? -17.0 : 17.0);
 }
 
 /// The right half; the left is the same.
@@ -89,6 +117,16 @@ class FrontPose extends Pose {
   final double head;
   final bool hangs;
 
+  /// The left half, when it does something else.
+  final FrontPose? left;
+
+  /// The body above the hips bends to the left by [tilt] degrees, and all of
+  /// it turns by [roll] around the feet, and moves by [shift] and [rise].
+  final double tilt, shift, rise, roll;
+
+  /// How far the lift is, for machines.
+  final double angle;
+
   const FrontPose({
     required this.hipY,
     required this.shoulder,
@@ -98,8 +136,26 @@ class FrontPose extends Pose {
     this.ankle,
     this.head = 0,
     this.hangs = false,
+    this.left,
+    this.tilt = 0,
+    this.shift = 0,
+    this.rise = 0,
+    this.roll = 0,
+    this.angle = 0,
     double shadow = 34,
   }) : super(shadow);
+
+  /// The side of [s]: 1 is the right of the picture.
+  FrontPose half(double s) => s > 0 ? this : left ?? this;
+
+  /// Where a point of the body is on the picture; [top] is above the hips.
+  Pt world(Pt p, {bool top = false}) {
+    final h = Pt(0, hipY);
+    final q = top ? h + (p - h).turned(-tilt) : p;
+    return q.turned(-roll) + Pt(shift, rise);
+  }
+
+  Pt hand(double s) => world(half(s).grip.flip(s), top: true);
 }
 
 typedef LiftPaint<P extends Pose> = void Function(Gear g, P q);
@@ -251,6 +307,103 @@ Path _bone(Pt a, Pt b, Widths table) {
 (double, double) _curled(SidePose q) {
   final t = clamp01(q.angle * 2.2);
   return (lerp(8, 0, t), lerp(0.1, 0.9, t));
+}
+
+final _legPress = Lift._(
+  hit: const {Muscle.quads: 1, Muscle.glutes: 1, Muscle.hamstrings: 0.4},
+  tempo: (1.9, 0.35, 1.2, 0.5),
+  effort: Effort.back,
+  box: const Rect.fromLTWH(-74, -146, 188, 152),
+  crop: const Rect.fromLTWH(-71, -110, 182, 112),
+  tell: 1,
+  pose: (p) {
+    const hip = Pt(0, 36);
+    final foot = hip + dir(53) * 83 - dir(45) * (45 * p);
+    return SidePose(
+      hip: hip,
+      lean: -46,
+      head: 12,
+      shadowAt: 16,
+      shadow: 74,
+      legs: _both(Leg(foot, heel: -135, z: 11)),
+      arms: _both(const Arm(Pt(6, 30), z: 21, upper: 29)),
+      load: foot,
+    );
+  },
+  back: _on<SidePose>((g, q) {
+    final pen = g.pen, c = g.colors;
+    final d = dir(45), t = dir(-45), f = q.load + d * 8.4;
+    pen(bar(const Pt(-44, 3), const Pt(104, 3), 5), c.frame);
+    pen(bar(const Pt(94, 3), const Pt(94, 72), 5), c.frame);
+    pen(bar(const Pt(-30, 3), const Pt(-30, 52), 5), c.frame);
+    pen(bar(const Pt(26, 3), const Pt(26, 12), 5), c.frame);
+    pen(bar(const Pt(20, 6), const Pt(20, 6) + d * 122, 4.4), c.frame);
+    final m = f + d * 13 - t * 2;
+    pen(
+      poly([f - t * 14, f + t * 24, f + d * 15 + t * 6, f + d * 15 - t * 14]),
+      c.frame,
+    );
+    g.cylinder(deep(m, -40), -14, 0.97, 19, 3.4, c.gear2, c.gear3);
+    g.cylinder(deep(m, -34), -14, 0.97, 16, 3, c.gear, c.gear3, 4);
+    pen(bar(deep(m, -36), deep(m, 10), 3), c.metal);
+    final a = f - t * 15, b = f + t * 29;
+    pen(poly([deep(a, -22), deep(b, -22), deep(b, 20), deep(a, 20)]), c.pad2);
+  }),
+  mid: _on<SidePose>((g, q) {
+    final pen = g.pen, c = g.colors;
+    pen(bar(_onTorso(q, 2, -17), _onTorso(q, 72, -17), 8), c.pad);
+    pen(bar(_onTorso(q, 2, -19.6), _onTorso(q, 72, -19.6), 3), c.pad2);
+    pen(bar(const Pt(-8, 18), const Pt(18, 22), 8), c.pad);
+    pen(bar(const Pt(-8, 15.4), const Pt(18, 19.4), 3), c.pad2);
+  }),
+  front: _on<SidePose>((g, q) {
+    final d = dir(45), t = dir(-45), f = q.load + d * 8.4;
+    g.pen(
+      bar(deep(const Pt(6, 30), 21), deep(const Pt(2, 16), 21), 2.6),
+      g.colors.metal,
+    );
+    g.pen(
+      bar(deep(f - t * 15, 20) + d * 1.6, deep(f + t * 29, 20) + d * 1.6, 4),
+      g.colors.pad,
+    );
+  }),
+);
+
+/// The seat and the tower of a pulldown, with a bar that is [half] to each side.
+LiftPaint<FrontPose> _pulldown(double half, {bool bent = true}) => (g, q) {
+  final pen = g.pen, c = g.colors, y = q.grip.y;
+  pen(box(-7, 2, 14, 214), c.frame);
+  pen(box(-32, 0, 64, 5, 2.5), c.frame);
+  pen(box(-12, 210, 24, 6, 3), c.frame);
+  pen(disc(const Pt(0, 205), 6), c.gear2);
+  pen(disc(const Pt(0, 205), 2), c.metal);
+  pen(box(-0.8, y + 3, 1.6, 198 - y, 0.8), c.metal);
+  final shin = _bone(const Pt(18, 53), const Pt(18.5, 8), [
+    (-0.16, 2, 2), (-0.12, 5.2, 5), (0, 6.4, 6.2), (0.1, 6, 5.9), //
+    ...shankFront.skip(2),
+  ]);
+  pen.both(shin, c.skin3);
+  pen.both(shoeBack.shift(const Offset(18.5, -8)), c.shoe3);
+  pen.both(soleBack.shift(const Offset(18.5, -8)), c.sole3);
+  for (final s in const [-1, 1]) {
+    pen(box(s * 20.5 - 10.5, 61.5, 21, 9.4, 4.7), c.gear);
+    pen(box(s * 20.5 - 10.5, 61.5, 21, 3.6, 1.8), c.gear3);
+  }
+  pen(box(-12, 64.6, 24, 3, 1.5), c.metal2);
+  pen(bar(Pt(-half, y), Pt(half, y), 3), c.metal);
+  if (bent) {
+    pen.both(bar(Pt(half, y), Pt(half + 9, y - 6), 3), c.metal);
+  }
+  pen(
+    poly([Pt(-4, y + 1), Pt(4, y + 1), Pt(0.8, y + 6), Pt(-0.8, y + 6)]),
+    c.metal,
+  );
+};
+
+void _pulldownSeat(Gear g, Pose _) {
+  g.pen(box(-3.5, 2, 7, 38, 1), g.colors.frame);
+  g.pen(box(-21, 38.5, 42, 8.8, 4.4), g.colors.pad);
+  g.pen(box(-21, 38.5, 42, 3.4, 1.7), g.colors.pad2);
 }
 
 /// Every lift that is drawn, by the key its sets are stored with.
@@ -571,65 +724,7 @@ final lifts = <String, Lift>{
       ),
     ),
   ),
-  'leg_press': Lift._(
-    hit: const {Muscle.quads: 1, Muscle.glutes: 1, Muscle.hamstrings: 0.4},
-    tempo: (1.9, 0.35, 1.2, 0.5),
-    effort: Effort.back,
-    box: const Rect.fromLTWH(-74, -146, 188, 152),
-    crop: const Rect.fromLTWH(-71, -110, 182, 112),
-    tell: 1,
-    pose: (p) {
-      const hip = Pt(0, 36);
-      final foot = hip + dir(53) * 83 - dir(45) * (45 * p);
-      return SidePose(
-        hip: hip,
-        lean: -46,
-        head: 12,
-        shadowAt: 16,
-        shadow: 74,
-        legs: _both(Leg(foot, heel: -135, z: 11)),
-        arms: _both(const Arm(Pt(6, 30), z: 21, upper: 29)),
-        load: foot,
-      );
-    },
-    back: _on<SidePose>((g, q) {
-      final pen = g.pen, c = g.colors;
-      final d = dir(45), t = dir(-45), f = q.load + d * 8.4;
-      pen(bar(const Pt(-44, 3), const Pt(104, 3), 5), c.frame);
-      pen(bar(const Pt(94, 3), const Pt(94, 72), 5), c.frame);
-      pen(bar(const Pt(-30, 3), const Pt(-30, 52), 5), c.frame);
-      pen(bar(const Pt(26, 3), const Pt(26, 12), 5), c.frame);
-      pen(bar(const Pt(20, 6), const Pt(20, 6) + d * 122, 4.4), c.frame);
-      final m = f + d * 13 - t * 2;
-      pen(
-        poly([f - t * 14, f + t * 24, f + d * 15 + t * 6, f + d * 15 - t * 14]),
-        c.frame,
-      );
-      g.cylinder(deep(m, -40), -14, 0.97, 19, 3.4, c.gear2, c.gear3);
-      g.cylinder(deep(m, -34), -14, 0.97, 16, 3, c.gear, c.gear3, 4);
-      pen(bar(deep(m, -36), deep(m, 10), 3), c.metal);
-      final a = f - t * 15, b = f + t * 29;
-      pen(poly([deep(a, -22), deep(b, -22), deep(b, 20), deep(a, 20)]), c.pad2);
-    }),
-    mid: _on<SidePose>((g, q) {
-      final pen = g.pen, c = g.colors;
-      pen(bar(_onTorso(q, 2, -17), _onTorso(q, 72, -17), 8), c.pad);
-      pen(bar(_onTorso(q, 2, -19.6), _onTorso(q, 72, -19.6), 3), c.pad2);
-      pen(bar(const Pt(-8, 18), const Pt(18, 22), 8), c.pad);
-      pen(bar(const Pt(-8, 15.4), const Pt(18, 19.4), 3), c.pad2);
-    }),
-    front: _on<SidePose>((g, q) {
-      final d = dir(45), t = dir(-45), f = q.load + d * 8.4;
-      g.pen(
-        bar(deep(const Pt(6, 30), 21), deep(const Pt(2, 16), 21), 2.6),
-        g.colors.metal,
-      );
-      g.pen(
-        bar(deep(f - t * 15, 20) + d * 1.6, deep(f + t * 29, 20) + d * 1.6, 4),
-        g.colors.pad,
-      );
-    }),
-  ),
+  'leg_press': _legPress,
   'lunge': Lift._(
     hit: const {Muscle.quads: 1, Muscle.glutes: 1, Muscle.hamstrings: 0.4},
     tempo: (1.8, 0.3, 1.4, 0.55),
@@ -909,38 +1004,8 @@ final lifts = <String, Lift>{
         head: lerp(1, 2, p),
       );
     },
-    back: _on<FrontPose>((g, q) {
-      final pen = g.pen, c = g.colors, y = q.grip.y;
-      pen(box(-7, 2, 14, 214), c.frame);
-      pen(box(-32, 0, 64, 5, 2.5), c.frame);
-      pen(box(-12, 210, 24, 6, 3), c.frame);
-      pen(disc(const Pt(0, 205), 6), c.gear2);
-      pen(disc(const Pt(0, 205), 2), c.metal);
-      pen(box(-0.8, y + 3, 1.6, 198 - y, 0.8), c.metal);
-      final shin = _bone(const Pt(18, 53), const Pt(18.5, 8), [
-        (-0.16, 2, 2), (-0.12, 5.2, 5), (0, 6.4, 6.2), (0.1, 6, 5.9), //
-        ...shankFront.skip(2),
-      ]);
-      pen.both(shin, c.skin3);
-      pen.both(shoeBack.shift(const Offset(18.5, -8)), c.shoe3);
-      pen.both(soleBack.shift(const Offset(18.5, -8)), c.sole3);
-      for (final s in const [-1, 1]) {
-        pen(box(s * 20.5 - 10.5, 61.5, 21, 9.4, 4.7), c.gear);
-        pen(box(s * 20.5 - 10.5, 61.5, 21, 3.6, 1.8), c.gear3);
-      }
-      pen(box(-12, 64.6, 24, 3, 1.5), c.metal2);
-      pen(bar(Pt(-38, y), Pt(38, y), 3), c.metal);
-      pen.both(bar(Pt(38, y), Pt(47, y - 6), 3), c.metal);
-      pen(
-        poly([Pt(-4, y + 1), Pt(4, y + 1), Pt(0.8, y + 6), Pt(-0.8, y + 6)]),
-        c.metal,
-      );
-    }),
-    seat: (g, _) {
-      g.pen(box(-3.5, 2, 7, 38, 1), g.colors.frame);
-      g.pen(box(-21, 38.5, 42, 8.8, 4.4), g.colors.pad);
-      g.pen(box(-21, 38.5, 42, 3.4, 1.7), g.colors.pad2);
-    },
+    back: _on<FrontPose>(_pulldown(38)),
+    seat: _pulldownSeat,
   ),
   'lateral_raise': Lift._(
     hit: const {Muscle.sideDelts: 1, Muscle.frontDelts: 0.4, Muscle.traps: 0.4},
@@ -984,4 +1049,8 @@ final lifts = <String, Lift>{
       }
     }),
   ),
+  ..._legLifts,
+  ..._pushLifts,
+  ..._pullLifts,
+  ..._coreLifts,
 };

@@ -50,6 +50,21 @@ void main() {
     expect(now(p).first, 'letter');
   });
 
+  test('a new number of the plan is said before the day is asked about', () {
+    final p = planDay(
+      now: at(9),
+      today: day,
+      iftar: null,
+      hasHabits: true,
+      undone: const [],
+      needsWater: true,
+      mealsLogged: const {},
+      again: const {},
+      plan: true,
+    );
+    expect(now(p), ['plan', 'water', 'breakfast']);
+  });
+
   test('asks about what is due, and lists the rest by time', () {
     final p = plan(at(9), undone: [habit('walk', 18 * 60), habit('read')]);
     expect(now(p), ['water', 'read', 'breakfast']);
@@ -84,6 +99,12 @@ void main() {
     expect(now(p), isEmpty);
     expect(later(p).first, ('lunch', at(13)));
     expect(later(p)[1], ('water', at(14)));
+  });
+
+  test('late is from ten until four', () {
+    expect([21, 22, 23, 0, 3, 4].map((h) => isLate(at(h))), [
+      false, true, true, true, true, false, //
+    ]);
   });
 
   test('asks again on the half hour, and not late at night', () {

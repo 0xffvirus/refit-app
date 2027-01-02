@@ -135,6 +135,14 @@ Map<String, Object?> _rawBackup() => {
       'items': PlanItem.encode([PlanItem.of('squat')]),
     },
   ],
+  'health_workouts': [
+    {
+      'id': 'hw1',
+      'kind': 'running',
+      'started_at': '2026-10-01T06:00:00.000',
+      'ended_at': '2026-10-01T06:40:00.000',
+    },
+  ],
   'workout_sets': [
     {
       'id': 's1',

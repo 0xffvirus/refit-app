@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../../pet/pet.dart';
 import '../../providers/fitness_provider.dart';
+import '../../services/sounds.dart';
 import '../../utils/dates.dart';
 import '../../utils/units.dart';
 import '../../utils/world.dart';
@@ -35,6 +36,7 @@ Future<void> logWeight(
   );
   if (shown == null) return;
   final kg = massStored(shown);
+  Sounds.play(Sound.done);
   final undo = await fitness.logWeight(
     day,
     double.parse(kg.toStringAsFixed(2)),

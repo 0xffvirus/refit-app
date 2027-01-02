@@ -1,16 +1,21 @@
 import '../figure/lifts.dart';
 import '../figure/muscles.dart';
+import 'dishes.dart' show normalizeArabic;
 import 'units.dart';
 
+part 'exercise_cues.dart';
+part 'exercises_more.dart';
+
 /// What is counted in a set: a bar with its plates, a dumbbell in each hand,
-/// one weight held in both, a machine, only repetitions, or seconds.
+/// one weight held in both, a machine, only repetitions, seconds, or minutes.
 enum Load {
   bar((5, 300, 2.5, 4, 20), (10, 660, 5, 5, 45)),
   bells((0, 80, 1, 5, 5), (0, 180, 5, 5, 10)),
   one((0, 80, 1, 5, 10), (0, 180, 5, 5, 20)),
   stack((2.5, 400, 2.5, 4, 20), (5, 880, 5, 5, 45)),
   self((1, 60, 1, 5, 10)),
-  time((5, 600, 5, 6, 30));
+  time((5, 600, 5, 6, 30)),
+  minutes((1, 120, 1, 5, 20));
 
   final (double, double, double, int, double) _kilos;
   final (double, double, double, int, double)? _pounds;
@@ -30,42 +35,83 @@ enum Load {
   /// Where a first set starts.
   double get first => _scale.$5;
 
-  bool get hasWeight => this != self && this != time;
+  bool get hasWeight => this != self && !timed;
+
+  /// Its repetitions are seconds.
+  bool get timed => this == time || this == minutes;
+
+  /// How many of what is stored one on the ruler is.
+  int get unit => this == minutes ? 60 : 1;
 }
 
-enum Equipment { barbell, dumbbells, machine, none }
+enum Equipment { barbell, dumbbells, machine, none, kettlebell, bands, other }
 
 class Exercise {
   final String ar, en;
-  final Load load;
-  final Equipment equipment;
+  final (Load, Equipment) _kind;
 
   /// What a new one in a program starts with. Rest is in seconds.
   final int sets, reps, rest;
 
-  /// For those the figure cannot show. The others take theirs from the lift.
-  final List<Muscle> main, helps;
-
   /// How to stand, the way out and the way back.
   final List<(String ar, String en)> cues;
+
+  /// Other names people look for.
+  final List<String> aka;
 
   const Exercise(
     this.ar,
     this.en,
-    this.load,
-    this.equipment,
+    Load load,
+    Equipment equipment,
     this.sets,
     this.reps,
     this.rest, {
-    this.main = const [],
-    this.helps = const [],
     this.cues = const [],
+    this.aka = const [],
+  }) : _kind = (load, equipment);
+
+  const Exercise._(
+    this._kind,
+    this.ar,
+    this.en,
+    this.cues, {
+    this.sets = 3,
+    this.reps = 10,
+    this.rest = 90,
+    this.aka = const [],
   });
+
+  Load get load => _kind.$1;
+  Equipment get equipment => _kind.$2;
 }
 
-/// The exercises the app knows. The keys are stored with each set, so they
-/// must never change.
-const exercises = <String, Exercise>{
+const _bar = (Load.bar, Equipment.barbell);
+const _plates = (Load.stack, Equipment.barbell);
+const _bells = (Load.bells, Equipment.dumbbells);
+const _bell = (Load.one, Equipment.dumbbells);
+const _kettle = (Load.one, Equipment.kettlebell);
+const _kettles = (Load.bells, Equipment.kettlebell);
+const _stack = (Load.stack, Equipment.machine);
+const _weight = (Load.one, Equipment.other);
+const _band = (Load.self, Equipment.bands);
+const _body = (Load.self, Equipment.none);
+const _free = (Load.self, Equipment.other);
+const _hold = (Load.time, Equipment.none);
+const _move = (Load.time, Equipment.other);
+
+/// A machine that helps: its plates are not what is lifted.
+const _gym = (Load.self, Equipment.machine);
+
+// For the heart: anywhere, or on a machine.
+const _cardio = (Load.minutes, Equipment.none);
+const _machine = (Load.minutes, Equipment.machine);
+
+/// The exercises the app knows, the ones most people do first. The keys are
+/// stored with each set, so they must never change.
+const exercises = <String, Exercise>{..._popular, ..._more};
+
+const _popular = <String, Exercise>{
   'squat': Exercise(
     'سكوات بالبار',
     'Barbell squat',
@@ -79,6 +125,7 @@ const exercises = <String, Exercise>{
       ('الورك والركبة ينثنيان معًا', 'Hips and knees bend together'),
       ('انزل حتى يستوي الفخذ ثم ادفع', 'Thighs level or lower, then drive up'),
     ],
+    aka: ['back squat'],
   ),
   'bench_press': Exercise(
     'بنش برس',
@@ -96,6 +143,7 @@ const exercises = <String, Exercise>{
       ('أنزل البار إلى أسفل الصدر', 'Lower to the lower chest'),
       ('ادفع والساعد عمودي', 'Press up, forearms upright'),
     ],
+    aka: ['barbell', 'بار'],
   ),
   'deadlift': Exercise(
     'ديدلفت',
@@ -113,6 +161,7 @@ const exercises = <String, Exercise>{
       ('ظهرك مستقيم وادفع الأرض', 'Flat back, push the floor away'),
       ('أنزله قريبًا من ساقيك', 'Lower it close to your legs'),
     ],
+    aka: ['conventional', 'barbell'],
   ),
   'overhead_press': Exercise(
     'دفع الكتف',
@@ -133,6 +182,7 @@ const exercises = <String, Exercise>{
       ),
       ('أرجعه ولا تقوّس ظهرك', 'Ribs down as it comes back'),
     ],
+    aka: ['ohp', 'military press', 'shoulder press'],
   ),
   'barbell_row': Exercise(
     'تجديف بالبار',
@@ -150,6 +200,7 @@ const exercises = <String, Exercise>{
       ),
       ('أنزله حتى تمتد ذراعاك', 'Let it down until your arms are straight'),
     ],
+    aka: ['bent over row'],
   ),
   'pull_up': Exercise(
     'عقلة',
@@ -167,6 +218,7 @@ const exercises = <String, Exercise>{
       ),
       ('انزل ببطء دون تأرجح', 'Come down slowly, no swinging'),
     ],
+    aka: ['pullup'],
   ),
   'lat_pulldown': Exercise(
     'سحب علوي',
@@ -181,6 +233,7 @@ const exercises = <String, Exercise>{
       ('اسحب إلى أعلى الصدر', 'Pull to the top of your chest'),
       ('أرجعه ببطء', 'Let it rise slowly'),
     ],
+    aka: ['cable'],
   ),
   'lateral_raise': Exercise(
     'رفرفة جانبية',
@@ -195,6 +248,7 @@ const exercises = <String, Exercise>{
       ('ارفع إلى مستوى الكتف فقط', 'Lift to shoulder height, no higher'),
       ('أنزل أبطأ مما ترفع', 'Lower slower than you lift'),
     ],
+    aka: ['side raise', 'dumbbell'],
   ),
   'dumbbell_curl': Exercise(
     'بايسبس بالدمبل',
@@ -209,6 +263,7 @@ const exercises = <String, Exercise>{
       ('لفّ الكف للأعلى أثناء الرفع', 'Turn the palms up as you lift'),
       ('أنزل حتى تمتد الذراع', 'Lower all the way'),
     ],
+    aka: ['biceps curl'],
   ),
   'triceps_pushdown': Exercise(
     'ترايسبس بالكيبل',
@@ -223,6 +278,7 @@ const exercises = <String, Exercise>{
       ('ادفع حتى تمتد الذراع', 'Press until the arms are straight'),
       ('ارجع ببطء نحو الصدر', 'Come back slowly to the chest'),
     ],
+    aka: ['cable'],
   ),
   'romanian_deadlift': Exercise(
     'ديدلفت روماني',
@@ -240,6 +296,7 @@ const exercises = <String, Exercise>{
       ('ادفع الورك للخلف', 'Push your hips back'),
       ('قف عند شد خلفية الفخذ', 'Stand when the back of the thighs is tight'),
     ],
+    aka: ['rdl', 'barbell'],
   ),
   'leg_press': Exercise(
     'دفع الأرجل',
@@ -288,6 +345,7 @@ const exercises = <String, Exercise>{
       ('الورك ثابت على المقعد', 'Hips stay on the bench'),
       ('ثانيتان إلى ثلاث في النزول', 'Two to three seconds on the way down'),
     ],
+    aka: ['hamstring curl'],
   ),
   'calf_raise': Exercise(
     'رفع السمانة',
@@ -305,6 +363,7 @@ const exercises = <String, Exercise>{
       ),
       ('انزل ببطء', 'Come down slowly'),
     ],
+    aka: ['dumbbell'],
   ),
   'push_up': Exercise(
     'ضغط',
@@ -325,6 +384,7 @@ const exercises = <String, Exercise>{
       ),
       ('ادفع والورك في خط واحد', 'Push up, hips in line'),
     ],
+    aka: ['pushup', 'press up'],
   ),
   'incline_dumbbell': Exercise(
     'بنش علوي بالدمبل',
@@ -365,8 +425,7 @@ const exercises = <String, Exercise>{
     4,
     6,
     150,
-    main: [Muscle.quads, Muscle.glutes],
-    helps: [Muscle.abs],
+    cues: _frontSquat,
   ),
   'goblet_squat': Exercise(
     'سكوات غوبلت',
@@ -376,8 +435,7 @@ const exercises = <String, Exercise>{
     3,
     10,
     90,
-    main: [Muscle.quads, Muscle.glutes],
-    helps: [Muscle.abs],
+    cues: _gobletSquat,
   ),
   'split_squat': Exercise(
     'سكوات بلغاري',
@@ -387,8 +445,8 @@ const exercises = <String, Exercise>{
     3,
     10,
     90,
-    main: [Muscle.quads, Muscle.glutes],
-    helps: [Muscle.hamstrings],
+    cues: _splitSquat,
+    aka: ['bss'],
   ),
   'leg_extension': Exercise(
     'رفرفة أمامية للأرجل',
@@ -398,7 +456,8 @@ const exercises = <String, Exercise>{
     3,
     12,
     60,
-    main: [Muscle.quads],
+    cues: _legExtension,
+    aka: ['quad extension'],
   ),
   'hip_thrust': Exercise(
     'دفع الورك',
@@ -408,8 +467,8 @@ const exercises = <String, Exercise>{
     3,
     10,
     120,
-    main: [Muscle.glutes],
-    helps: [Muscle.hamstrings],
+    cues: _hipThrust,
+    aka: ['barbell'],
   ),
   'incline_bench': Exercise(
     'بنش مائل',
@@ -419,8 +478,8 @@ const exercises = <String, Exercise>{
     4,
     8,
     120,
-    main: [Muscle.chest, Muscle.frontDelts],
-    helps: [Muscle.triceps],
+    cues: _benchIncline,
+    aka: ['barbell'],
   ),
   'dumbbell_bench': Exercise(
     'بنش بالدمبل',
@@ -430,8 +489,7 @@ const exercises = <String, Exercise>{
     3,
     10,
     90,
-    main: [Muscle.chest],
-    helps: [Muscle.frontDelts, Muscle.triceps],
+    cues: _benchBells,
   ),
   'chest_press': Exercise(
     'دفع الصدر بالجهاز',
@@ -441,8 +499,7 @@ const exercises = <String, Exercise>{
     3,
     10,
     90,
-    main: [Muscle.chest],
-    helps: [Muscle.frontDelts, Muscle.triceps],
+    cues: _chestMachine,
   ),
   'chest_fly': Exercise(
     'تفتيح الصدر',
@@ -452,8 +509,8 @@ const exercises = <String, Exercise>{
     3,
     12,
     60,
-    main: [Muscle.chest],
-    helps: [Muscle.frontDelts],
+    cues: _flyBells,
+    aka: ['dumbbell fly', 'flye'],
   ),
   'dip': Exercise(
     'متوازي',
@@ -463,8 +520,8 @@ const exercises = <String, Exercise>{
     3,
     8,
     90,
-    main: [Muscle.chest, Muscle.triceps],
-    helps: [Muscle.frontDelts],
+    cues: _dipChest,
+    aka: ['dips'],
   ),
   'dumbbell_shoulder': Exercise(
     'دفع الكتف بالدمبل',
@@ -474,8 +531,7 @@ const exercises = <String, Exercise>{
     3,
     10,
     90,
-    main: [Muscle.frontDelts, Muscle.sideDelts],
-    helps: [Muscle.triceps],
+    cues: _shoulderBells,
   ),
   'rear_delt': Exercise(
     'رفرفة خلفية',
@@ -485,8 +541,8 @@ const exercises = <String, Exercise>{
     3,
     15,
     60,
-    main: [Muscle.rearDelts],
-    helps: [Muscle.traps],
+    cues: _rearFly,
+    aka: ['reverse fly'],
   ),
   'face_pull': Exercise(
     'سحب للوجه',
@@ -496,7 +552,8 @@ const exercises = <String, Exercise>{
     3,
     15,
     60,
-    main: [Muscle.rearDelts, Muscle.traps],
+    cues: _facePull,
+    aka: ['cable'],
   ),
   'dumbbell_row': Exercise(
     'تجديف بالدمبل',
@@ -506,8 +563,7 @@ const exercises = <String, Exercise>{
     3,
     10,
     90,
-    main: [Muscle.lats, Muscle.traps],
-    helps: [Muscle.biceps, Muscle.rearDelts],
+    cues: _rowOne,
   ),
   'seated_row': Exercise(
     'تجديف جالس',
@@ -517,8 +573,8 @@ const exercises = <String, Exercise>{
     3,
     10,
     90,
-    main: [Muscle.lats, Muscle.traps],
-    helps: [Muscle.biceps, Muscle.rearDelts],
+    cues: _rowSeated,
+    aka: ['cable row'],
   ),
   'shrug': Exercise(
     'هز الأكتاف',
@@ -528,8 +584,7 @@ const exercises = <String, Exercise>{
     3,
     12,
     60,
-    main: [Muscle.traps],
-    helps: [Muscle.forearms],
+    cues: _shrug,
   ),
   'barbell_curl': Exercise(
     'بايسبس بالبار',
@@ -539,8 +594,7 @@ const exercises = <String, Exercise>{
     3,
     10,
     60,
-    main: [Muscle.biceps],
-    helps: [Muscle.forearms],
+    cues: _curl,
   ),
   'hammer_curl': Exercise(
     'بايسبس مطرقة',
@@ -550,7 +604,7 @@ const exercises = <String, Exercise>{
     3,
     12,
     60,
-    main: [Muscle.biceps, Muscle.forearms],
+    cues: _hammerCurl,
   ),
   'skull_crusher': Exercise(
     'ترايسبس مستلقٍ',
@@ -560,7 +614,7 @@ const exercises = <String, Exercise>{
     3,
     10,
     60,
-    main: [Muscle.triceps],
+    cues: _skullCrusher,
   ),
   'crunch': Exercise(
     'كرنش',
@@ -570,8 +624,7 @@ const exercises = <String, Exercise>{
     3,
     15,
     60,
-    main: [Muscle.abs],
-    helps: [Muscle.obliques],
+    cues: _crunch,
   ),
   'leg_raise': Exercise(
     'رفع الأرجل',
@@ -581,8 +634,7 @@ const exercises = <String, Exercise>{
     3,
     12,
     60,
-    main: [Muscle.abs],
-    helps: [Muscle.obliques],
+    cues: _legRaise,
   ),
   'cable_crunch': Exercise(
     'كرنش بالكيبل',
@@ -592,8 +644,7 @@ const exercises = <String, Exercise>{
     3,
     12,
     60,
-    main: [Muscle.abs],
-    helps: [Muscle.obliques],
+    cues: _crunchCable,
   ),
   'back_extension': Exercise(
     'تمديد الظهر',
@@ -603,19 +654,17 @@ const exercises = <String, Exercise>{
     3,
     12,
     60,
-    main: [Muscle.lowerBack],
-    helps: [Muscle.glutes, Muscle.hamstrings],
+    cues: _backExtension,
   ),
   'kettlebell_swing': Exercise(
     'أرجحة الكيتل بل',
     'Kettlebell swing',
     Load.one,
-    Equipment.dumbbells,
+    Equipment.kettlebell,
     3,
     15,
     60,
-    main: [Muscle.glutes, Muscle.hamstrings],
-    helps: [Muscle.lowerBack],
+    cues: _swing,
   ),
 };
 
@@ -629,13 +678,53 @@ Exercise exerciseOf(String key) =>
 String exerciseName(String key, {required bool arabic}) =>
     arabic ? exerciseOf(key).ar : exerciseOf(key).en;
 
+/// All its names, ready to be searched.
+String _names(String key) {
+  final e = exerciseOf(key);
+  return normalizeArabic([e.ar, e.en, ...e.aka].join(' '));
+}
+
+/// Whether every word of [query] is in a name of [key] or in [more].
+bool isFound(String key, String query, [String more = '']) {
+  final text = '${_names(key)} ${normalizeArabic(more)}';
+  return normalizeArabic(query).split(' ').every(text.contains);
+}
+
+/// The exercises [sentence] may be about, for an AI that only takes [most]:
+/// the newest of this person, those with a word in common, then those most
+/// people do. Without the long ones: a spoken set ends at ten minutes.
+List<String> exercisesFor(
+  String sentence,
+  Iterable<String> recent, {
+  int most = 80,
+}) {
+  final words = normalizeArabic(
+    sentence,
+  ).split(RegExp(r'[^\p{L}\p{N}]+', unicode: true)).where((w) => w.length > 2);
+  int shared(String key) => _names(key)
+      .split(' ')
+      .where((n) => n.length > 2)
+      .where((n) => words.any((w) => w.contains(n) || n.contains(w)))
+      .length;
+  final close = {
+    for (final key in exercises.keys)
+      if (shared(key) case final n when n > 0) key: n,
+  };
+  final order = [...close.keys];
+  final near = [...order]
+    ..sort((a, b) {
+      final by = close[b]!.compareTo(close[a]!);
+      return by != 0 ? by : order.indexOf(a) - order.indexOf(b);
+    });
+  return {
+    ...recent.take(20),
+    ...near,
+    ...exercises.keys,
+  }.where((k) => exerciseOf(k).load != Load.minutes).take(most).toList();
+}
+
 /// How much each muscle works in [key], 1 is the most.
-Map<Muscle, double> musclesOf(String key) =>
-    lifts[key]?.hit ??
-    {
-      for (final m in exerciseOf(key).main) m: 1,
-      for (final m in exerciseOf(key).helps) m: 0.4,
-    };
+Map<Muscle, double> musclesOf(String key) => lifts[key]?.hit ?? const {};
 
 List<Muscle> mainMuscles(String key) => [
   for (final MapEntry(key: m, :value) in musclesOf(key).entries)
@@ -654,6 +743,19 @@ List<String> similarTo(String key) {
   final others = [
     for (final other in exercises.keys)
       if (other != key && mainMuscles(other).any(all.contains)) other,
-  ]..sort((a, b) => shared(b).compareTo(shared(a)));
+  ];
+  // The fewest other muscles first, then the order of the list.
+  final order = {
+    for (final (i, other) in others.indexed)
+      other: (shared(other), mainMuscles(other).length, i),
+  };
+  others.sort((a, b) {
+    final (x, y) = (order[a]!, order[b]!);
+    return x.$1 != y.$1
+        ? y.$1.compareTo(x.$1)
+        : x.$2 != y.$2
+        ? x.$2.compareTo(y.$2)
+        : x.$3.compareTo(y.$3);
+  });
   return others.take(5).toList();
 }

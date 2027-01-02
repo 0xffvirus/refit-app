@@ -85,7 +85,11 @@ void main() {
   test('nothing is deleted when the server cannot be told', () async {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
-    SharedPreferences.setMockInitialValues({'people_key': 'k'});
+    SharedPreferences.setMockInitialValues({
+      'people_key': 'k',
+      'usage_allowed': true,
+      'usage_key': 'u',
+    });
     await DatabaseService.resetForTesting(path: inMemoryDatabasePath);
     addTearDown(DatabaseService.resetForTesting);
     addTearDown(() => People.instance = People());

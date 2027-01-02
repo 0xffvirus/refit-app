@@ -112,8 +112,12 @@ class WorkoutProvider extends ChangeNotifier {
   }
 
   /// The numbers to offer for the next set: last time's for the same set,
-  /// unless today already went another way.
-  ({double weight, int reps}) offer(Workout workout, PlanItem item) {
+  /// unless today already went another way. With [next] those of [nextLift].
+  ({double weight, int reps}) offer(
+    Workout workout,
+    PlanItem item, {
+    bool next = false,
+  }) {
     final today = [
       for (final s in setsOf(workout.id))
         if (s.exercise == item.exercise) s,
@@ -129,6 +133,13 @@ class WorkoutProvider extends ChangeNotifier {
                 : massStored(load.first)),
         reps: item.reps,
       );
+    }
+    if (next) {
+      final to = nextLift(item, last)!;
+      final now = today.lastOrNull;
+      return now == null || now.weight == to.weight
+          ? to
+          : (weight: now.weight, reps: now.reps);
     }
     WorkoutSet then(int i) => last[i.clamp(0, last.length - 1)];
     final i = today.length;
@@ -185,20 +196,32 @@ class WorkoutProvider extends ChangeNotifier {
   );
 
   /// The most of each of the last [count] workouts with [exercise]: kilograms,
-  /// or repetitions when it was done without weight. Oldest first.
-  List<(DateTime, double)> history(String exercise, {int count = 8}) {
+  /// or repetitions when it was done without weight. Oldest first. [recent]
+  /// leaves out what is over thirty days old, but for the last one there is.
+  List<(DateTime, double)> history(
+    String exercise, {
+    int count = 8,
+    bool recent = false,
+  }) {
     final weighted = (bestOf(exercise)?.weight ?? 0) > 0;
     final most = <String, double>{};
     for (final s in _sets.where((s) => s.exercise == exercise)) {
       final value = weighted ? s.weight : s.reps.toDouble();
       if (value > (most[s.workoutId] ?? 0)) most[s.workoutId] = value;
     }
-    return [
+    final done = [
       for (final w
           in _workouts.where((w) => most.containsKey(w.id)).take(count))
         (w.date, most[w.id]!),
+    ];
+    return [
+      for (final (i, h) in done.indexed)
+        if (i == 0 || !recent || isRecent(h.$1)) h,
     ].reversed.toList();
   }
+
+  /// Within the last thirty days, which everyone sees.
+  bool isRecent(DateTime date) => !date.isBefore(addDays(_clock(), -30));
 
   /// The best set of every exercise done with weight, strongest first.
   List<WorkoutSet> get records {

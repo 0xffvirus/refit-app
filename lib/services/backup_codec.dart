@@ -289,6 +289,16 @@ const _specs = <String, _TableSpec>{
     columns: {'id': _int, 'data': _text},
     required: {'id', 'data'},
   ),
+  'health_workouts': _TableSpec(
+    sinceVersion: 13,
+    columns: {
+      'id': _text,
+      'kind': _text,
+      'started_at': _date,
+      'ended_at': _date,
+    },
+    required: {'id', 'kind', 'started_at', 'ended_at'},
+  ),
 };
 
 /// Tables included in a backup, in insertion (parent-before-child) order.

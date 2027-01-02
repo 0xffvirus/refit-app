@@ -21,7 +21,7 @@ String clock(int seconds) =>
 
 /// What was done in a set: "100 × 6", "12 reps" or "0:45".
 String setWords(AppLocalizations l, String exercise, double weight, int reps) =>
-    exerciseOf(exercise).load == Load.time
+    exerciseOf(exercise).load.timed
     ? clock(reps)
     : weight > 0
     ? _leftToRight('${kilos(weight)} × $reps')
@@ -32,7 +32,7 @@ String wordsOf(AppLocalizations l, WorkoutSet set) =>
 
 /// "4 × 6, 100 kg"
 String planWords(AppLocalizations l, PlanItem item, double weight) {
-  final held = exerciseOf(item.exercise).load == Load.time;
+  final held = exerciseOf(item.exercise).load.timed;
   return l.listed([
     _leftToRight('${item.sets} × ${held ? clock(item.reps) : item.reps}'),
     if (weight > 0 && !held) '${kilos(weight)} ${l.kg}',

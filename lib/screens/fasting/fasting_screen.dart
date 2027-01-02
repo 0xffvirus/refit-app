@@ -13,6 +13,7 @@ import '../../providers/habit_provider.dart';
 import '../../providers/water_provider.dart';
 import '../../services/fasting_service.dart';
 import '../../services/notification_service.dart';
+import '../../services/sounds.dart';
 import '../../utils/dates.dart';
 import '../../utils/habit_icons.dart';
 import '../../utils/number_input.dart';
@@ -517,6 +518,7 @@ class _Night extends StatelessWidget {
     Future<void> drink() async {
       final known = {for (final e in water.entries) e.id};
       HapticFeedback.lightImpact();
+      Sounds.play(Sound.water);
       await water.addWater(cup);
       if (!context.mounted) return;
       final added = [

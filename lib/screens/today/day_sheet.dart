@@ -10,6 +10,7 @@ import '../../providers/habit_provider.dart';
 import '../../providers/water_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../services/fasting_service.dart';
+import '../../services/sounds.dart';
 import '../../utils/app_theme.dart';
 import '../../utils/dates.dart';
 import '../../utils/food_art.dart';
@@ -115,7 +116,10 @@ class _DaySheet extends StatelessWidget {
               trailing: _Small(
                 signed(200),
                 label: l.addMl(200),
-                onTap: () => water.addWater(200),
+                onTap: () {
+                  Sounds.play(Sound.water);
+                  water.addWater(200);
+                },
               ),
               onTap: () => open(context, const WaterTrackingScreen()),
             ),

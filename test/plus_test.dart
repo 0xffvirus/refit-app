@@ -47,6 +47,7 @@ const _supporter = Package(
 class FakePlus extends PlusService {
   bool active = false;
   bool fails = false;
+  int freeDays = 0;
 
   @override
   bool get available => true;
@@ -59,8 +60,12 @@ class FakePlus extends PlusService {
   @override
   Future<String> get userId async => 'user';
   @override
-  Future<({Package? yearly, Package? monthly, Package? supporter})>
-  offers() async => (yearly: _yearly, monthly: _monthly, supporter: _supporter);
+  Future<Offers> offers() async => (
+    yearly: _yearly,
+    monthly: _monthly,
+    supporter: _supporter,
+    freeDays: freeDays,
+  );
   @override
   Future<bool> buy(Package package) async {
     if (fails) throw PlatformException(code: '2');
@@ -153,13 +158,13 @@ void main() {
     tester,
   ) async {
     tester.view
-      ..physicalSize = const Size(393, 1100)
+      ..physicalSize = const Size(393, 1700)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(refit(const PlusScreen()));
     await settle(tester);
     expect(find.text(r'Plus, $20 a year'), findsOneWidget);
-    expect(find.textContaining('Free: 5 uses a month'), findsOneWidget);
+    expect(find.textContaining('The AI: 5 free tries.'), findsOneWidget);
     expect(find.text(r'That is $1.66 a month. You save 58%.'), findsOneWidget);
 
     plus.fails = true;
@@ -170,8 +175,10 @@ void main() {
 
     plus.fails = false;
     // The message lies over the button.
-    await tester.drag(find.byType(ListView), const Offset(0, -250));
-    await tester.pump();
+    ScaffoldMessenger.of(
+      tester.element(find.byType(ListView)),
+    ).removeCurrentSnackBar();
+    await settle(tester);
     await tester.tap(find.text(r'Plus, $20 a year'));
     await settle(tester);
     expect(find.text(r'Plus, $20 a year'), findsNothing);
@@ -202,14 +209,40 @@ void main() {
 
   testWidgets('Plus can be paid by the month', (tester) async {
     tester.view
-      ..physicalSize = const Size(393, 1100)
+      ..physicalSize = const Size(393, 1700)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(refit(const PlusScreen()));
     await settle(tester);
+    await tester.tap(find.text('A month'));
+    await settle(tester);
     await tester.tap(find.text(r'Plus, $4 a month'));
     await settle(tester);
     expect(find.text('Your subscription is active'), findsOneWidget);
+  });
+
+  testWidgets('a free week says what comes after it', (tester) async {
+    tester.view
+      ..physicalSize = const Size(393, 1700)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    plus.freeDays = 7;
+    await tester.pumpWidget(refit(const PlusScreen(first: true)));
+    await settle(tester);
+    expect(find.text(r'Free for 7 days, then $20 a year'), findsOneWidget);
+    await tester.tap(find.text('A month'));
+    await settle(tester);
+    expect(find.text(r'Plus, $4 a month'), findsOneWidget);
+    expect(find.text('Not now'), findsOneWidget);
+  });
+
+  test('only a price of nothing is a free trial', () {
+    IntroductoryPrice intro(double price, PeriodUnit unit, int n) =>
+        IntroductoryPrice(price, '', '', 1, unit, n);
+    expect(PlusService.freeDaysOf(null), 0);
+    expect(PlusService.freeDaysOf(intro(0, PeriodUnit.week, 1)), 7);
+    expect(PlusService.freeDaysOf(intro(0, PeriodUnit.day, 3)), 3);
+    expect(PlusService.freeDaysOf(intro(1, PeriodUnit.week, 1)), 0);
   });
 
   testWidgets('a meal is only sent after agreeing', (tester) async {

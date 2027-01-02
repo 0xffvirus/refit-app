@@ -3,11 +3,13 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:habit_game/l10n/app_localizations.dart';
 import 'package:habit_game/models/user_profile.dart';
 import 'package:habit_game/providers/fitness_provider.dart';
 import 'package:habit_game/providers/habit_provider.dart';
 import 'package:habit_game/providers/water_provider.dart';
 import 'package:habit_game/main.dart';
+import 'package:habit_game/screens/habit_tracker/habit_grid_screen.dart';
 import 'package:habit_game/screens/onboarding/onboarding_screen.dart';
 import 'package:habit_game/screens/settings/backup_screen.dart';
 import 'package:habit_game/screens/settings/calculators.dart';
@@ -20,6 +22,9 @@ import 'package:habit_game/services/database_service.dart';
 import 'package:habit_game/services/fasting_service.dart';
 import 'package:habit_game/services/notification_service.dart';
 import 'package:habit_game/services/pet_service.dart';
+import 'package:habit_game/services/health_service.dart';
+import 'package:habit_game/services/plus_service.dart';
+import 'package:habit_game/services/sounds.dart';
 import 'package:habit_game/widgets/ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -27,6 +32,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'app.dart';
+import 'plus_test.dart' show FakePlus;
 
 class _Paths extends PathProviderPlatform {
   final String root;
@@ -62,6 +68,38 @@ class _Picker extends FilePicker {
     bool readSequential = false,
   }) async =>
       FilePickerResult([PlatformFile(name: 'x.zip', size: 1, path: path)]);
+}
+
+const KnownAbout nobody = (gender: null, age: null, cm: null, kg: null);
+
+/// An iPhone that says yes, and knows [known].
+class FakeHealth extends HealthService {
+  final KnownAbout known;
+  bool synced = false;
+
+  FakeHealth(this.known) : super.only();
+
+  @override
+  bool get isSupported => true;
+
+  @override
+  Future<bool> requestPermissions() async => true;
+
+  @override
+  Future<KnownAbout> about() async => known;
+
+  @override
+  Future<void> sync() async => synced = true;
+
+  /// The past comes in once the app is open and has loaded its own.
+  Future<void> comesIn(WidgetTester tester) async {
+    for (var i = 0; i < 20 && !synced; i++) {
+      await settle(tester);
+    }
+    expect(synced, isTrue);
+    await settle(tester);
+    await settle(tester);
+  }
 }
 
 void main() {
@@ -351,36 +389,247 @@ void main() {
     expect(water.totalMl, 500);
   });
 
-  testWidgets('the first run keeps the name, the goal and the first glass', (
+  /// Plus comes once everything is written down, which takes a while.
+  Future<void> arrive(WidgetTester tester, Finder what) async {
+    for (var i = 0; i < 9 && what.evaluate().isEmpty; i++) {
+      await settle(tester);
+    }
+    expect(what, findsOneWidget);
+  }
+
+  testWidgets('the first run makes a day from the answers, and keeps it', (
     tester,
   ) async {
+    final plus = PlusService.instance;
+    PlusService.instance = FakePlus();
+    addTearDown(() => PlusService.instance = plus);
     final context = await show(tester, const OnboardingScreen());
     await press(tester, find.text('English'));
-    await press(tester, find.text('Food'));
+    await tester.enterText(find.byType(TextField), 'Sam');
+    await settle(tester);
+    await press(tester, find.text('That’s me'));
+    for (final care in ['Water', 'Food', 'Habits', 'Gym', 'Sleep']) {
+      await press(tester, find.text(care));
+    }
     await press(tester, find.text('Next'));
-    await press(tester, find.text('That’s my goal'));
-    await tester.enterText(find.byType(TextField), 'Tamr');
-    await press(tester, find.text('That’s it'));
-    await press(tester, find.text('Good'));
+    await press(tester, find.text('Man'));
+    for (var i = 0; i < 3; i++) {
+      await press(tester, find.text('Next')); // 25 years, 170 cm, 70 kg
+    }
+    await press(tester, find.text('Some'));
+    await press(tester, find.text('Stay'));
+
+    expect(find.text('Sam, this is your day.'), findsOneWidget);
+    expect(find.text('2,300 ml'), findsOneWidget);
+    expect(find.text('2,260 kcal'), findsOneWidget);
+    await press(tester, find.text('That’s my day'));
     await press(tester, find.textContaining('200'));
     await settle(tester);
+    await press(tester, find.text('Next'));
+    expect(find.text('Say it in one sentence.'), findsOneWidget);
+    await press(tester, find.text('Next'));
+    expect(find.text('Move him with your finger.'), findsOneWidget);
+    await press(tester, find.text('Next'));
     await press(tester, find.text('Open my day'));
-    expect(find.byType(MainShell), findsOneWidget);
 
-    expect(PetService.instance.nameIn(arabic: false), 'Tamr');
-    expect(context.read<WaterProvider>().totalMl, 200);
+    // Plus is shown once, with a way past it.
+    await arrive(tester, find.text('Sam, a plan that follows you.'));
+    expect(find.textContaining('2,260 kcal'), findsOneWidget);
+    await press(tester, find.text('Not now'));
+    await arrive(tester, find.byType(MainShell));
+
+    // The sample was not logged, and the glass was.
+    final water = context.read<WaterProvider>();
+    expect((water.totalMl, water.dailyGoalMl), (200, 2300));
+    final fitness = context.read<FitnessProvider>();
+    expect(fitness.macroTargets['calories'], 2260);
+    expect(fitness.macroTargets['protein'], 112);
+    expect(fitness.latestWeight?.weight, 70);
+    expect([
+      for (final h in context.read<HabitProvider>().habits) h.name,
+    ], unorderedEquals(['Read', 'Gym', 'Sleep early']));
+    final you = await tester.runAsync(DatabaseService().fetchUserProfile);
+    expect((you!.name, you.gender, you.age), ('Sam', Gender.male, 25));
+    expect((you.heightCm, you.weightKg), (170, 70));
+    expect(you.onboardingSeen, isTrue);
+  });
+
+  testWidgets('Apple Health answers what it knows in the first run', (
+    tester,
+  ) async {
+    final was = HealthService.instance;
+    final health = FakeHealth((
+      gender: Gender.female,
+      age: 31,
+      cm: null,
+      kg: 64,
+    ));
+    HealthService.instance = health;
+    addTearDown(() => HealthService.instance = was);
+    await show(tester, const OnboardingScreen());
+    await press(tester, find.text('English'));
+    await press(tester, find.text('I’d rather not say'));
+    await press(tester, find.text('Water'));
+    await press(tester, find.text('Next'));
+    await press(tester, find.text('Connect Apple Health'));
+    expect(
+      await tester.runAsync(() => HealthService.instance.isEnabled),
+      isTrue,
+    );
+
+    // It knows everything but the height, and the weight is only offered.
+    expect(find.text('How tall are you?'), findsOneWidget);
+    await press(tester, find.text('Next'));
+    expect(find.text('What do you weigh?'), findsOneWidget);
+    await press(tester, find.text('Next'));
+    await press(tester, find.text('Some'));
+    await press(tester, find.text('Skip'));
+    await arrive(tester, find.byType(MainShell));
+    final you = await tester.runAsync(DatabaseService().fetchUserProfile);
+    expect(
+      (you!.gender, you.age, you.heightCm, you.weightKg),
+      (Gender.female, 31, 170, 64),
+    );
+    await health.comesIn(tester);
+  });
+
+  testWidgets('nothing has to be said in the first run', (tester) async {
+    final context = await show(tester, const OnboardingScreen());
+    await press(tester, find.text('English'));
+    await press(tester, find.text('I’d rather not say'));
+    await press(tester, find.text('Food'));
+    await press(tester, find.text('Next'));
+    for (var i = 0; i < 6; i++) {
+      await press(tester, find.text('I’d rather not say'));
+    }
+    expect(find.text('This is your day.'), findsOneWidget);
+    expect(find.text('2,200 kcal'), findsOneWidget);
+    // One step back and forth changes nothing.
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    await press(tester, find.text('Gain'));
+    await press(tester, find.text('That’s my day'));
+    await press(tester, find.text('Skip'));
+    // Without a store there is no Plus to show.
+    await arrive(tester, find.byType(MainShell));
     expect(context.read<FitnessProvider>().macroTargets['calories'], 2200);
-    final profile = await tester.runAsync(DatabaseService().fetchUserProfile);
-    expect(profile!.onboardingSeen, isTrue);
+    final you = await tester.runAsync(DatabaseService().fetchUserProfile);
+    expect(you!.isEmpty, isTrue);
+    expect(you.onboardingSeen, isTrue);
   });
 
   testWidgets('the first run can be skipped', (tester) async {
     final context = await show(tester, const OnboardingScreen());
+    final was = context.read<WaterProvider>().dailyGoalMl;
     await press(tester, find.text('English'));
+    await press(tester, find.text('I’d rather not say'));
+    await press(tester, find.text('Water'));
+    await press(tester, find.text('Gym'));
     await press(tester, find.text('Skip'));
-    expect(find.byType(MainShell), findsOneWidget);
+    await arrive(tester, find.byType(MainShell));
+    // Goals they never saw are not made up for them.
     expect(context.read<WaterProvider>().totalMl, 0);
+    expect(context.read<WaterProvider>().dailyGoalMl, was);
+    expect(context.read<HabitProvider>().habits, isEmpty);
     final profile = await tester.runAsync(DatabaseService().fetchUserProfile);
     expect(profile!.onboardingSeen, isTrue);
+  });
+
+  for (final language in ['en', 'ar']) {
+    testWidgets('every step of the first run fits a small phone, $language', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final plus = PlusService.instance;
+      PlusService.instance = FakePlus()..freeDays = 7;
+      addTearDown(() => PlusService.instance = plus);
+      final was = HealthService.instance;
+      final health = FakeHealth(nobody);
+      HealthService.instance = health;
+      addTearDown(() => HealthService.instance = was);
+      final context = await show(
+        tester,
+        const OnboardingScreen(),
+        language: language,
+        size: const Size(320, 568),
+      );
+      final l = AppLocalizations.of(context);
+      Future<void> go(String label) async {
+        await press(tester, find.text(label));
+        expect(tester.takeException(), isNull, reason: '$language $label');
+      }
+
+      await go(language == 'en' ? 'English' : 'العربية');
+      await go(l.ratherNot);
+      for (final care in [l.water, l.food, l.habits, l.gym, l.fasting]) {
+        await go(care);
+      }
+      await go(l.next);
+      await go(l.connectHealth);
+      await go(l.genderLabels.last);
+      for (var i = 0; i < 3; i++) {
+        await go(l.next);
+      }
+      await go(l.activityLabels.last);
+      await go(l.aimLabels.first);
+      await go(l.thatsMyDay);
+      await go(l.yes(l.mlAmount(200)));
+      await settle(tester);
+      for (var i = 0; i < 3; i++) {
+        await go(l.next);
+      }
+      await go(l.openMyDay);
+      await arrive(tester, find.text(l.freeThen(7, r'$20')));
+      await go(l.notNow);
+      await arrive(tester, find.byType(MainShell));
+      await health.comesIn(tester);
+    });
+  }
+
+  testWidgets('the sounds can be switched off', (tester) async {
+    final played = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('dibs/sounds'),
+      (call) async {
+        if (call.method == 'play') played.add(call.arguments);
+        return null;
+      },
+    );
+    await Sounds.load();
+    final context = await show(
+      tester,
+      const SettingsScreen(),
+      seed: (context) async {
+        final habits = context.read<HabitProvider>();
+        await habits.addHabit('Read', icon: 'book');
+        await habits.addHabit('Quran', icon: 'quran');
+      },
+    );
+    final habits = context.read<HabitProvider>();
+    Future<void> log(String name) async {
+      await tester.runAsync(
+        () => logHabit(
+          tester.element(find.byType(SettingsScreen)),
+          habits.habits.firstWhere((h) => h.name == name),
+          habits.today,
+          1,
+        ),
+      );
+      await settle(tester);
+    }
+
+    await log('Quran');
+    expect(played, isEmpty);
+    await log('Read');
+    expect(played, ['done']);
+
+    await press(tester, find.text('Sounds'));
+    Sounds.play(Sound.party);
+    expect(played, ['done']);
+    await Sounds.load();
+    expect(Sounds.on, isFalse);
+    await press(tester, find.text('Sounds'));
+    expect(played, ['done', 'done']);
   });
 }

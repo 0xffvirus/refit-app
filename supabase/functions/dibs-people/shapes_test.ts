@@ -4,6 +4,13 @@ import { hashOf, makeCode, onlyShared, readPng, Request_ } from "./shapes.ts";
 const ok = (ask: unknown) => Request_.safeParse(ask).success;
 const id = "6f1f0c1e-8a3e-4b0e-9f0e-0a3c1a2b3c4d";
 
+Deno.test("a code can come with the ID of who has Plus", () => {
+  assertEquals(ok({ do: "code" }), true);
+  assertEquals(ok({ do: "code", plus: "$RCAnonymousID:1" }), true);
+  assertEquals(ok({ do: "code", plus: "" }), false);
+  assertEquals(ok({ do: "code", plus: "x".repeat(201) }), false);
+});
+
 Deno.test("shares only what was agreed to", () => {
   const day = {
     day: "2027-01-02",
@@ -52,4 +59,30 @@ Deno.test("refuses what is out of bounds", () => {
   });
   assertEquals(ok(goal(2500)), true);
   assertEquals(ok(goal(0)), false);
+});
+
+Deno.test("counts the parts of the app and nothing else", () => {
+  const today = new Date().toISOString().slice(0, 10);
+  const count = {
+    do: "count",
+    day: today,
+    counts: { app: 2, recipes: 1 },
+    version: "2.0.0",
+    language: "ar",
+  };
+  assertEquals(ok(count), true);
+  assertEquals(ok({ do: "forget" }), true);
+  for (
+    const bad of [
+      { counts: { fasting: 1 } },
+      { counts: { app: "Sara" } },
+      { counts: { app: 0 } },
+      { day: "2020-01-01" },
+      { day: "2099-01-01" },
+      { version: "Sara" },
+      { language: "fr" },
+    ]
+  ) {
+    assertEquals(ok({ ...count, ...bad }), false);
+  }
 });

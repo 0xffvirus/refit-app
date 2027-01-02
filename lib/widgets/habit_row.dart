@@ -5,6 +5,7 @@ import '../art/drawing.dart';
 import '../l10n/app_localizations.dart';
 import '../models/habit.dart';
 import '../providers/habit_provider.dart';
+import '../services/sounds.dart';
 import '../utils/app_theme.dart';
 import '../utils/habit_icons.dart';
 import 'ui.dart';
@@ -22,6 +23,9 @@ class HabitRow extends StatelessWidget {
     final provider = context.read<HabitProvider>();
     if (habit.target <= 1) {
       HapticFeedback.selectionClick();
+      if (!isPrayer(habit.icon, habit.name)) {
+        Sounds.play(amount > 0 ? Sound.undo : Sound.done);
+      }
       return provider.toggleHabitForDate(habit.id, date);
     }
     final entered = await askNumber(
@@ -33,6 +37,9 @@ class HabitRow extends StatelessWidget {
       allowZero: true,
     );
     if (entered != null) {
+      if (!isPrayer(habit.icon, habit.name) && entered > amount) {
+        Sounds.play(entered < habit.target ? Sound.pop : Sound.done);
+      }
       await provider.setAmount(habit, date, entered.toInt());
     }
   }

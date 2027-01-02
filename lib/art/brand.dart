@@ -6,6 +6,22 @@ import 'drawing.dart';
 const brandLime = Color(0xFFCDFF00);
 const brandInk = Color(0xFF1B2A05);
 
+/// The icons of the app to choose from, on iPhone only. `tool/brand.dart` draws
+/// them, and Xcode knows them by [asset], so never rename one.
+enum AppIconStyle {
+  lime(null, brandLime, brandInk),
+  night('AppIconNight', Color(0xFF14180C), brandLime),
+  water('AppIconWater', Color(0xFF4FBBFF), Color(0xFF04273F)),
+  food('AppIconFood', Color(0xFFFF8A4C), Color(0xFF431500)),
+  move('AppIconMove', Color(0xFFFF9DBE), Color(0xFF4C0D2A));
+
+  /// Null for the one the app comes with.
+  final String? asset;
+  final Color field, ink;
+
+  const AppIconStyle(this.asset, this.field, this.ink);
+}
+
 /// How his symbol looks: everything at rest when nothing is said. It wakes up
 /// by moving these from [asleep] to [awake].
 class Face {
@@ -140,7 +156,11 @@ class _WordPainter extends CustomPainter {
       old.word != word || old.color != color;
 }
 
-final _latinWord = svgPath(
+// Joined, because the ears reach into the letters and turn the other way: in
+// one path the two would cancel out and leave a gap.
+final _latinWord = Path.combine(PathOperation.union, _letters, _wordEars);
+
+final _letters = svgPath(
   'M231 -114Q198 -114 180 -136Q161 -158 161 -195Q161 -273 231 -273'
   'Q297 -273 297 -195Q297 -157 279 -136Q261 -114 231 -114ZM297 -363'
   'Q264 -398 203 -398Q116 -398 66 -330Q24 -275 24 -196Q24 -104 75 -46'
@@ -162,7 +182,11 @@ final _latinWord = svgPath(
   'Q1238 -397 1197 -363Q1155 -329 1155 -270Q1155 -223 1181 -196'
   'Q1207 -169 1277 -145Q1320 -130 1320 -117Q1320 -96 1282 -96'
   'Q1228 -96 1178 -128Q1177 -129 1173 -131Q1162 -138 1158 -138'
-  'Q1143 -138 1143 -116ZM303-340C296-470 250-600 262-690'
+  'Q1143 -138 1143 -116Z',
+);
+
+final _wordEars = svgPath(
+  'M303-340C296-470 250-600 262-690'
   'C272-770 352-786 392-716C430-620 430-480 430-340ZM704-340'
   'C700-500 716-640 800-712C880-776 1010-752 1058-656'
   'C1092-584 1066-500 1014-494C966-490 950-544 910-560'

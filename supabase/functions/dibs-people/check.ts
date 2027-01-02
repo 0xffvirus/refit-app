@@ -54,7 +54,9 @@ try {
   ) assertEquals((await who({ do: "name", name })).name, name);
 
   // Connecting.
+  const old = await coach({ do: "code" });
   const { code } = await coach({ do: "code" });
+  assertEquals((await sara({ do: "find", code: old.code })).error, "gone");
   assertEquals((await sara({ do: "find", code })).name, "Coach");
   assertEquals((await coach({ do: "find", code })).error, "gone");
   const connected = await sara({
@@ -69,6 +71,9 @@ try {
     (await stranger({ do: "connect", code, sees: [] })).error,
     "gone",
   );
+
+  // A second person belongs to Plus.
+  assertEquals((await coach({ do: "code" })).error, "plus");
 
   // Only what is shared arrives, and only at the coach.
   await sara({ do: "mine", days: [day] });
@@ -131,6 +136,20 @@ try {
     (await sara({ do: "connect", code: again.code, sees: [] })).error,
     "gone",
   );
+
+  // Counting needs no account, twice is once, and it can be taken back.
+  const counted = person();
+  const count = {
+    do: "count",
+    day: new Date().toISOString().slice(0, 10),
+    counts: { app: 1 },
+    version: "0.0.0",
+    language: "en",
+  };
+  assertEquals((await counted(count)).status, 200);
+  assertEquals((await counted({ ...count, counts: { app: 2 } })).status, 200);
+  assertEquals((await counted({ do: "mine" })).error, "nobody");
+  assertEquals((await counted({ do: "forget" })).status, 200);
   console.log("All fine");
 } finally {
   for (const who of [coach, sara, stranger]) {
