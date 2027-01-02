@@ -187,7 +187,7 @@ Everything that runs on the phone is free. Dibs Plus only pays for features with
    supabase secrets set AI_API_KEY=... REVENUECAT_SECRET_KEY=...   # a secret key that works with RevenueCat API v1
    supabase functions deploy refit-ai
    ```
-   `AI_API_KEY` is a DeepInfra key; set a spending limit there too. `PLUS_DAILY` (50, so that no subscriber costs more than they pay), `FREE_MONTHLY` (5) and `FREE_DAILY_TOTAL` (100, for everyone together) can be changed as secrets; the first two are also written in the app (`plus_screen.dart`).
+   `AI_API_KEY` is a DeepInfra key; set a spending limit there too. `PLUS_DAILY` (50, so that no subscriber costs more than they pay), `FREE_MONTHLY` (5) and `FREE_DAILY_TOTAL` (100, for everyone together) can be changed in the admin panel or as secrets; the first two are also written in the app (`plus_screen.dart`).
 
    `AI_FOOD_MODEL` and `AI_TEXT_MODEL` choose other models, and `AI_BASE_URL` another service that speaks like OpenAI's chat completions and keeps to a JSON schema. A new service has to be named in `privacy_policy.md` and in the three texts that ask for permission (`aiConsent…`).
 4. **App:**
@@ -200,7 +200,7 @@ Everything that runs on the phone is free. Dibs Plus only pays for features with
 
 Before releasing it, update the App Store privacy answers and store text (purchases, and photos, sentences, the names of habits and exercises, and weekly averages sent for app functionality; speech recognition by Apple or Google), and test a sandbox purchase, a restore and an expired subscription.
 
-To give somebody Plus for free, yourself included: they copy their ID from About in the app's settings, and you find it under Customers in RevenueCat and grant the entitlement `plus`. Purchases in TestFlight cost nothing either.
+To give somebody Plus for free, yourself included, use the admin panel below. Purchases in TestFlight cost nothing either.
 
 Server tests: `cd supabase/functions/refit-ai && deno test`.
 
@@ -219,18 +219,28 @@ Nobody signs in, so the checks are in the function itself. Try it on the real se
 
 That turns on the coach. Shared recipes also need `--dart-define=SHARED_RECIPES=true`, somebody who looks at each one, and their paragraph in `privacy_policy.md`, which is commented out.
 
-**Somebody has to look after it.** In the SQL editor of the project:
+**Somebody has to look after it**, under Reports in the admin panel: read the reports, ban who did it, and put recipes up. Three reports put a recipe back to waiting. Apple asks apps with things people write for a way to report and block (both are there), for quick answers to reports, and for a contact address.
 
-```sql
--- recipes that wait, and putting one up (or 'down')
-select id, name, recipe, photo from public_recipes where status = 'waiting';
-update public_recipes set status = 'up', made_at = now() where id = '...';
--- reports: read `why` and `said`, and ban who did it
-select * from reports order by made_at desc;
-update people set banned = true where id = '...';
+## Admin panel
+
+A web page for the owner of the app, in `admin/` (plain files, no build), with its server in `supabase/functions/dibs-admin`:
+
+- **Codes:** make a code that gives Plus for some time to a number of people, and share its link.
+- **People:** give Plus to one ID, see who got it, and take it back. What somebody paid for stays.
+- **Numbers, AI limits and Reports.** A changed limit counts from the next use on.
+
+`/` is the page where somebody uses a code, and `/panel` the panel. A code is typed there and never in the app, because Apple does not allow an app to unlock things with codes of its own (guideline 3.1.1). Plus is given in RevenueCat to the ID from About, so it works with every version that has Plus, and is gone after installing the app again.
+
+There is one admin, and the key is the account. Only its hash is on the server:
+
+```bash
+key=$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=')
+supabase secrets set ADMIN_KEY_HASH=$(printf %s "$key" | sha256sum | cut -d' ' -f1)
+supabase db push
+supabase functions deploy dibs-admin --no-verify-jwt
 ```
 
-The photos are in the bucket `recipes`. Three reports put a recipe back to waiting. Apple asks apps with things people write for a way to report and block (both are there), for quick answers to reports, and for a contact address.
+Setting a new hash locks the old key out. The pages are on Vercel with `admin` as root directory; `admin/vercel.json` has the address of the server. Tests: `cd supabase/functions/dibs-admin && deno test`, and `check.ts` tries everything on a local database.
 
 ## Icons and store pictures
 

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dibs Plus, a gift</title>
+    <meta name="theme-color" content="#CDFF00">
+    <link rel="icon" href="ears.svg">
+    <link rel="stylesheet" href="style.css">
+    <script src="gift.js" type="module"></script>
+  </head>
+  <body class="door">
+    <main>
+      <button class="language" id="language" type="button"></button>
+      <img class="ears" src="ears.svg" alt="Dibs">
+      <div id="before">
+        <h1 data-say="title"></h1>
+        <p data-say="what"></p>
+        <ol>
+          <li data-say="step1"></li>
+          <li data-say="step2"></li>
+          <li data-say="step3"></li>
+        </ol>
+        <form id="form">
+          <label for="user" data-say="id"></label>
+          <input id="user" name="user" dir="ltr" required placeholder="$RCAnonymousID:…" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <label for="code" data-say="code"></label>
+          <input id="code" name="code" dir="ltr" required autocomplete="off" autocapitalize="characters" spellcheck="false">
+          <button class="main" data-say="get"></button>
+          <p class="problem" id="problem" role="alert"></p>
+        </form>
+      </div>
+      <div id="after" tabindex="-1" hidden>
+        <h1 data-say="done"></h1>
+        <p id="until"></p>
+        <p data-say="open"></p>
+      </div>
+    </main>
+  </body>
+</html>
