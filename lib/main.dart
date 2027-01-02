@@ -44,6 +44,9 @@ import 'widgets/ui.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // A button on the lock screen can start the app: until a workout is open,
+  // the answer is no. With nobody listening it would wait for the next one.
+  LiveActivity.instance.listen(null);
   await initializeDateFormatting('ar');
   await initializeDateFormatting('en');
   await WidgetService.initialize();
