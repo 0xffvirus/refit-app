@@ -78,14 +78,16 @@ private struct Question: View {
 
   var body: some View {
     ViewThatFits(in: .horizontal) {
-      ForEach(1..<most, id: \.self) { lines($0).fixedSize() }
-      lines(most)
+      ForEach(1...most, id: \.self) { lines($0, size).fixedSize() }
+      // A long one gets smaller as a whole, so that its lines stay alike.
+      lines(most + 1, size * 0.75).fixedSize()
+      lines(most + 1, size * 0.6)
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(words)
   }
 
-  private func lines(_ count: Int) -> some View {
+  private func lines(_ count: Int, _ size: CGFloat) -> some View {
     VStack(alignment: .leading, spacing: -size * 0.5) {
       ForEach(Array(broken(count).enumerated()), id: \.offset) { _, line in
         Text(line).font(.big(size)).lineLimit(1).minimumScaleFactor(0.6)
