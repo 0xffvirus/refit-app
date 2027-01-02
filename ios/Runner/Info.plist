@@ -2,12 +2,14 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Refit</string>
+	<string>Dibs</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -15,7 +17,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Refit</string>
+	<string>Dibs</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -24,18 +26,47 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Refit uses the camera to scan food barcodes and to take meal and progress photos.</string>
+	<string>Dibs uses the camera to scan food barcodes and to take meal and progress photos.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>This app uses Face ID to unlock your data when App Lock is on.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>This app needs access to your health data to sync nutrition, weight, sleep, and steps.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>This app needs to save nutrition, weight, sleep, and steps data to the Health app.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Dibs listens only while you tell it what you did, after you tap the microphone.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Dibs saves the picture of your workout to your photos when you ask it to.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Refit lets you choose photos of your progress and your meals.</string>
+	<string>Dibs lets you choose photos of your progress and your meals.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Your speech is turned into text so that Dibs can log what you say.</string>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+		<key>UISceneConfigurations</key>
+		<dict>
+			<key>UIWindowSceneSessionRoleApplication</key>
+			<array>
+				<dict>
+					<key>UISceneClassName</key>
+					<string>UIWindowScene</string>
+					<key>UISceneConfigurationName</key>
+					<string>flutter</string>
+					<key>UISceneDelegateClassName</key>
+					<string>FlutterSceneDelegate</string>
+					<key>UISceneStoryboardFile</key>
+					<string>Main</string>
+				</dict>
+			</array>
+		</dict>
+	</dict>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>

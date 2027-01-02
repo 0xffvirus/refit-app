@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../art/drawing.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/food_entry.dart';
 import '../../providers/fitness_provider.dart';
+import '../../providers/food_provider.dart';
 import '../../utils/app_theme.dart';
+import '../../utils/food_art.dart';
 import '../../utils/number_input.dart';
+import '../../utils/world.dart';
 import '../../widgets/ui.dart';
+import '../../widgets/wheel.dart';
 
 /// `32 g protein · 60 g carbs · 12 g fat`, for whatever is known.
 String macroLine(AppLocalizations l, Food food) => [
@@ -17,100 +22,197 @@ String macroLine(AppLocalizations l, Food food) => [
     '$name ${formatNumber(grams)} ${l.gram}',
 ].join(' · ');
 
-Future<T?> showSheet<T>(BuildContext context, Widget child) =>
-    showModalBottomSheet<T>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-          child: child,
-        ),
+/// A food that one tap logs: its drawing, name and calories.
+class FoodTile extends StatelessWidget {
+  final Food food;
+  final double size;
+  final VoidCallback onTap;
+
+  const FoodTile(this.food, {super.key, this.size = 88, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final kcal = '${formatNumber(food.calories)} ${l.kcal}';
+    return Pressable(
+      label: '${l.log} ${food.name}, $kcal',
+      scale: 0.94,
+      onTap: onTap,
+      child: Column(
+        children: [
+          ObjectArt(foodArt(food.name), size: size),
+          const SizedBox(height: 6),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text(
+              // The serving, "(plate)", is said when it is logged.
+              food.name.replaceFirst(RegExp(r'\s*\([^)]*\)$'), ''),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 18,
+                height: 1.2,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          Text(kcal, style: const TextStyle(fontSize: 17, height: 1.3)),
+        ],
       ),
     );
+  }
+}
 
-/// Asks how much of [food] was eaten. Returns the food for that amount.
+/// The meals of the day, one of them chosen.
+class MealChoice extends StatelessWidget {
+  final String value;
+  final ValueChanged<String> onChanged;
+
+  const MealChoice({super.key, required this.value, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final meals = context.read<FoodProvider>().meals;
+    return Row(
+      children: [
+        for (final (i, meal) in meals.indexed) ...[
+          if (i > 0) const SizedBox(width: 6),
+          Expanded(
+            child: Choice(
+              label: l.mealName(meal),
+              selected: value == meal,
+              onTap: () => onChanged(meal),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// How much was eaten, and at which meal.
+typedef Portion = ({Food food, String meal});
+
+/// Asks how much of [food] was eaten, or changes it for something logged.
 class PortionSheet extends StatefulWidget {
   final Food food;
+  final String meal;
 
-  const PortionSheet({super.key, required this.food});
+  /// Portions, or grams for a food per 100 g.
+  final double? amount;
+
+  /// Set for something already logged.
+  final VoidCallback? onDelete;
+  final VoidCallback? onEdit;
+
+  const PortionSheet({
+    super.key,
+    required this.food,
+    required this.meal,
+    this.amount,
+    this.onDelete,
+    this.onEdit,
+  });
 
   @override
   State<PortionSheet> createState() => _PortionSheetState();
 }
 
 class _PortionSheetState extends State<PortionSheet> {
-  late final _amount = TextEditingController(
-    text: formatNumber(
-      widget.food.per100g ? widget.food.servingGrams ?? 100 : 1,
-      decimals: 1,
-    ).replaceAll(',', ''),
-  );
-
-  @override
-  void dispose() {
-    _amount.dispose();
-    super.dispose();
-  }
+  late double _amount =
+      widget.amount ??
+      (widget.food.per100g ? widget.food.servingGrams ?? 100 : 1);
+  late String _meal = widget.meal;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final food = widget.food;
-    final amount = parseNumber(_amount.text);
-    final result = amount == null || amount <= 0 ? null : food.scaled(amount);
+    final result = food.scaled(_amount);
+    final kcal = formatNumber(result.calories);
+    final grams = food.per100g;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(food.name, style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 16),
-        TextField(
-          controller: _amount,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          inputFormatters: [numberInputFormatter],
-          decoration: InputDecoration(
-            labelText: food.per100g ? l.weightInGrams : l.portions,
-            errorText: result == null ? l.invalidNumber : null,
-          ),
-          onChanged: (_) => setState(() {}),
-        ),
-        const SizedBox(height: 8),
         Row(
           children: [
-            for (final (i, quick)
-                in (food.per100g
-                        ? [50.0, 100.0, 150.0, 200.0]
-                        : [0.5, 1.0, 1.5, 2.0])
-                    .indexed) ...[
-              if (i > 0) const SizedBox(width: 8),
-              Expanded(
-                child: Choice(
-                  label: formatNumber(quick, decimals: 1),
-                  selected: amount == quick,
-                  onTap: () => setState(
-                    () => _amount.text = formatNumber(quick, decimals: 1),
+            ObjectArt(foodArt(food.name), size: 104),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FittedBox(
+                    child: Text(
+                      '$kcal ${l.kcal}',
+                      style: const TextStyle(
+                        fontSize: 32,
+                        height: 1.2,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
-                ),
+                  Text(macroLine(l, result)),
+                ],
               ),
-            ],
+            ),
           ],
         ),
-        const SizedBox(height: 16),
-        BigNumber(formatNumber(result?.calories ?? 0), l.kcal),
-        Text(
-          macroLine(l, result ?? food.scaled(0)),
-          style: const TextStyle(color: AppColors.textSecondary),
+        const SizedBox(height: 12),
+        Wheel(
+          min: grams ? 1 : 0.5,
+          max: grams ? 1500 : 10,
+          step: grams ? 1 : 0.5,
+          every: grams ? 10 : 2,
+          value: _amount,
+          unit: grams ? l.gram : l.portionWord(_amount),
+          label: grams ? l.weightInGrams : l.portions,
+          onChanged: (v) => setState(() => _amount = v),
+        ),
+        const SizedBox(height: 12),
+        MealChoice(
+          value: _meal,
+          onChanged: (meal) => setState(() => _meal = meal),
         ),
         const SizedBox(height: 16),
-        FilledButton(
-          onPressed: result == null
-              ? null
-              : () => Navigator.pop(context, result),
-          child: Text(l.add),
+        Row(
+          children: [
+            for (final (icon, label, onTap) in [
+              ('trash', l.delete, widget.onDelete),
+              ('edit', l.changeNumbers, widget.onEdit),
+            ])
+              if (onTap != null)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 6),
+                  child: Pressable(
+                    label: label,
+                    radius: 28,
+                    onTap: () {
+                      Navigator.pop(context);
+                      onTap();
+                    },
+                    child: Container(
+                      width: 76,
+                      height: 76,
+                      decoration: BoxDecoration(
+                        color: World.of(context).deep,
+                        borderRadius: BorderRadius.circular(28),
+                      ),
+                      child: Center(child: AppIcon(icon, size: 28)),
+                    ),
+                  ),
+                ),
+            Expanded(
+              child: BigButton(
+                widget.onDelete == null ? l.logKcal(kcal) : l.save,
+                onPressed: () =>
+                    Navigator.pop(context, (food: result, meal: _meal)),
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -120,10 +222,12 @@ class _PortionSheetState extends State<PortionSheet> {
 /// Name and values by hand. Returns the food, or null if cancelled.
 class FoodFormSheet extends StatefulWidget {
   final Food? initial;
-  final String? note;
-  final VoidCallback? onDelete;
 
-  const FoodFormSheet({super.key, this.initial, this.note, this.onDelete});
+  /// Filled in when nothing else is known.
+  final String? name;
+  final String? note;
+
+  const FoodFormSheet({super.key, this.initial, this.name, this.note});
 
   @override
   State<FoodFormSheet> createState() => _FoodFormSheetState();
@@ -131,7 +235,9 @@ class FoodFormSheet extends StatefulWidget {
 
 class _FoodFormSheetState extends State<FoodFormSheet> {
   final _form = GlobalKey<FormState>();
-  late final _name = TextEditingController(text: widget.initial?.name);
+  late final _name = TextEditingController(
+    text: widget.initial?.name ?? widget.name,
+  );
   late final _calories = _number(widget.initial?.calories);
   late final _protein = _number(widget.initial?.protein);
   late final _carbs = _number(widget.initial?.carbs);
@@ -217,18 +323,6 @@ class _FoodFormSheetState extends State<FoodFormSheet> {
           ),
           const SizedBox(height: 16),
           FilledButton(onPressed: _save, child: Text(l.save)),
-          if (widget.onDelete != null)
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-                widget.onDelete!();
-              },
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.error,
-                minimumSize: const Size(0, 48),
-              ),
-              child: Text(l.delete),
-            ),
         ],
       ),
     );

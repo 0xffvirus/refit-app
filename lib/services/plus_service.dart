@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
-/// Refit Plus and the one-time supporter purchase, sold through RevenueCat.
+/// Dibs Plus and the one-time supporter purchase, sold through RevenueCat.
 ///
 /// The keys come from `--dart-define`. Without them nothing about payments
 /// appears in the app and RevenueCat is never contacted.
@@ -59,10 +59,12 @@ class PlusService extends ChangeNotifier {
   }
 
   /// What is for sale, with prices from the store.
-  Future<({Package? yearly, Package? supporter})> offers() async {
+  Future<({Package? yearly, Package? monthly, Package? supporter})>
+  offers() async {
     final offering = (await Purchases.getOfferings()).current;
     return (
       yearly: offering?.annual,
+      monthly: offering?.monthly,
       supporter: offering?.getPackage(supporterPackage),
     );
   }

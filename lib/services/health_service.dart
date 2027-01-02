@@ -70,9 +70,17 @@ class HealthService {
     }
   }
 
-  Future<void> syncCurrentWeek({
-    required Future<void> Function(String weekId) loadWeekDetails,
-  }) async {
+  Future<void> _running = Future.value();
+
+  Future<void> syncCurrentWeek() => _running = _syncCurrentWeek();
+
+  /// Off, and nothing is being written any more.
+  Future<void> stop() async {
+    await setEnabled(false);
+    await _running.catchError((Object _) {});
+  }
+
+  Future<void> _syncCurrentWeek() async {
     if (!Platform.isIOS) return;
 
     final enabled = await isEnabled;
@@ -94,8 +102,6 @@ class HealthService {
     ) {
       await _syncDayData(weekId, d);
     }
-
-    await loadWeekDetails(weekId);
   }
 
   Future<void> _syncDayData(String weekId, DateTime date) async {
@@ -208,12 +214,22 @@ class HealthService {
 
       if (data.isNotEmpty) {
         double totalMinutes = 0;
+        var bed = data.first.dateFrom;
+        var wake = data.first.dateTo;
         for (final d in data) {
           totalMinutes += d.dateTo.difference(d.dateFrom).inMinutes;
+          if (d.dateFrom.isBefore(bed)) bed = d.dateFrom;
+          if (d.dateTo.isAfter(wake)) wake = d.dateTo;
         }
         final hours = totalMinutes / 60;
         if (hours > 0) {
-          await _db.updateSleep(date, double.parse(hours.toStringAsFixed(1)));
+          final midnight = addDays(date, 0);
+          await _db.updateSleep(
+            date,
+            double.parse(hours.toStringAsFixed(1)),
+            bed: bed.difference(midnight).inMinutes,
+            wake: wake.difference(midnight).inMinutes,
+          );
         }
       }
     } catch (_) {}
@@ -243,7 +259,7 @@ class HealthService {
     } catch (_) {}
   }
 
-  Future<bool> writeWaterIntake(int amountMl, DateTime date) async {
+  Future<bool> writeWaterIntake(int amountMl, DateTime time) async {
     if (!Platform.isIOS) return false;
 
     final enabled = await isEnabled;
@@ -251,13 +267,12 @@ class HealthService {
 
     try {
       Health().configure();
-      final now = DateTime.now();
       return await Health().writeHealthData(
         value: amountMl / 1000.0, // convert ml to liters
         type: HealthDataType.WATER,
         unit: HealthDataUnit.LITER,
-        startTime: now,
-        endTime: now,
+        startTime: time,
+        endTime: time,
       );
     } catch (_) {
       return false;

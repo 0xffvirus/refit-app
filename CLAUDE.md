@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Bilingual (Arabic RTL / English LTR) habit tracking, fitness, and water app built with Flutter. Dark theme only, neon-green accent (#CDFF00). The app has four tabs: Today, Fitness, Progress and More (settings, calculators, backup). Read `docs/design.md` before changing any screen.
+Bilingual (Arabic RTL / English LTR) habit tracking, fitness, and water app built with Flutter. Flat colour worlds (water, food, move, calm, done, wine) on a dark base, and a pet, Dibs the jerboa. The app has four tabs: Today, Food, Workout and Progress, with a + between them that logs anything. Settings opens from Progress and from the day sheet. Read `docs/design.md` before changing any screen.
 
 ## Commands
 
@@ -16,39 +16,81 @@ flutter analyze                # Run static analysis (uses flutter_lints)
 flutter test                   # Run all tests
 flutter test test/services/backup_codec_test.dart  # Run a single test file
 (cd supabase/functions/refit-ai && deno check index.ts && deno test)  # AI server
+(cd supabase/functions/dibs-people && deno check index.ts && deno test)  # Coach and shared recipes
 ```
 
 ## Architecture
 
 **State management:** Provider (`ChangeNotifierProvider`) — global providers registered in `main.dart`:
-- `HabitProvider` — habits, habit entries, daily logs (mood/sleep), streaks, month navigation
-- `FitnessProvider` — fitness weeks, nutrition, weight, steps, weekly assessments, body measurements, macro targets, step goal, health sync
+- `HabitProvider` — habits, habit entries, daily logs (mood/sleep), streaks
+- `FitnessProvider` — weight and its goal, steps and their goal, macro targets, body measurements, weekly assessments, health sync. Logging gives back an `Undo`
 - `WaterProvider` — daily water entries and goal; follows "today" across midnight/resume
 - `FoodProvider` — food diary of the open day; day totals are kept in `nutrition_entries`
-- `WorkoutProvider` — workouts, sets, records
+- `RecipeProvider` — own recipes with photos, saved recipes, the unfinished draft
+- `WorkoutProvider` — workouts, sets, records, the program, rest and pause
 - `FastingService.instance` — fasting mode, times and days to make up
 - `PlusService.instance` — RevenueCat; does nothing without `--dart-define` keys
-- `LocaleProvider` — Arabic/English and text direction
+- `PetService.instance` — how much of the pet shows: full, small or off
+- `People.instance` — coach and shared recipes (not in the tree: listen with `WithPeople`); does nothing without `PEOPLE_ENDPOINT`; the recipes also need `SHARED_RECIPES`
+- `LocaleProvider` — Arabic/English and text direction, and pounds and feet
 
 Async loads that can race (month/week/date switching) use `RequestSequencer` (`lib/utils/request_sequencer.dart`) so stale results are dropped.
 
-**Data layer:** Single `DatabaseService` singleton using sqflite. Entity tables use UUID primary keys; singleton tables (`macro_targets`, `water_goal`, `step_goal`, `user_profile`) use a fixed `id = 1` row and are written via upsert. Database is at schema version 8 — bump `_databaseVersion` and add an `_onUpgrade` step for schema changes. Models use `toMap()`/`fromMap()` for serialization.
+**Data layer:** Single `DatabaseService` singleton using sqflite. Entity tables use UUID primary keys; singleton tables (`macro_targets`, `water_goal`, `step_goal`, `user_profile`) use a fixed `id = 1` row and are written via upsert. Database is at schema version 12 — bump `_databaseVersion` and add an `_onUpgrade` step for schema changes. Models use `toMap()`/`fromMap()` for serialization.
 
 **Backup/restore:** Export is a zip (`backup.json` + `photos/`); import also accepts the older plain JSON. `lib/services/backup_codec.dart` is the source of truth for backed-up tables, column types, and singleton defaults; it validates a backup fully (version, tables, columns, types, references) before `importFromJson` replaces data in a single transaction. Keep it in sync with the schema when adding tables or columns.
 
-**Key tables:** `habits`, `habit_entries`, `food_entries`, `workouts`, `workout_sets`, `daily_logs`, `fitness_weeks`, `nutrition_entries`, `weight_entries`, `weekly_assessments`, `body_measurements`, `macro_targets`, `water_goal`, `water_entries`, `step_entries`, `step_goal`, `user_profile`
+**Key tables:** `habits`, `habit_entries`, `food_entries`, `workouts`, `workout_sets`, `program`, `daily_logs`, `fitness_weeks`, `nutrition_entries`, `weight_entries`, `weekly_assessments`, `body_measurements`, `macro_targets`, `water_goal`, `water_entries`, `step_entries`, `step_goal`, `user_profile`, `recipes`, `saved_recipes`
 
-**UI:** Direction set via a `Directionality` wrapper in `MaterialApp.builder`, driven by `LocaleProvider`. `MainShell` uses `IndexedStack` for tab persistence. Theme defined in `utils/app_theme.dart` with `AppColors` constants and `AppTheme.dark`.
+**UI:** Direction set via a `Directionality` wrapper in `MaterialApp.builder`, driven by `LocaleProvider`. `MainShell` uses `IndexedStack` for tab persistence, with `Dock` (`lib/widgets/dock.dart`) over it: leave `Dock.spaceOf(context)` free at the bottom of a tab. Theme defined in `utils/app_theme.dart` with `AppColors` constants and `AppTheme.dark`; a coloured screen or sheet is wrapped in `InWorld` (`utils/world.dart`) and takes its colours from `World.of(context)`.
+
+**Home** (`lib/screens/today`): `planDay` in `ask.dart` decides what to ask and when, without any Flutter in it. Cards, resting screen and day sheet only show its plan.
+
+**The day is done** (`party_screen.dart`): Home opens it once a day, when `isDayDone` turns true and Home is what is looked at. The cards are what was really done; prayer is never one of his, and it closes when the day is undone.
+
+**His place** (`lib/screens/place`): `burrow.dart` has the rooms, the tunnel and their painting in a scene of 390 × 844, and `place_screen.dart` the camera and what each room says. Rooms count every day ever done, never a streak, so nothing is ever taken away. He never enters the prayer room, which is only there with a habit of prayer.
+
+**Habits** (`lib/screens/habit_tracker`): `habit_grid_screen.dart` is the day as bands that are filled, and the month; `habit_screen.dart` is one habit and its past days; `habit_editor_screen.dart` asks one question per page for a new habit, and opens on its last page to change one. Log through `logHabit`, which gives the message with Undo. Icon and colour keys are stored in the database: add to `lib/utils/habit_icons.dart`, never rename. A habit's time is only its reminder.
+
+**Recipes** (`lib/screens/recipes`): the ones that come with the app are in `lib/utils/recipes.dart`, and their numbers are added up from `lib/utils/pantry.dart`, never typed. They are always drawn; only a person's own recipe shows photos, and only their own photos. Recipes stay on the phone, until one is shared.
+
+**Workout** (`lib/screens/workout`): start or carry on a workout only through `openWorkout`. `nextSet` in `lib/models/program.dart` decides what comes next. `LiveScreen` shows one set; leaving it with no sets throws the workout away, and the last planned set finishes it. `lib/figure` draws the athlete: one pose function per exercise in `lifts.dart`, driven by a 0–1 position, so a finger can move it. Exercise keys are stored in the database: add to `lib/utils/exercises.dart`, never rename.
+
+**Progress** (`lib/screens/progress`): `progress_screen.dart` turns between four stories (lifts, weight, habits, steps), each a `Story` with its words, drawing and buttons. `hill.dart` draws weight, `week_columns.dart` seven days. Weight is always logged through `logWeight` in `weight_sheet.dart`. `week_screen.dart` has averages and the weekly answers, `letter_screen.dart` the AI's letter about them, `body_screen.dart` measures and photos. Say that a number went up or down, never that it is good or bad.
+
+**Fasting** (`lib/screens/fasting`): `sky.dart` draws the day from fajr to fajr, and a finger moves it. `FastingService` works out which days are fasted (Ramadan by the calculated lunar month plus `moonShift`, weekdays, the white days, never Eid) and keeps only the days that are not as planned in the database. Change its settings through `change`. After a change call `followFasting`, because water and food follow the fasting day.
+
+**Sleep and mood** (`mood_sleep_screen.dart`): a night is `bed` and `wake` in minutes from midnight of the day it ends on, so `bed` is often negative. Older nights only have `sleepHours`. Log a mood through `logMood`; its faces are in `lib/art/mood_faces.dart`.
+
+**Pet and drawings:** `lib/pet` and `lib/art` are painted from paths, with no image files. Add objects to `lib/art/drawings.dart`. The pet is never sad, never asks for anything for himself, and never appears with Quran or prayer (`isPrayer`).
 
 **Fitness tracking** is organized around weekly cycles (`FitnessWeek` with start/end dates). Each week can have daily nutrition, weight, and step entries, a weekly assessment, and body measurements with optional photos.
 
-**Progress photos** live in `<documents>/body_photos`; the database stores file names only. Always go through `PhotoStore`.
+**Progress and recipe photos** live in `<documents>/body_photos`; the database stores file names only. Always go through `PhotoStore`. A removed photo stays on disk until the app starts again, so that Undo works.
 
-**Health sync** never overwrites entries typed by hand: `nutrition_entries` and `weight_entries` have a `from_health` flag, and sleep sync leaves mood alone.
+**Health sync** never overwrites entries typed by hand: `nutrition_entries` and `weight_entries` have a `from_health` flag, and so has `daily_logs`: sleep sync leaves mood, and a night set by hand, alone.
 
-**Refit Plus:** `lib/screens/plus`, `lib/services/plus_service.dart`, `lib/services/refit_ai.dart` and the server in `supabase/`. Setup is in the README. Only features with a running cost may be paid; never move a free feature behind it. Nothing is sent before `agreedToSend`. The app is not trusted: the server checks the entitlement and the quota.
+**Dibs Plus:** `lib/screens/plus`, `lib/services/plus_service.dart`, `lib/services/refit_ai.dart` and the server in `supabase/`. Setup is in the README. Only features with a running cost may be paid; never move a free feature behind it. Nothing is sent before `agreedToSend`. The app is not trusted: the server checks the entitlement and the quota. `offerPlus` shows the Plus screen once ever, when the first thing the AI did is closed; otherwise only when the free uses are gone, or from Settings.
+
+**Tell him** (`lib/screens/tell`): a sentence becomes log entries. `Ears` (`lib/services/ears.dart`) turns speech into words on the phone, `RefitAi.understand` sends them with the names of habits and exercises, `cleanTold` on the server checks what comes back, and `Landing` logs each part for today and gives its Undo. A new kind needs all three: the `Tell` schema, `SaidKind` and `Landing`. The sample sentences only fill the field, because they are not true.
+
+**Coach and shared recipes** (`lib/screens/coach`, `shared_recipes_screen.dart`, `lib/services/people.dart`, server in `supabase/functions/dibs-people`): hidden without `--dart-define=PEOPLE_ENDPOINT`. Shared recipes also need `--dart-define=SHARED_RECIPES=true` (`People.hasRecipes`), because each one has to be looked at first. Nobody signs in: a random key on the phone is the account, and the server keeps its hash and a name. The coach gives the code and the other person types it, so nothing is shared without a yes on that phone. `People.lastDays` is all that is ever sent: seven days of what is in `sees`, never photos, Quran or prayer; the server strips it again with `onlyShared`. `isPrayer` goes by words and can miss one, so the person sees every habit's name before sharing and can hide it (`hideHabits`). A recipe waits until the owner of the app puts it `up`. Anything people can write to each other needs a report. `check.ts` tries it all on the real server.
+
+**Widgets, lock screen and notification answers:** the app writes the day for them (`widget_service.dart`), and they only write down what was tapped (`told.dart`, `Day.swift`), which the app puts in the database when it runs. The entry's ID comes from the tap, so taking it twice changes nothing. Widget kinds are stored with the widgets people placed: never rename. The rest timer and iftar on the lock screen are `live_activity.dart`, `DibsLive.swift` and `Live.swift`, and get their words from the app.
+
+**Pounds and feet** (`lib/utils/units.dart`): the database always keeps kilos and centimetres. Show a weight with `weightOf` or `kilos`, a measure with `lengthOf`, and turn typed ones back with `massStored` and `lengthStored`. Water stays in millilitres.
+
+**Delete everything** (`delete_everything.dart`) leaves the server first, and deletes nothing when that fails. A new place where something of a person is kept has to be added there.
+
+**Words on coloured patches** are `MarkedText` (`lib/widgets/marked_text.dart`), never a `WidgetSpan`: two of those on one line change places in Arabic.
 
 **App lock:** `AppLockGate` wraps the whole app in `MaterialApp.builder`; `AppLockService` holds the setting.
+
+**Settings** (`lib/screens/settings`): `settings_screen.dart` is the list, small settings are sheets in `settings_sheets.dart`. `reminders_screen.dart` shows everything that rings and the quiet hours, which `reminder_schedule.dart` applies. `backup_screen.dart` shows both sides before it replaces anything and keeps a copy for Undo. Calculator formulas are in `lib/utils/calculations.dart`. `appVersion` and the versions in the Xcode project must match `pubspec.yaml` (a test checks it).
+
+**The brand:** the app is called Dibs (دبس). The package, bundle ids, database, store products and server names still say `habit_game` or `refit`, and must not change. `lib/art/brand.dart` has his symbol (the Ears) and the wordmarks; `flutter test tool/brand.dart` draws every icon, launch picture and App Store picture (`store/`) from it. `Opening` starts as the launch picture, so change both together, and is skipped with reduced motion. iOS keeps an old launch picture under its file name, so a new one needs a new name (`DibsLaunch`).
+
+**First run** (`lib/screens/onboarding`): six steps, and every one can be skipped. Goals are only saved at the end. Show a new feature where it is used, not in a tour.
 
 **Health sync** (`HealthService`) is iOS-only (Apple HealthKit). Android Health Connect is not implemented; `HealthService.isSupported` is false there and the UI hides the toggle.
 

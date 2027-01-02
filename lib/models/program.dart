@@ -1,0 +1,291 @@
+import 'dart:convert';
+import 'dart:math';
+import '../utils/exercises.dart';
+
+/// What a day of the week is for. The names are stored.
+enum DayKind { rest, push, pull, legs, upper, lower, full, chest, arms }
+
+/// How the muscles are divided over the week. The names are stored.
+enum TrainingSplit {
+  ppl([DayKind.push, DayKind.pull, DayKind.legs], 6),
+  upperLower([DayKind.upper, DayKind.lower], 4),
+  full([DayKind.full], 3),
+  arnold([DayKind.chest, DayKind.arms, DayKind.legs], 6),
+  own([], 4);
+
+  /// The days that take turns, and how many a week suit them.
+  final List<DayKind> turns;
+  final int days;
+
+  const TrainingSplit(this.turns, this.days);
+
+  /// The kinds a day can be changed to.
+  List<DayKind> get kinds => [
+    DayKind.rest,
+    if (this == own) ...[
+      DayKind.push,
+      DayKind.pull,
+      DayKind.legs,
+      DayKind.upper,
+      DayKind.lower,
+      DayKind.full,
+    ] else
+      ...turns,
+  ];
+}
+
+/// What there is to train with. The names are stored.
+enum Kit { gym, dumbbells, home }
+
+/// One exercise of a day, or of a workout that is going on.
+class PlanItem {
+  final String exercise;
+  final int sets;
+
+  /// Repetitions, or seconds for one that is held.
+  final int reps;
+
+  /// Seconds after each set.
+  final int rest;
+
+  /// Straight on to the next one without a rest.
+  final bool linked;
+
+  const PlanItem({
+    required this.exercise,
+    required this.sets,
+    required this.reps,
+    required this.rest,
+    this.linked = false,
+  });
+
+  factory PlanItem.of(String exercise, {bool linked = false}) {
+    final e = exerciseOf(exercise);
+    return PlanItem(
+      exercise: exercise,
+      sets: e.sets,
+      reps: e.reps,
+      rest: e.rest,
+      linked: linked,
+    );
+  }
+
+  PlanItem copyWith({int? sets, int? reps, int? rest, bool? linked}) =>
+      PlanItem(
+        exercise: exercise,
+        sets: sets ?? this.sets,
+        reps: reps ?? this.reps,
+        rest: rest ?? this.rest,
+        linked: linked ?? this.linked,
+      );
+
+  Map<String, Object?> toJson() => {
+    'exercise': exercise,
+    'sets': sets,
+    'reps': reps,
+    'rest': rest,
+    if (linked) 'linked': true,
+  };
+
+  factory PlanItem.fromJson(Map<String, dynamic> json) => PlanItem(
+    exercise: json['exercise'] as String,
+    sets: json['sets'] as int,
+    reps: json['reps'] as int,
+    rest: json['rest'] as int,
+    linked: json['linked'] as bool? ?? false,
+  );
+
+  static String encode(List<PlanItem> items) =>
+      jsonEncode([for (final i in items) i.toJson()]);
+
+  static List<PlanItem> decode(String json) => [
+    for (final i in jsonDecode(json) as List)
+      PlanItem.fromJson(i as Map<String, dynamic>),
+  ];
+
+  /// The last one has nothing to go straight on to.
+  static List<PlanItem> tidy(List<PlanItem> items) => [
+    for (final (i, item) in items.indexed)
+      i == items.length - 1 && item.linked
+          ? item.copyWith(linked: false)
+          : item,
+  ];
+}
+
+/// A week of training, the same every week.
+class Program {
+  final TrainingSplit split;
+  final Kit kit;
+
+  /// Seven, Sunday first.
+  final List<DayKind> days;
+  final Map<DayKind, List<PlanItem>> lists;
+
+  const Program({
+    required this.split,
+    required this.kit,
+    required this.days,
+    required this.lists,
+  });
+
+  /// A week from three answers.
+  factory Program.make(TrainingSplit split, int count, Kit kit) => Program(
+    split: split,
+    kit: kit,
+    days: [
+      for (var d = 0; d < 7; d++)
+        switch (spread[count]!.indexOf(d)) {
+          -1 => DayKind.rest,
+          _ when split.turns.isEmpty => DayKind.rest,
+          final i => split.turns[i % split.turns.length],
+        },
+    ],
+    lists: suggested(kit),
+  );
+
+  /// Which days, for a number of them.
+  static const spread = <int, List<int>>{
+    2: [0, 3],
+    3: [0, 2, 4],
+    4: [0, 1, 3, 4],
+    5: [0, 1, 2, 3, 4],
+    6: [0, 1, 2, 3, 4, 5],
+  };
+
+  static Map<DayKind, List<PlanItem>> suggested(Kit kit) => {
+    for (final MapEntry(key: day, value: keys) in _suggested[kit]!.entries)
+      day: [
+        for (final key in keys.split(' '))
+          PlanItem.of(
+            key,
+            linked:
+                kit == Kit.gym && day == DayKind.push && key == 'lateral_raise',
+          ),
+      ],
+  };
+
+  static const _suggested = <Kit, Map<DayKind, String>>{
+    Kit.gym: {
+      DayKind.push:
+          'bench_press overhead_press incline_dumbbell lateral_raise triceps_pushdown',
+      DayKind.pull: 'deadlift lat_pulldown barbell_row dumbbell_curl',
+      DayKind.legs: 'squat romanian_deadlift leg_press leg_curl calf_raise',
+      DayKind.upper:
+          'bench_press barbell_row overhead_press lat_pulldown dumbbell_curl',
+      DayKind.lower: 'squat romanian_deadlift leg_curl calf_raise',
+      DayKind.full: 'squat bench_press barbell_row lateral_raise plank',
+      DayKind.chest: 'bench_press pull_up incline_dumbbell barbell_row',
+      DayKind.arms:
+          'overhead_press lateral_raise dumbbell_curl triceps_pushdown',
+    },
+    Kit.dumbbells: {
+      DayKind.push: 'incline_dumbbell lateral_raise push_up',
+      DayKind.pull: 'dumbbell_row pull_up dumbbell_curl',
+      DayKind.legs: 'lunge goblet_squat calf_raise plank',
+      DayKind.upper:
+          'incline_dumbbell dumbbell_row lateral_raise dumbbell_curl',
+      DayKind.lower: 'lunge goblet_squat calf_raise plank',
+      DayKind.full: 'lunge incline_dumbbell dumbbell_row dumbbell_curl plank',
+      DayKind.chest: 'incline_dumbbell dumbbell_row push_up',
+      DayKind.arms: 'lateral_raise dumbbell_curl push_up',
+    },
+    Kit.home: {
+      DayKind.push: 'push_up plank',
+      DayKind.pull: 'pull_up plank',
+      DayKind.legs: 'lunge calf_raise plank',
+      DayKind.upper: 'push_up pull_up plank',
+      DayKind.lower: 'lunge calf_raise',
+      DayKind.full: 'push_up lunge pull_up calf_raise plank',
+      DayKind.chest: 'push_up pull_up',
+      DayKind.arms: 'push_up plank',
+    },
+  };
+
+  DayKind on(DateTime date) => days[date.weekday % 7];
+  List<PlanItem> listOf(DayKind kind) => lists[kind] ?? const [];
+
+  Program copyWith({
+    List<DayKind>? days,
+    Map<DayKind, List<PlanItem>>? lists,
+  }) => Program(
+    split: split,
+    kit: kit,
+    days: days ?? this.days,
+    lists: lists ?? this.lists,
+  );
+
+  Program withList(DayKind kind, List<PlanItem> items) =>
+      copyWith(lists: {...lists, kind: PlanItem.tidy(items)});
+
+  Map<String, dynamic> toMap() => {
+    'id': 1,
+    'data': jsonEncode({
+      'split': split.name,
+      'kit': kit.name,
+      'days': [for (final d in days) d.name],
+      'lists': {
+        for (final MapEntry(:key, :value) in lists.entries)
+          key.name: [for (final i in value) i.toJson()],
+      },
+    }),
+  };
+
+  factory Program.fromMap(Map<String, dynamic> map) =>
+      Program.fromJson(jsonDecode(map['data'] as String));
+
+  factory Program.fromJson(Map<String, dynamic> data) {
+    final days = [
+      for (final d in data['days'] as List) DayKind.values.byName(d as String),
+    ];
+    if (days.length != 7) throw const FormatException('A week has seven days');
+    return Program(
+      split: TrainingSplit.values.byName(data['split'] as String),
+      kit: Kit.values.byName(data['kit'] as String),
+      days: days,
+      lists: {
+        for (final MapEntry(:key, :value) in (data['lists'] as Map).entries)
+          DayKind.values.byName(key as String): [
+            for (final i in value as List)
+              PlanItem.fromJson(i as Map<String, dynamic>),
+          ],
+      },
+    );
+  }
+}
+
+/// About how long [items] take, to the nearest five minutes.
+int minutesFor(List<PlanItem> items) => max(
+  5,
+  (items.fold(0, (sum, i) => sum + i.sets * (45 + (i.linked ? 0 : i.rest))) /
+              300)
+          .round() *
+      5,
+);
+
+/// Where to go after a set of `items[at]`. In a superset the next exercise
+/// comes at once, and the rest after the round. Null when everything is done.
+({int at, bool rest})? nextSet(
+  List<PlanItem> items,
+  int at,
+  int Function(PlanItem) done,
+) {
+  bool open(int i) => done(items[i]) < items[i].sets;
+  var first = at, last = at;
+  while (first > 0 && items[first - 1].linked) {
+    first--;
+  }
+  while (last < items.length - 1 && items[last].linked) {
+    last++;
+  }
+  for (var i = at + 1; i <= last; i++) {
+    if (open(i)) return (at: i, rest: false);
+  }
+  for (var i = first; i <= last; i++) {
+    if (open(i)) return (at: i, rest: true);
+  }
+  for (var k = 1; k <= items.length; k++) {
+    final i = (last + k) % items.length;
+    if (open(i)) return (at: i, rest: true);
+  }
+  return null;
+}

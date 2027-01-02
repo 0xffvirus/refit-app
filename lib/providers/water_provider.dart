@@ -107,7 +107,7 @@ class WaterProvider extends ChangeNotifier {
     if (_loads.isCurrent(token)) _entries = entries;
   }
 
-  Future<void> addWater(int amountMl) async {
+  Future<WaterEntry> addWater(int amountMl) async {
     _rollToTodayIfNeeded();
     final entry = WaterEntry(
       id: _uuid.v4(),
@@ -116,11 +116,20 @@ class WaterProvider extends ChangeNotifier {
       createdAt: _clock(),
     );
     await _db.insertWaterEntry(entry);
-    _health.writeWaterIntake(amountMl, _selectedDate);
+    _health.writeWaterIntake(amountMl, entry.createdAt);
     // Suppress the next reminder if it's within the hour — user just hydrated.
     _notifications.rescheduleAfterLog();
     await _loadEntries();
     notifyListeners();
+    return entry;
+  }
+
+  /// Logs what was drunk while the app was closed.
+  Future<void> take(WaterEntry entry) async {
+    _rollToTodayIfNeeded();
+    await restoreEntry(entry);
+    _health.writeWaterIntake(entry.amountMl, entry.createdAt);
+    _notifications.rescheduleAfterLog(entry.createdAt);
   }
 
   /// Puts back an entry that was just removed.

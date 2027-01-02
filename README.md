@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="AppIcons/appstore.png" width="140" alt="Refit logo" />
+  <img src="AppIcons/appstore.png" width="140" alt="Dibs logo" />
 </p>
 
-<h1 align="center">Refit</h1>
+<h1 align="center">Dibs</h1>
 
 <p align="center">
   Build lasting habits, track your fitness, and stay hydrated — one day at a time.
@@ -17,44 +17,55 @@
 
 ---
 
-Refit is an offline-first habit tracking and fitness app built with Flutter. Habits, food, water, workouts, weight and fasting share one dark-themed app. No account, no ads, no tracking: your data stays on your device, except what you choose to send (see [Privacy](#privacy)).
+Dibs (دبس) is an offline-first habit tracking and fitness app built with Flutter. Dibs the jerboa asks about habits, food, water, workouts, weight and fasting, one thing at a time, and does them with you. No account, no ads, no tracking: your data stays on your device, except what you choose to send (see [Privacy](#privacy)).
 
 ## Features
 
 ### Habits
 - Habits on chosen weekdays or a number of times a week, with amounts, icons and reminders
-- Streaks that respect days off, a month calendar and completion rates
+- Log all of it with a tap or part of it with a drag, and fill in days you forgot
+- Streaks that respect days off, and the last month of every habit
 - Archive a habit without losing its history
-- Daily mood and sleep logging
+- Sleep, set by moving the moon and the sun, and the mood of each day
 
 ### Fitness
 - Food diary by meal, with common Arab dishes, product search and barcodes ([Open Food Facts](https://world.openfoodfacts.org))
-- Workout log with last time's numbers, a rest timer and records
+- Recipes: cook step by step with timers, save them, or write your own with photos; calories add themselves up from the ingredients
+- Workouts one set at a time, with last time's numbers, a rest timer, records and a plate helper
+- Programs like push/pull/legs, made from your days and equipment, and yours to change
+- Exercises drawn as a figure you move with your finger, with the muscles they train
 - Weight, steps, body measurements and photos, week by week
-- Progress: weight trend, this week against the last, photo compare
+- Progress, one story at a time: lifts, weight with a goal, habits and steps, your week against the one before, body measures and a photo slider
 - Step tracking, with Apple Health sync on iOS
 
 ### Fasting
-- For Ramadan and other fasts: a timer to iftar, times worked out on the phone, water reminders at night
+- For Ramadan, chosen weekdays and the white days: a sky that shows the time left to iftar, with times worked out on the phone
+- Water spread over the night, reminders before suhoor ends and at iftar, and days to make up
 - Keeps count of the days to make up
 
 ### Water
 - Daily water intake tracking
-- Reminder notifications
+- Reminder notifications, with quiet hours for the night
 - Apple Health sync (iOS)
 
+### Together (optional, needs a server)
+- A coach or a friend sees the last seven days of what you choose, writes you letters and suggests goals. You accept or keep yours
+- Recipes for everyone, looked at by a person first
+
 ### Calculators
-- Water intake, calorie & macro, BMI, 1RM, body fat, and ideal weight calculators
-- Profile-aware pre-fill so calculators use your saved data
+- Water, calories and macros, best single lift, body fat, healthy weight range and BMI, each with its formula
+- Start from your saved numbers, and can become your goal in one tap
 
 ### App
 - Full Arabic and English support with RTL/LTR layouts
 - One dark theme, described in [docs/design.md](docs/design.md)
-- Local notifications and home-screen widgets
-- Backup and restore to one file, progress photos included
+- Notifications you can answer, home-screen widgets that log with a tap (iOS 17 and later, Android), and the rest timer and iftar on the iPhone lock screen
+- Backup to one file, progress photos included. Restoring compares both sides first and can be undone
 - Optional app lock (face, fingerprint or device passcode)
-- Onboarding and interactive tutorials
-- Refit Plus, optional: meal estimates and a weekly summary by AI
+- A pet, Dibs, who can be renamed, made small or turned off
+- A first run of about a minute, with no account
+- Kilos or pounds, centimetres or feet, and "Delete everything" when you want to start over
+- Dibs Plus, optional: say or type what you did and watch it land in the right places, meal estimates, and a letter about your week, by AI
 
 ## Screenshots
 
@@ -76,16 +87,16 @@ Refit is an offline-first habit tracking and fitness app built with Flutter. Hab
 | Auth | `local_auth` |
 | Backup files | `archive`, `share_plus`, `file_picker` |
 | Media | `image_picker` |
-| Onboarding | `tutorial_coach_mark` |
+| Speech | `speech_to_text` |
 | Barcodes | `mobile_scanner` |
 | Purchases | `purchases_flutter` (RevenueCat), only in builds with keys |
-| AI server | Supabase Edge Function and Claude (`supabase/`) |
-| Font | IBM Plex Sans Arabic, bundled |
+| AI server | Supabase Edge Function and DeepInfra: Qwen for food, DeepSeek for words (`supabase/`) |
+| Font | Zain, bundled |
 
 ## Architecture
 
 - **State:** Global `ChangeNotifier` providers in `lib/providers/` for habits, fitness, food, workouts, water and language, plus `FastingService` and `PlusService`.
-- **Data:** A single `DatabaseService` singleton backed by sqflite. All tables use UUID primary keys, dates are stored as ISO 8601 strings, and inserts use `ConflictAlgorithm.replace`. The database is currently at schema version 8.
+- **Data:** A single `DatabaseService` singleton backed by sqflite. All tables use UUID primary keys, dates are stored as ISO 8601 strings, and inserts use `ConflictAlgorithm.replace`. The database is currently at schema version 12.
 - **Backup:** a zip holding `backup.json` and the progress photos. Plain JSON backups from older versions still import. Backups are validated in full (`lib/services/backup_codec.dart`) before anything is replaced, and restored in a single transaction, so an invalid file never touches existing data. Backups from older app versions are accepted.
 - **UI:** RTL/LTR is driven by `LocaleProvider` via a `Directionality` wrapper. The theme lives in `lib/utils/app_theme.dart`.
 
@@ -94,21 +105,28 @@ Refit is an offline-first habit tracking and fitness app built with Flutter. Hab
 ```
 lib/
 ├── main.dart              # App entry, providers, and tab shell
+├── art/                   # Drawn objects and icons
+├── pet/                   # The pet: pose, moves and painter
+├── figure/                # The athlete: exercises and the muscle map
 ├── l10n/                  # Arabic & English strings
 ├── models/                # Immutable models with toMap/fromMap + copyWith
 ├── providers/             # ChangeNotifier state (habit, fitness, food, workout, water, locale)
 ├── screens/
-│   ├── today/             # The day at a glance
-│   ├── habit_tracker/     # Habits, editor, stats, mood & sleep
+│   ├── today/             # Home: the pet asks one thing at a time, and the day done
+│   ├── place/             # His home, which fills with what you did
+│   ├── habit_tracker/     # Habits, one habit, editor, mood & sleep
 │   ├── food/              # Diary, search, barcode, meal estimates
-│   ├── fitness_tracker/   # Workouts, weeks, weight, steps, measurements
+│   ├── recipes/           # Browse, cook and write recipes
+│   ├── workout/           # Program, one set at a time, exercises, past workouts
 │   ├── fasting/           # Fasting mode
-│   ├── progress/          # Trends and photo compare
-│   ├── plus/              # Refit Plus and consent
+│   ├── progress/          # Lifts, weight, habits, steps, the week, body
+│   ├── plus/              # Dibs Plus and consent
+│   ├── coach/             # A coach, what they see, and the people one coaches
+│   ├── tell/              # Say or type what you did
 │   ├── water_tracker/     # Water intake
-│   ├── settings/          # More: calculators, settings, backup, profile
+│   ├── settings/          # Settings, pet, reminders, backup, calculators, profile
 │   └── onboarding/        # First-run onboarding
-├── services/              # Database, health, notifications, widgets, tutorials
+├── services/              # Database, health, notifications, widgets
 ├── utils/                 # Theme and colors
 └── widgets/               # Shared widgets
 ```
@@ -156,20 +174,22 @@ Release builds are never signed with the debug key implicitly — they fail with
 
 For a local release build you don't intend to distribute (e.g. `flutter run --release`), you can opt into debug signing explicitly with `REFIT_ALLOW_DEBUG_SIGNING=true`.
 
-## Refit Plus
+## Dibs Plus
 
-Everything that runs on the phone is free. Refit Plus only pays for features with a running cost: estimating a meal from a photo or a sentence, and writing a summary of the week. Builds without the keys below show nothing about payments.
+Everything that runs on the phone is free. Dibs Plus only pays for features with a running cost: turning a sentence you say or type into log entries, estimating a meal from a photo or a sentence, and writing a letter about your week. Builds without the keys below show nothing about payments.
 
-1. **App Store Connect:** a yearly auto-renewing subscription `refit_plus_yearly`, and a non-consumable `refit_supporter`.
-2. **RevenueCat:** an entitlement `plus` attached to the subscription only. In the current offering, the annual package holds the subscription and a custom package `supporter` holds the other product.
+1. **App Store Connect:** one subscription group with the auto-renewing `refit_plus_yearly` and `refit_plus_monthly`, and a non-consumable `refit_supporter`.
+2. **RevenueCat:** an entitlement `plus` attached to both subscriptions only. In the current offering, the annual and monthly packages hold them and a custom package `supporter` holds the other product.
 3. **Server:** a Supabase project, then
    ```bash
    supabase link
    supabase db push
-   supabase secrets set ANTHROPIC_API_KEY=... REVENUECAT_SECRET_KEY=...   # a secret key that works with RevenueCat API v1
+   supabase secrets set AI_API_KEY=... REVENUECAT_SECRET_KEY=...   # a secret key that works with RevenueCat API v1
    supabase functions deploy refit-ai
    ```
-   Also set a monthly spending limit in the Claude Console. `PLUS_MONTHLY` (50), `FREE_MONTHLY` (5) and `FREE_DAILY_TOTAL` (100, for everyone together) can be changed as secrets; the first two are also written in the app (`plusLimits`).
+   `AI_API_KEY` is a DeepInfra key; set a spending limit there too. `PLUS_DAILY` (50, so that no subscriber costs more than they pay), `FREE_MONTHLY` (5) and `FREE_DAILY_TOTAL` (100, for everyone together) can be changed as secrets; the first two are also written in the app (`plus_screen.dart`).
+
+   `AI_FOOD_MODEL` and `AI_TEXT_MODEL` choose other models, and `AI_BASE_URL` another service that speaks like OpenAI's chat completions and keeps to a JSON schema. A new service has to be named in `privacy_policy.md` and in the three texts that ask for permission (`aiConsent…`).
 4. **App:**
    ```bash
    flutter build ipa \
@@ -178,19 +198,59 @@ Everything that runs on the phone is free. Refit Plus only pays for features wit
    ```
    Android uses `REVENUECAT_ANDROID_KEY`.
 
-Before releasing it, update the App Store privacy answers and store text (purchases, and photos, text and weekly averages sent for app functionality), and test a sandbox purchase, a restore and an expired subscription.
+Before releasing it, update the App Store privacy answers and store text (purchases, and photos, sentences, the names of habits and exercises, and weekly averages sent for app functionality; speech recognition by Apple or Google), and test a sandbox purchase, a restore and an expired subscription.
+
+To give somebody Plus for free, yourself included: they copy their ID from About in the app's settings, and you find it under Customers in RevenueCat and grant the entitlement `plus`. Purchases in TestFlight cost nothing either.
 
 Server tests: `cd supabase/functions/refit-ai && deno test`.
 
+## Coach and shared recipes
+
+Hidden until the app knows the address of the server. It uses the same Supabase project and needs no secrets:
+
+```bash
+supabase db push
+supabase functions deploy dibs-people --no-verify-jwt
+# one region near the database; without it every request is seconds slower
+--dart-define=PEOPLE_ENDPOINT='https://<project>.supabase.co/functions/v1/dibs-people?forceFunctionRegion=eu-central-1'
+```
+
+Nobody signs in, so the checks are in the function itself. Try it on the real server, which cleans up after itself: `deno run --allow-net supabase/functions/dibs-people/check.ts <address>`.
+
+That turns on the coach. Shared recipes also need `--dart-define=SHARED_RECIPES=true`, somebody who looks at each one, and their paragraph in `privacy_policy.md`, which is commented out.
+
+**Somebody has to look after it.** In the SQL editor of the project:
+
+```sql
+-- recipes that wait, and putting one up (or 'down')
+select id, name, recipe, photo from public_recipes where status = 'waiting';
+update public_recipes set status = 'up', made_at = now() where id = '...';
+-- reports: read `why` and `said`, and ban who did it
+select * from reports order by made_at desc;
+update people set banned = true where id = '...';
+```
+
+The photos are in the bucket `recipes`. Three reports put a recipe back to waiting. Apple asks apps with things people write for a way to report and block (both are there), for quick answers to reports, and for a contact address.
+
+## Icons and store pictures
+
+The app icons, launch pictures, web icons and the App Store pictures in `store/` are drawn by the app's own code. After changing `lib/art/brand.dart` or a picture, draw them again and never edit them by hand:
+
+```bash
+flutter test tool/brand.dart
+```
+
+The store texts are in `appstore_listing.md` and `appstore_listing_ar.md`.
+
 ## Platform Notes
 
-- **iOS:** Health sync (nutrition, weight, sleep, steps read; water write) uses Apple HealthKit. Usage descriptions are declared in `ios/Runner/Info.plist`; enable the HealthKit capability in Xcode before building. The camera and photo library are used for barcodes, progress photos and meal estimates.
+- **iOS:** Health sync (nutrition, weight, sleep, steps read; water write) uses Apple HealthKit. Usage descriptions are declared in `ios/Runner/Info.plist`; enable the HealthKit capability in Xcode before building. The camera and photo library are used for barcodes, progress photos and meal estimates, and the microphone and speech recognition for telling the app what you did.
 - **Android:** Health sync is not available — Health Connect is not integrated, so the Apple Health section is hidden and all fitness data is entered manually. Water reminders request the notification permission (Android 13+) and use inexact scheduling, so no exact-alarm permission is needed; they are restored after a reboot.
-- **Storage:** Everything is stored locally with sqflite. Only product search and Refit Plus use the internet.
+- **Storage:** Everything is stored locally with sqflite. Only product search, Dibs Plus, a coach and shared recipes use the internet.
 
 ## Privacy
 
-Your data stays on your device and no account is needed. Two things use the internet, only when you ask: product search sends the words or barcode to Open Food Facts, and Refit Plus sends the meal or weekly averages you choose. See [privacy_policy.md](privacy_policy.md) for details.
+Your data stays on your device and no account is needed. It uses the internet only when you ask: product search sends the words or barcode to Open Food Facts, Dibs Plus sends the sentence, meal or weekly averages you choose, and a coach or shared recipes get what you share with them. See [privacy_policy.md](privacy_policy.md) for details.
 
 ## Contributing
 

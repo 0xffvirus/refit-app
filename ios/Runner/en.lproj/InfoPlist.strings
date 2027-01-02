@@ -1,5 +1,9 @@
+"CFBundleDisplayName" = "Dibs";
 "NSHealthShareUsageDescription" = "This app needs access to your health data to sync nutrition, weight, sleep, and steps.";
 "NSHealthUpdateUsageDescription" = "This app needs to save nutrition, weight, sleep, and steps data to the Health app.";
-"NSPhotoLibraryUsageDescription" = "This app needs access to your photos to save body measurement photos.";
-"NSCameraUsageDescription" = "This app needs camera access to take body measurement photos.";
+"NSPhotoLibraryAddUsageDescription" = "Dibs saves the picture of your workout to your photos when you ask it to.";
+"NSPhotoLibraryUsageDescription" = "Dibs lets you choose photos of your progress and your meals.";
+"NSCameraUsageDescription" = "Dibs uses the camera to scan food barcodes and to take meal and progress photos.";
 "NSFaceIDUsageDescription" = "This app uses Face ID to unlock your data when App Lock is on.";
+"NSMicrophoneUsageDescription" = "Dibs listens only while you tell it what you did, after you tap the microphone.";
+"NSSpeechRecognitionUsageDescription" = "Your speech is turned into text so that Dibs can log what you say.";

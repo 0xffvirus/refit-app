@@ -1,48 +1,49 @@
+import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
-import '../models/fitness_week.dart';
-import '../models/nutrition_entry.dart';
-import '../models/weight_entry.dart';
-import '../models/weekly_assessment.dart';
 import '../models/body_measurement.dart';
+import '../models/fitness_week.dart';
 import '../models/step_entry.dart';
+import '../models/weekly_assessment.dart';
+import '../models/weight_entry.dart';
 import '../services/database_service.dart';
 import '../services/health_service.dart';
-import '../utils/dates.dart';
-import '../utils/request_sequencer.dart';
+import '../services/photo_store.dart';
+import '../utils/undo.dart';
 
 class FitnessProvider extends ChangeNotifier {
   final DatabaseService _db = DatabaseService();
   final HealthService _health = HealthService();
   final _uuid = const Uuid();
 
-  List<FitnessWeek> _weeks = [];
-  List<FitnessWeek> get weeks => _weeks;
-
-  // Macro targets (persistent across weeks)
   Map<String, double> _macroTargets = {
     'calories': 0,
     'protein': 0,
     'carbs': 0,
     'fat': 0,
   };
-  Map<String, double> get macroTargets => _macroTargets;
-
-  // Step goal (persistent across weeks)
   int _stepGoal = 10000;
+  double? _weightGoal;
+  WeightEntry? _latestWeight;
+  int _todaySteps = 0;
+  List<FitnessWeek> _weeks = [];
+  List<BodyMeasurement> _bodies = [];
+
+  Map<String, double> get macroTargets => _macroTargets;
   int get stepGoal => _stepGoal;
+  double? get weightGoal => _weightGoal;
 
-  // Current week detail data
-  List<NutritionEntry> _nutritionEntries = [];
-  List<WeightEntry> _weightEntries = [];
-  List<StepEntry> _stepEntries = [];
-  WeeklyAssessment? _assessment;
-  BodyMeasurement? _measurement;
+  /// The last weight logged on any day.
+  WeightEntry? get latestWeight => _latestWeight;
+  int get todaySteps => _todaySteps;
 
-  // The week whose details are loaded. Async results for any other week are
-  // dropped so they can't overwrite what the user is looking at.
-  String? _activeWeekId;
-  final _weekLoads = RequestSequencer();
+  /// Measurements and photos, with the Sunday of their week. Oldest first.
+  List<(DateTime, BodyMeasurement)> get bodies {
+    final start = {for (final w in _weeks) w.id: w.startDate};
+    return [for (final b in _bodies) (start[b.weekId]!, b)];
+  }
+
   Future<void>? _healthSync;
   bool _disposed = false;
 
@@ -57,49 +58,6 @@ class FitnessProvider extends ChangeNotifier {
     if (!_disposed) super.notifyListeners();
   }
 
-  List<NutritionEntry> get nutritionEntries => _nutritionEntries;
-  List<WeightEntry> get weightEntries => _weightEntries;
-  List<StepEntry> get stepEntries => _stepEntries;
-  WeeklyAssessment? get assessment => _assessment;
-  BodyMeasurement? get measurement => _measurement;
-
-  double get weeklyAverageWeight {
-    if (_weightEntries.isEmpty) return 0;
-    final sum = _weightEntries.fold<double>(0, (acc, e) => acc + e.weight);
-    return sum / _weightEntries.length;
-  }
-
-  Map<String, double> get weeklyAverageNutrition {
-    if (_nutritionEntries.isEmpty) {
-      return {'calories': 0, 'protein': 0, 'carbs': 0, 'fat': 0};
-    }
-    final count = _nutritionEntries.length;
-    return {
-      'calories':
-          _nutritionEntries.fold<double>(0, (a, e) => a + e.calories) / count,
-      'protein':
-          _nutritionEntries.fold<double>(0, (a, e) => a + e.protein) / count,
-      'carbs': _nutritionEntries.fold<double>(0, (a, e) => a + e.carbs) / count,
-      'fat': _nutritionEntries.fold<double>(0, (a, e) => a + e.fat) / count,
-    };
-  }
-
-  int get weeklyAverageSteps {
-    if (_stepEntries.isEmpty) return 0;
-    final sum = _stepEntries.fold<int>(0, (acc, e) => acc + e.steps);
-    return sum ~/ _stepEntries.length;
-  }
-
-  int get weeklyTotalSteps {
-    return _stepEntries.fold<int>(0, (acc, e) => acc + e.steps);
-  }
-
-  StepEntry? getStepsForDate(DateTime date) {
-    final dateStr = dateKey(date);
-    final matches = _stepEntries.where((e) => dateKey(e.date) == dateStr);
-    return matches.isEmpty ? null : matches.first;
-  }
-
   /// Syncs health data for the current week. Concurrent calls (app start and
   /// resume firing together) share a single in-flight sync.
   Future<void> syncHealthData() {
@@ -109,31 +67,21 @@ class FitnessProvider extends ChangeNotifier {
   }
 
   Future<void> _syncHealthData() async {
-    await _health.syncCurrentWeek(
-      loadWeekDetails: (weekId) async {
-        // Only refresh if the synced week is the one on screen.
-        if (weekId == _activeWeekId) await loadWeekDetails(weekId);
-      },
-    );
+    await _health.syncCurrentWeek();
     await initialize();
   }
 
-  WeightEntry? _latestWeight;
-  int _todaySteps = 0;
-
-  /// The last weight logged on any day.
-  WeightEntry? get latestWeight => _latestWeight;
-  int get todaySteps => _todaySteps;
-
   Future<void> initialize() async {
     final now = DateTime.now();
-    await _db.ensureWeek(now);
-    _weeks = await _db.fetchAllFitnessWeeks();
     _latestWeight = await _db.fetchLatestWeight();
     final steps = await _db.fetchDailyValues('step_entries', 'steps', now, now);
     _todaySteps = steps.values.firstOrNull?.round() ?? 0;
     _macroTargets = await _db.fetchMacroTargets();
     _stepGoal = await _db.fetchStepGoal();
+    _weightGoal = await _db.fetchWeightGoal();
+    final bodies = await _db.fetchAllMeasurements();
+    _weeks = await _db.fetchAllFitnessWeeks();
+    _bodies = bodies;
     notifyListeners();
   }
 
@@ -158,161 +106,128 @@ class FitnessProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> updateStepGoal(int goal) async {
+  Future<Undo> updateStepGoal(int goal) async {
+    final was = _stepGoal;
     await _db.updateStepGoal(goal);
     _stepGoal = goal;
     notifyListeners();
+    return () => updateStepGoal(was);
   }
 
-  Future<void> loadWeekDetails(String weekId) async {
-    final token = _weekLoads.next();
-    if (weekId != _activeWeekId) {
-      // Don't show the previous week's data while the new one loads.
-      _activeWeekId = weekId;
-      _clearWeekDetails();
-      notifyListeners();
-    }
-    final nutrition = await _db.fetchNutritionForWeek(weekId);
-    final weights = await _db.fetchWeightsForWeek(weekId);
-    final steps = await _db.fetchStepsForWeek(weekId);
-    final assessment = await _db.fetchAssessmentForWeek(weekId);
-    final measurement = await _db.fetchMeasurementForWeek(weekId);
-    if (!_weekLoads.isCurrent(token)) return;
-    _nutritionEntries = nutrition;
-    _weightEntries = weights;
-    _stepEntries = steps;
-    _assessment = assessment;
-    _measurement = measurement;
+  Future<Undo> setWeightGoal(double? goal) async {
+    final was = _weightGoal;
+    await _db.updateWeightGoal(goal);
+    _weightGoal = goal;
     notifyListeners();
+    return () => setWeightGoal(was);
   }
 
-  void _clearWeekDetails() {
-    _nutritionEntries = [];
-    _weightEntries = [];
-    _stepEntries = [];
-    _assessment = null;
-    _measurement = null;
+  // ── Days ──
+
+  Future<Undo> logWeight(DateTime date, double weight) => _change(
+    'weight_entries',
+    date,
+    (week) => _db.upsertWeightEntry(
+      WeightEntry(id: _uuid.v4(), weekId: week, date: date, weight: weight),
+    ),
+  );
+
+  Future<Undo> removeWeight(DateTime date) =>
+      _change('weight_entries', date, null);
+
+  Future<Undo> logSteps(DateTime date, int steps) => _change(
+    'step_entries',
+    date,
+    (week) => _db.upsertStepEntry(
+      StepEntry(id: _uuid.v4(), weekId: week, date: date, steps: steps),
+    ),
+  );
+
+  /// Changes what [table] has for one day, or removes it without [save].
+  Future<Undo> _change(
+    String table,
+    DateTime date,
+    Future<void> Function(String weekId)? save,
+  ) async {
+    final was = await _db.fetchDayRow(table, date);
+    if (save == null) {
+      await _db.putDayRow(table, date, null);
+    } else {
+      await save((await _db.ensureWeek(date)).id);
+    }
+    await initialize();
+    return () async {
+      await _db.putDayRow(table, date, was);
+      await initialize();
+    };
   }
 
-  Future<void> logWeight(DateTime date, double weight) async {
+  // ── Weeks ──
+
+  /// The measurements of the week of [date], empty when there are none yet.
+  Future<BodyMeasurement> bodyOf(DateTime date) async {
     final week = await _db.ensureWeek(date);
-    await saveWeightEntry(weekId: week.id, date: date, weight: weight);
+    return await _db.fetchMeasurementForWeek(week.id) ??
+        BodyMeasurement(
+          id: _uuid.v4(),
+          weekId: week.id,
+          chest: 0,
+          calves: 0,
+          waist: 0,
+          glutes: 0,
+          arm: 0,
+          thigh: 0,
+        );
   }
 
-  Future<void> logSteps(DateTime date, int steps) async {
-    final week = await _db.ensureWeek(date);
-    await _db.upsertStepEntry(
-      StepEntry(id: _uuid.v4(), weekId: week.id, date: date, steps: steps),
-    );
-    if (week.id == _activeWeekId) await loadWeekDetails(week.id);
+  Future<void> saveBody(BodyMeasurement body) async {
+    await _db.upsertBodyMeasurement(body);
     await initialize();
   }
 
-  Future<FitnessWeek> createWeek(DateTime date) async {
-    final week = await _db.ensureWeek(date);
-    _weeks = await _db.fetchAllFitnessWeeks();
-    notifyListeners();
-    return week;
-  }
-
-  Future<void> deleteWeek(String weekId) async {
-    await _db.deleteFitnessWeek(weekId);
-    if (weekId == _activeWeekId) {
-      _activeWeekId = null;
-      _weekLoads.invalidate();
-      _clearWeekDetails();
+  /// Deletes progress photos no week has any more. Only for when the app
+  /// starts: nothing can be undone then.
+  Future<void> tidyPhotos() async {
+    final kept = {
+      for (final b in await _db.fetchAllMeasurements())
+        for (final stored in [b.frontPhotoPath, b.backPhotoPath])
+          if (stored != null) p.basename(stored),
+    };
+    final directory = await PhotoStore.directory();
+    for (final file in directory.listSync().whereType<File>()) {
+      final name = p.basename(file.path);
+      if (_photoName.hasMatch(name) && !kept.contains(name)) {
+        await file.delete();
+      }
     }
-    _weeks = await _db.fetchAllFitnessWeeks();
-    notifyListeners();
   }
 
-  Future<void> saveWeightEntry({
-    required String weekId,
-    required DateTime date,
-    required double weight,
-  }) async {
-    final entry = WeightEntry(
-      id: _uuid.v4(),
-      weekId: weekId,
-      date: date,
-      weight: weight,
-    );
-    await _db.upsertWeightEntry(entry);
-    if (weekId == _activeWeekId) {
-      _weightEntries = await _db.fetchWeightsForWeek(weekId);
-    }
-    await initialize();
-  }
+  static final _photoName = RegExp(r'^(?!recipe_).*_(front|back)(_\d+)?\.jpg$');
 
-  Future<void> saveAssessment({
-    required String weekId,
-    required bool sleepCommitted,
-    required bool caloriesCommitted,
+  Future<WeeklyAssessment?> assessmentOf(DateTime date) async =>
+      _db.fetchAssessmentForWeek((await _db.ensureWeek(date)).id);
+
+  Future<void> saveAssessment(
+    DateTime date, {
+    required bool sleep,
+    required bool calories,
+    required bool fluids,
+    required bool steps,
     required String progress,
     required String fatigue,
-    required bool fluidsCommitted,
-    required bool stepsCommitted,
   }) async {
-    final existing = await _db.fetchAssessmentForWeek(weekId);
-    final assessment = WeeklyAssessment(
-      id: existing?.id ?? _uuid.v4(),
-      weekId: weekId,
-      sleepCommitted: sleepCommitted,
-      caloriesCommitted: caloriesCommitted,
-      progress: progress,
-      fatigue: fatigue,
-      fluidsCommitted: fluidsCommitted,
-      stepsCommitted: stepsCommitted,
+    final week = (await _db.ensureWeek(date)).id;
+    await _db.upsertWeeklyAssessment(
+      WeeklyAssessment(
+        id: (await _db.fetchAssessmentForWeek(week))?.id ?? _uuid.v4(),
+        weekId: week,
+        sleepCommitted: sleep,
+        caloriesCommitted: calories,
+        fluidsCommitted: fluids,
+        stepsCommitted: steps,
+        progress: progress,
+        fatigue: fatigue,
+      ),
     );
-    await _db.upsertWeeklyAssessment(assessment);
-    if (weekId != _activeWeekId) return;
-    _assessment = assessment;
-    notifyListeners();
-  }
-
-  Future<void> saveMeasurement({
-    required String weekId,
-    required double chest,
-    required double calves,
-    required double waist,
-    required double glutes,
-    required double arm,
-    required double thigh,
-    String? frontPhotoPath,
-    String? backPhotoPath,
-  }) async {
-    final existing = await _db.fetchMeasurementForWeek(weekId);
-    final m = BodyMeasurement(
-      id: existing?.id ?? _uuid.v4(),
-      weekId: weekId,
-      chest: chest,
-      calves: calves,
-      waist: waist,
-      glutes: glutes,
-      arm: arm,
-      thigh: thigh,
-      frontPhotoPath: frontPhotoPath ?? existing?.frontPhotoPath,
-      backPhotoPath: backPhotoPath ?? existing?.backPhotoPath,
-    );
-    await _db.upsertBodyMeasurement(m);
-    if (weekId != _activeWeekId) return;
-    _measurement = m;
-    notifyListeners();
-  }
-
-  Future<List<BodyMeasurement>> fetchAllMeasurementsForComparison() async {
-    return await _db.fetchAllMeasurements();
-  }
-
-  NutritionEntry? getNutritionForDate(DateTime date) {
-    final dateStr = dateKey(date);
-    final matches = _nutritionEntries.where((e) => dateKey(e.date) == dateStr);
-    return matches.isEmpty ? null : matches.first;
-  }
-
-  WeightEntry? getWeightForDate(DateTime date) {
-    final dateStr = dateKey(date);
-    final matches = _weightEntries.where((e) => dateKey(e.date) == dateStr);
-    return matches.isEmpty ? null : matches.first;
   }
 }

@@ -1,7 +1,16 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
+import '../pet/pet.dart';
+import '../pet/pet_view.dart';
+import '../screens/habit_tracker/habit_scene.dart';
+import '../screens/workout/workout_bits.dart';
 import '../services/app_lock_service.dart';
-import '../utils/app_theme.dart';
+import '../services/pet_service.dart';
+import '../utils/world.dart';
+import 'ui.dart';
 
 /// Short trips out of the app (picking a photo, sharing a backup) don't ask
 /// for another unlock.
@@ -104,26 +113,108 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
       fit: StackFit.expand,
       children: [
         Offstage(offstage: hidden, child: widget.child),
-        if (hidden) _buildCover(context),
+        if (hidden) _Cover(onUnlock: _locked ? _unlock : null),
       ],
     );
   }
+}
 
-  Widget _buildCover(BuildContext context) {
+/// He holds his sleep mask over his eyes, and nothing of yours is on screen.
+class _Cover extends StatefulWidget {
+  /// Null while it only covers the app switcher.
+  final VoidCallback? onUnlock;
+
+  const _Cover({required this.onUnlock});
+
+  @override
+  State<_Cover> createState() => _CoverState();
+}
+
+class _CoverState extends State<_Cover> {
+  final _pet = Pet(x: 180, y: 320, scale: 1.1, instead: 'lock')
+    ..be(Habitually.hide);
+  Timer? _peek;
+
+  @override
+  void dispose() {
+    _peek?.cancel();
+    _pet.dispose();
+    super.dispose();
+  }
+
+  /// Touched, he looks over the top of it for a moment.
+  void _touch() {
+    _peek?.cancel();
+    _pet.hold(const {Joint.ny: -146, Joint.fy: -150, Joint.px: 0});
+    _peek = Timer(const Duration(milliseconds: 800), () => _pet.hold(const {}));
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.lock_rounded, size: 48, color: AppColors.accent),
-            if (_locked) ...[
-              const SizedBox(height: 16),
-              Text(l.appLocked, style: const TextStyle(fontSize: 16)),
-              const SizedBox(height: 16),
-              FilledButton(onPressed: _unlock, child: Text(l.unlock)),
+    final off = context.watch<PetService>().mode == PetMode.off;
+    final unlock = widget.onUnlock;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: World.wine.field,
+        body: InWorld(
+          World.wine,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(26, 48, 26, 0),
+                  child: Text(
+                    off ? l.locked : l.notLooking,
+                    textScaler: TextScaler.noScaling,
+                    style: askStyle(l, 70),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, box) => Stack(
+                    alignment: Alignment.bottomCenter,
+                    children: [
+                      Positioned.fill(
+                        child: CustomPaint(
+                          painter: HabitGround(
+                            World.wine,
+                            40,
+                            mirror:
+                                Directionality.of(context) == TextDirection.rtl,
+                          ),
+                        ),
+                      ),
+                      GestureDetector(
+                        excludeFromSemantics: true,
+                        onTap: _touch,
+                        child: FittedBox(
+                          child: SizedBox(
+                            width: 390,
+                            height: 340,
+                            child: PetView(_pet),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (unlock != null)
+                ColoredBox(
+                  color: World.wine.deep,
+                  child: SafeArea(
+                    top: false,
+                    minimum: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    child: BigButton(l.unlock, onPressed: unlock),
+                  ),
+                ),
             ],
-          ],
+          ),
         ),
       ),
     );

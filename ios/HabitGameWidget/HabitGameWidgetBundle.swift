@@ -1,16 +1,13 @@
-//
-//  HabitGameWidgetBundle.swift
-//  HabitGameWidget
-//
-//  Created by Bahaa Najjar on 17/10/1447 AH.
-//
-
-import WidgetKit
 import SwiftUI
+import WidgetKit
 
 @main
 struct HabitGameWidgetBundle: WidgetBundle {
-    var body: some Widget {
-        HabitGameWidget()
-    }
+  var body: some Widget {
+    WaterWidget()
+    HabitsWidget()
+    AsksWidget()
+    RestActivity()
+    FastActivity()
+  }
 }

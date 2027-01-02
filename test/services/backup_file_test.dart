@@ -3,6 +3,9 @@ import 'dart:io';
 import 'package:archive/archive_io.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:habit_game/models/body_measurement.dart';
+import 'package:habit_game/models/recipe.dart';
+import 'package:habit_game/models/water_entry.dart';
+import 'package:habit_game/providers/recipe_provider.dart';
 import 'package:habit_game/services/backup_codec.dart';
 import 'package:habit_game/services/database_service.dart';
 import 'package:habit_game/services/photo_store.dart';
@@ -25,6 +28,7 @@ class _Paths extends PathProviderPlatform {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   final db = DatabaseService();
   late Directory root;
   late Directory photos;
@@ -78,11 +82,92 @@ void main() {
     expect(await photos.list().length, 1);
   });
 
+  test('own recipes come back with their photos', () async {
+    final picked = File(p.join(root.path, 'picked.jpg'));
+    await picked.writeAsBytes([7, 8, 9]);
+    final recipes = RecipeProvider();
+    final photo = await recipes.addPhoto(picked.path);
+    final stray = await recipes.addPhoto(picked.path);
+    final recipe = Recipe(
+      id: 'r',
+      name: 'Jareesh',
+      portions: 4,
+      ingredients: const [Ingredient(name: 'Wheat', calories: 800)],
+      steps: const [RecipeStep('Simmer', minutes: 40)],
+      photos: [photo],
+      createdAt: DateTime(2027),
+    );
+    await recipes.save(recipe);
+    await recipes.setSaved(recipe, true);
+
+    // Only the photo nothing uses goes, and only recipe photos.
+    await recipes.tidy();
+    expect(await recipes.photo(stray)!.exists(), isFalse);
+    expect(await PhotoStore.resolve(photos, 'front.jpg').exists(), isTrue);
+
+    // Removing keeps the photo, so undo brings all of it back.
+    await recipes.remove(recipe);
+    expect(recipes.own, isEmpty);
+    await recipes.save(recipe);
+    expect(await recipes.photo(photo)!.exists(), isTrue);
+
+    final file = await db.exportToFile();
+    await photos.delete(recursive: true);
+    await DatabaseService.resetForTesting(path: inMemoryDatabasePath);
+    await db.importFromFile(file);
+
+    final back = RecipeProvider();
+    await back.load();
+    expect(back.own.single.toMap(), recipe.toMap());
+    expect(back.saved, {'r'});
+    expect(await back.photo(photo)!.readAsBytes(), [7, 8, 9]);
+  });
+
   test('older plain JSON backups still import', () async {
     final file = File(p.join(root.path, 'old.json'));
     await file.writeAsString(await db.exportToJson());
     await db.importFromFile(file);
     expect(await db.fetchAllMeasurements(), hasLength(1));
+  });
+
+  test('a restore can be taken back, and so can that', () async {
+    final old = await db.exportToFile();
+    final kept = await old.copy(p.join(root.path, 'kept.zip'));
+    await old.delete();
+    await db.updateWaterGoal(3100);
+    await db.insertWaterEntry(
+      WaterEntry(
+        id: 'w',
+        date: DateTime(2026, 10, 2),
+        amountMl: 330,
+        createdAt: DateTime(2026, 10, 2, 9),
+      ),
+    );
+
+    final there = await db.readBackup(kept), here = await db.contents();
+    expect(there.madeAt, isNotNull);
+    expect(there.days, isEmpty);
+    expect(here.days, {'2026-10-02'});
+    expect(here.photos, {'front.jpg', 'missing.jpg'});
+
+    await db.replaceWith(kept);
+    expect(await db.fetchWaterGoal(), isNot(3100));
+    await db.replaceWith(await db.beforeRestore());
+    expect(await db.fetchWaterGoal(), 3100);
+    await db.replaceWith(await db.beforeRestore());
+    expect(await db.fetchWaterGoal(), isNot(3100));
+
+    // A file that is no good leaves the way back as it was.
+    final bad = File(p.join(root.path, 'bad.json'));
+    await bad.writeAsString('{}');
+    await expectLater(
+      db.replaceWith(bad),
+      throwsA(isA<BackupFormatException>()),
+    );
+    await db.replaceWith(await db.beforeRestore());
+    expect(await db.fetchWaterGoal(), 3100);
+    final left = Directory(p.join(root.path, 'docs')).listSync();
+    expect(left.whereType<File>(), hasLength(1));
   });
 
   test('a bad zip changes nothing', () async {

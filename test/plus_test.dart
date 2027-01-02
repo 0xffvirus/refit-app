@@ -19,7 +19,21 @@ const _context = PresentedOfferingContext('default', null, null);
 const _yearly = Package(
   r'$rc_annual',
   PackageType.annual,
-  StoreProduct('refit_plus_yearly', '', '', 20, r'$20', 'USD'),
+  StoreProduct(
+    'refit_plus_yearly',
+    '',
+    '',
+    20,
+    r'$20',
+    'USD',
+    pricePerMonthString: r'$1.66',
+  ),
+  _context,
+);
+const _monthly = Package(
+  r'$rc_monthly',
+  PackageType.monthly,
+  StoreProduct('refit_plus_monthly', '', '', 4, r'$4', 'USD'),
   _context,
 );
 const _supporter = Package(
@@ -45,12 +59,12 @@ class FakePlus extends PlusService {
   @override
   Future<String> get userId async => 'user';
   @override
-  Future<({Package? yearly, Package? supporter})> offers() async =>
-      (yearly: _yearly, supporter: _supporter);
+  Future<({Package? yearly, Package? monthly, Package? supporter})>
+  offers() async => (yearly: _yearly, monthly: _monthly, supporter: _supporter);
   @override
   Future<bool> buy(Package package) async {
     if (fails) throw PlatformException(code: '2');
-    active = package == _yearly;
+    active = package != _supporter;
     notifyListeners();
     return true;
   }
@@ -127,39 +141,82 @@ void main() {
     await tester.pumpWidget(refit(const SettingsScreen()));
     await settle(tester);
     expect(find.text('Calculators'), findsOneWidget);
-    expect(find.text('Refit Plus'), findsNothing);
+    expect(find.text('Dibs Plus'), findsNothing);
     expect(find.text('Support the app once'), findsNothing);
 
     await tester.pumpWidget(refit(const AddFoodScreen()));
     await settle(tester);
-    expect(find.text('Describe or photograph a meal'), findsNothing);
+    expect(find.text('Say or snap'), findsNothing);
   });
 
   testWidgets('subscribing shows the price, failures and the result', (
     tester,
   ) async {
+    tester.view
+      ..physicalSize = const Size(393, 1100)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(refit(const PlusScreen()));
     await settle(tester);
-    expect(find.text(r'$20 a year'), findsOneWidget);
+    expect(find.text(r'Plus, $20 a year'), findsOneWidget);
+    expect(find.textContaining('Free: 5 uses a month'), findsOneWidget);
+    expect(find.text(r'That is $1.66 a month. You save 58%.'), findsOneWidget);
 
     plus.fails = true;
-    await tester.tap(find.text('Subscribe'));
+    await tester.tap(find.text(r'Plus, $20 a year'));
     await settle(tester);
     expect(find.textContaining('That did not finish'), findsOneWidget);
-    expect(find.text('Subscribe'), findsOneWidget);
+    expect(find.text(r'Plus, $20 a year'), findsOneWidget);
 
     plus.fails = false;
-    await tester.tap(find.text('Subscribe'));
+    // The message lies over the button.
+    await tester.drag(find.byType(ListView), const Offset(0, -250));
+    await tester.pump();
+    await tester.tap(find.text(r'Plus, $20 a year'));
     await settle(tester);
-    expect(find.text('Subscribe'), findsNothing);
-    expect(find.text('Your subscription is active'), findsWidgets);
+    expect(find.text(r'Plus, $20 a year'), findsNothing);
+    expect(find.text('Your subscription is active'), findsOneWidget);
+    expect(find.text('Thank you. You keep it running.'), findsOneWidget);
+  });
+
+  testWidgets('the ID can be copied from About', (tester) async {
+    Object? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') copied = call.arguments;
+        return null;
+      },
+    );
+    await tester.pumpWidget(refit(const SettingsScreen()));
+    await settle(tester);
+    await tester.ensureVisible(find.text('About'));
+    await tester.tap(find.text('About'));
+    await settle(tester);
+    await tester.ensureVisible(find.text('Your ID'));
+    await tester.tap(find.text('Your ID'));
+    await settle(tester);
+    expect(copied, {'text': 'user'});
+    expect(find.text('Copied'), findsOneWidget);
+  });
+
+  testWidgets('Plus can be paid by the month', (tester) async {
+    tester.view
+      ..physicalSize = const Size(393, 1100)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(refit(const PlusScreen()));
+    await settle(tester);
+    await tester.tap(find.text(r'Plus, $4 a month'));
+    await settle(tester);
+    expect(find.text('Your subscription is active'), findsOneWidget);
   });
 
   testWidgets('a meal is only sent after agreeing', (tester) async {
     await tester.pumpWidget(refit(const AddFoodScreen()));
     await settle(tester);
-    await tester.tap(find.text('Describe or photograph a meal'));
-    await tester.pumpAndSettle();
+    await tester.tap(find.text('Say or snap'));
+    await settle(tester);
     await tester.enterText(find.byType(TextField).last, 'kabsa');
     await tester.pump();
 

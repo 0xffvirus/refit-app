@@ -1,15 +1,58 @@
 import 'dart:io';
+import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
+import 'package:uuid/uuid.dart';
 import '../models/habit.dart';
 import '../providers/locale_provider.dart';
+import '../utils/dates.dart';
 import 'fasting_service.dart';
 import 'reminder_schedule.dart';
+import 'told.dart';
+import 'widget_service.dart';
 
 const _waterRemindersEnabledKey = 'water_reminders_enabled';
 const _lastDrinkKey = 'water_last_drink_ms';
+const _quietFromKey = 'quiet_from', _quietUntilKey = 'quiet_until';
+
+/// The answers on a notification.
+const _drink = 'drink', _tick = 'tick', _later = 'later';
+
+/// What one tap on a water reminder logs.
+const _glassMl = 330;
+
+/// An answer on a notification. It is only written down here, and the app
+/// takes it when it opens.
+@pragma('vm:entry-point')
+Future<void> answerNotice(NotificationResponse response) async {
+  DartPluginRegistrant.ensureInitialized();
+  final payload = response.payload ?? '';
+  final (:habit, :day) = aboutHabit(payload);
+  final now = DateTime.now();
+  final id = const Uuid().v4();
+  switch (response.actionId) {
+    case _drink:
+      await WidgetService.tellNotice(
+        (n) => Told(n: n, id: id, at: now, kind: 'water', ml: _glassMl),
+      );
+    case _tick when habit.isNotEmpty:
+      await WidgetService.tellNotice(
+        (n) => Told(n: n, id: id, at: day ?? now, kind: 'habit', habit: habit),
+      );
+    case _later:
+      await NotificationService.instance._askAgain(payload);
+  }
+}
+
+/// What a habit reminder is about, from its payload: `id` or `id|2027-01-02`.
+/// The day comes as its noon, which belongs to it while fasting as well.
+({String habit, DateTime? day}) aboutHabit(String payload) {
+  final [habit, ...rest] = payload.split('|');
+  final day = DateTime.tryParse(rest.firstOrNull ?? '');
+  return (habit: habit, day: day?.copyWith(hour: 12));
+}
 
 class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
@@ -27,9 +70,16 @@ class NotificationService {
   bool _enabled = false;
   bool get isEnabled => _enabled;
 
+  Quiet? _quiet;
+
+  /// When nothing rings. Null until someone asks for it.
+  Quiet? get quiet => _quiet;
+
   static const _channelId = 'water_reminders';
   static const _channelName = 'Water Reminders';
   static const _channelDesc = 'Reminders to drink water throughout the day';
+  static const _restId = 300;
+  static const _waterAgainId = 320, _habitAgainId = 321;
   static const _habitChannelId = 'habit_reminders';
   static const _habitChannelName = 'Habit Reminders';
   static const _habitChannelDesc = 'Reminders for your habits';
@@ -37,18 +87,31 @@ class NotificationService {
   Future<void> initialize() async {
     if (_initialized) return;
 
-    const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
-    const iosInit = DarwinInitializationSettings(
-      requestAlertPermission: false,
-      requestBadgePermission: false,
-      requestSoundPermission: false,
+    // shortcut: the answers keep their language until the next start, set them
+    // again in refresh when someone notices.
+    final isArabic =
+        (await LocaleProvider.getSavedLocale()).languageCode == 'ar';
+    await _plugin.initialize(
+      InitializationSettings(
+        android: const AndroidInitializationSettings('symbol'),
+        iOS: DarwinInitializationSettings(
+          requestAlertPermission: false,
+          requestBadgePermission: false,
+          requestSoundPermission: false,
+          notificationCategories: [
+            for (final kind in [_drink, _tick])
+              DarwinNotificationCategory(
+                kind,
+                actions: [
+                  for (final (id, words) in _answers(kind, isArabic))
+                    DarwinNotificationAction.plain(id, words),
+                ],
+              ),
+          ],
+        ),
+      ),
+      onDidReceiveBackgroundNotificationResponse: answerNotice,
     );
-    const initSettings = InitializationSettings(
-      android: androidInit,
-      iOS: iosInit,
-    );
-
-    await _plugin.initialize(initSettings);
 
     // Ensure Android notification channel exists.
     final androidImpl = _plugin
@@ -74,6 +137,13 @@ class NotificationService {
 
     final prefs = await SharedPreferences.getInstance();
     _enabled = prefs.getBool(_waterRemindersEnabledKey) ?? false;
+    _quiet = switch ((
+      prefs.getInt(_quietFromKey),
+      prefs.getInt(_quietUntilKey),
+    )) {
+      (final from?, final until?) => (from: from, until: until),
+      _ => null,
+    };
 
     _initialized = true;
 
@@ -96,6 +166,28 @@ class NotificationService {
     await refresh();
     return true;
   }
+
+  /// Habits are scheduled by their provider, so refresh them as well.
+  Future<void> setQuiet(Quiet? quiet) async {
+    _quiet = quiet;
+    final prefs = await SharedPreferences.getInstance();
+    if (quiet == null) {
+      await prefs.remove(_quietFromKey);
+      await prefs.remove(_quietUntilKey);
+    } else {
+      await prefs.setInt(_quietFromKey, quiet.from);
+      await prefs.setInt(_quietUntilKey, quiet.until);
+    }
+    await refresh();
+  }
+
+  /// Nothing rings any more, and what was asked for is forgotten.
+  Future<void> forget() => _enqueue(() async {
+    _enabled = false;
+    _quiet = null;
+    _scheduledFor = _scheduledHabits = null;
+    if (_initialized) await _plugin.cancelAll();
+  });
 
   Future<bool> requestPermissions() async {
     if (Platform.isIOS) {
@@ -138,7 +230,42 @@ class NotificationService {
   /// Schedules the coming days of water reminders, or clears them when turned off.
   /// Called on launch and on resume to keep them topped up and to follow
   /// time zone and language changes.
-  Future<void> refresh() => _enqueue(() async {
+  Future<void> refresh() {
+    _refreshFasting();
+    return _refreshWater();
+  }
+
+  /// Before a fast starts, and at iftar.
+  Future<void> _refreshFasting() => _enqueue(() async {
+    if (!_initialized) return;
+    final isArabic =
+        (await LocaleProvider.getSavedLocale()).languageCode == 'ar';
+    final wanted = FastingService.instance.reminders(DateTime.now());
+    for (final id in fastReminderIds) {
+      if (!wanted.any((r) => r.id == id)) await _plugin.cancel(id);
+    }
+    for (final r in wanted) {
+      await _scheduleAt(
+        r.id,
+        r.time,
+        r.iftar
+            ? (isArabic ? 'حان الإفطار' : 'It’s time for iftar')
+            : (isArabic ? 'السحور' : 'Suhoor'),
+        r.iftar
+            ? (isArabic ? 'تقبّل الله' : 'May it be accepted')
+            : isArabic
+            ? 'يبدأ الصيام الساعة ${clockTime(r.until)}'
+            : 'The fast starts at ${clockTime(r.until)}',
+        const AndroidNotificationDetails(
+          'fasting',
+          'Fasting',
+          channelDescription: 'Before a fast starts, and at iftar',
+        ),
+      );
+    }
+  });
+
+  Future<void> _refreshWater() => _enqueue(() async {
     if (!_initialized) return;
     final now = DateTime.now();
     final isArabic =
@@ -147,10 +274,16 @@ class NotificationService {
     final target = (
       _enabled,
       isArabic,
+      _quiet,
       (
         fasting.enabled,
         fasting.city.id,
         fasting.weekdays,
+        fasting.ramadan,
+        fasting.whiteDays,
+        fasting.moonShift,
+        // A new map whenever a day changes.
+        fasting.days,
         fasting.fajrOffset,
         fasting.iftarOffset,
       ),
@@ -177,6 +310,7 @@ class NotificationService {
           ? null
           : DateTime.fromMillisecondsSinceEpoch(lastDrinkMs),
       timesFor: fasting.drinkTimes,
+      quiet: _quiet,
     );
     final wanted = {for (final r in reminders) r.id};
     for (final id in reminderIds) {
@@ -200,9 +334,12 @@ class NotificationService {
           habits,
           doneToday,
           DateTime.now(),
+          quiet: _quiet,
         );
         if (listEquals(wanted, _scheduledHabits)) return;
         _scheduledHabits = null;
+        final isArabic =
+            (await LocaleProvider.getSavedLocale()).languageCode == 'ar';
         for (final id in habitReminderIds.skip(wanted.length)) {
           await _plugin.cancel(id);
         }
@@ -212,15 +349,42 @@ class NotificationService {
             r.time,
             r.name,
             null,
-            const AndroidNotificationDetails(
-              _habitChannelId,
-              _habitChannelName,
-              channelDescription: _habitChannelDesc,
-            ),
+            _android(_tick, isArabic),
+            ios: const DarwinNotificationDetails(categoryIdentifier: _tick),
+            payload: '${r.habit}|${dateKey(r.day)}',
           );
         }
         _scheduledHabits = wanted;
       });
+
+  /// The end of a rest between two sets. Null takes it back. Nothing shows
+  /// while the app is open: the screen says it already.
+  Future<void> restEnds(DateTime? at) => _enqueue(() async {
+    if (!_initialized) return;
+    await _plugin.cancel(_restId);
+    if (at == null || !at.isAfter(DateTime.now())) return;
+    final isArabic =
+        (await LocaleProvider.getSavedLocale()).languageCode == 'ar';
+    // shortcut: Android may bring this some minutes late, ask for exact
+    // alarms when people there rest with the phone locked.
+    await _scheduleAt(
+      _restId,
+      at,
+      isArabic ? 'انتهت الراحة' : 'Rest is over',
+      null,
+      const AndroidNotificationDetails(
+        'workout_rest',
+        'Workout Rest',
+        channelDescription: 'Says when the rest between two sets is over',
+      ),
+      ios: const DarwinNotificationDetails(
+        presentAlert: false,
+        presentBanner: false,
+        presentList: false,
+        presentSound: false,
+      ),
+    );
+  });
 
   Future<void> _schedule(Reminder reminder, bool isArabic) {
     final (title, body) = _content(reminder.slot, isArabic);
@@ -229,11 +393,48 @@ class NotificationService {
       reminder.time,
       title,
       body,
-      const AndroidNotificationDetails(
-        _channelId,
-        _channelName,
-        channelDescription: _channelDesc,
-      ),
+      _android(_drink, isArabic),
+      ios: const DarwinNotificationDetails(categoryIdentifier: _drink),
+    );
+  }
+
+  static List<(String, String)> _answers(String kind, bool isArabic) => [
+    kind == _drink
+        ? (_drink, isArabic ? '$_glassMl مل' : '$_glassMl ml')
+        : (_tick, isArabic ? 'تم' : 'Done'),
+    (_later, isArabic ? 'بعد ساعة' : 'In an hour'),
+  ];
+
+  static AndroidNotificationDetails _android(String kind, bool isArabic) =>
+      AndroidNotificationDetails(
+        kind == _drink ? _channelId : _habitChannelId,
+        kind == _drink ? _channelName : _habitChannelName,
+        channelDescription: kind == _drink ? _channelDesc : _habitChannelDesc,
+        actions: [
+          for (final (id, words) in _answers(kind, isArabic))
+            AndroidNotificationAction(id, words),
+        ],
+      );
+
+  /// Once more in an hour. Without a [payload] it is about water.
+  Future<void> _askAgain(String payload) async {
+    final isArabic =
+        (await LocaleProvider.getSavedLocale()).languageCode == 'ar';
+    final at = DateTime.now().add(const Duration(hours: 1));
+    if (payload.isEmpty) {
+      await _plugin.cancel(_waterAgainId);
+      return _schedule((id: _waterAgainId, slot: 0, time: at), isArabic);
+    }
+    final name = await WidgetService.habitName(aboutHabit(payload).habit);
+    if (name == null) return;
+    await _scheduleAt(
+      _habitAgainId,
+      at,
+      name,
+      null,
+      _android(_tick, isArabic),
+      ios: const DarwinNotificationDetails(categoryIdentifier: _tick),
+      payload: payload,
     );
   }
 
@@ -242,18 +443,18 @@ class NotificationService {
     DateTime time,
     String title,
     String? body,
-    AndroidNotificationDetails android,
-  ) async {
+    AndroidNotificationDetails android, {
+    DarwinNotificationDetails ios = const DarwinNotificationDetails(),
+    String? payload,
+  }) async {
     await _plugin.zonedSchedule(
       id,
       title,
       body,
       // An exact moment, so the zone it is written in doesn't matter.
       tz.TZDateTime.from(time, tz.UTC),
-      NotificationDetails(
-        android: android,
-        iOS: const DarwinNotificationDetails(),
-      ),
+      NotificationDetails(android: android, iOS: ios),
+      payload: payload,
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,
@@ -261,16 +462,17 @@ class NotificationService {
   }
 
   /// Called after the user logs water: they don't need a nudge within the
-  /// next hour.
-  Future<void> rescheduleAfterLog() async {
+  /// hour after [drunk], which is now unless it was logged outside the app.
+  Future<void> rescheduleAfterLog([DateTime? drunk]) async {
     if (!_enabled) return;
-    final now = DateTime.now();
+    final now = drunk ?? DateTime.now();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_lastDrinkKey, now.millisecondsSinceEpoch);
     await _enqueue(() async {
       for (final reminder in upcomingReminders(
         now,
         timesFor: FastingService.instance.drinkTimes,
+        quiet: _quiet,
       )) {
         if (reminder.time.difference(now) <= quietAfterDrink) {
           await _plugin.cancel(reminder.id);
@@ -295,7 +497,7 @@ class NotificationService {
     ];
     final bodies = isArabic ? arBodies : enBodies;
     return (
-      isArabic ? 'اشرب ماء' : 'Drink water',
+      isArabic ? 'تشرب ماء؟' : 'Some water?',
       bodies[slot % bodies.length],
     );
   }

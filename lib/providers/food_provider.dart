@@ -16,12 +16,19 @@ class FoodProvider extends ChangeNotifier {
   final _loads = RequestSequencer();
   bool _disposed = false;
 
+  /// False until the database has answered once.
+  bool loaded = false;
+
   DateTime? _picked;
   List<FoodEntry> _entries = [];
+  List<FoodEntry> _yesterday = [];
 
   DateTime get today => FastingService.instance.dayOf(_clock());
   DateTime get date => _picked ?? today;
   List<FoodEntry> get entries => _entries;
+
+  /// What was eaten on the day before, to copy from.
+  List<FoodEntry> get yesterday => _yesterday;
 
   Food get total => _entries.fold(
     const Food(name: '', calories: 0),
@@ -49,10 +56,16 @@ class FoodProvider extends ChangeNotifier {
   }
 
   /// The meal someone is most likely logging right now.
-  String get suggestedMeal {
-    final now = _clock();
-    if (_fasting) {
-      final iftar = FastingService.instance.timesFor(date).iftar;
+  String get suggestedMeal => _mealOn(date, _clock());
+
+  /// The same for something eaten at [time].
+  String mealAt(DateTime time) =>
+      _mealOn(FastingService.instance.dayOf(time), time);
+
+  static String _mealOn(DateTime date, DateTime now) {
+    final fasting = FastingService.instance;
+    if (fasting.isFastDay(date)) {
+      final iftar = fasting.timesFor(date).iftar;
       final hours = now.difference(iftar).inMinutes / 60;
       if (hours < 2) return 'iftar';
       return now.hour < 12 ? 'suhoor' : 'snack';
@@ -78,9 +91,13 @@ class FoodProvider extends ChangeNotifier {
 
   Future<void> load() async {
     final token = _loads.next();
-    final entries = await _db.fetchFood(date);
+    final day = date;
+    final entries = await _db.fetchFood(day);
+    final yesterday = await _db.fetchFood(addDays(day, -1));
     if (!_loads.isCurrent(token)) return;
     _entries = entries;
+    _yesterday = yesterday;
+    loaded = true;
     notifyListeners();
   }
 
@@ -116,12 +133,12 @@ class FoodProvider extends ChangeNotifier {
     await load();
   }
 
-  Future<void> update(FoodEntry old, Food food) async {
+  Future<void> update(FoodEntry old, Food food, {String? meal}) async {
     await _db.updateFood(
       FoodEntry(
         id: old.id,
         date: old.date,
-        meal: old.meal,
+        meal: meal ?? old.meal,
         name: food.name,
         calories: food.calories,
         protein: food.protein,
@@ -138,24 +155,31 @@ class FoodProvider extends ChangeNotifier {
     await load();
   }
 
-  /// Copies the previous day's foods. Returns how many there were.
-  Future<int> copyYesterday() async {
-    final foods = await _db.fetchFood(addDays(date, -1));
-    if (foods.isEmpty) return 0;
-    await restore([
-      for (final f in foods)
-        FoodEntry(
-          id: _uuid.v4(),
-          date: date,
-          meal: f.meal,
-          name: f.name,
-          calories: f.calories,
-          protein: f.protein,
-          carbs: f.carbs,
-          fat: f.fat,
-          createdAt: _clock(),
-        ),
-    ]);
-    return foods.length;
+  Future<void> removeById(String id, DateTime day) async {
+    for (final entry in await _db.fetchFood(day)) {
+      if (entry.id == id) await remove(entry);
+    }
+  }
+
+  /// Copies what was eaten the day before, all of it or one [meal]. Returns the
+  /// copies.
+  Future<List<FoodEntry>> copyYesterday([String? meal]) async {
+    final copies = [
+      for (final f in await _db.fetchFood(addDays(date, -1)))
+        if (meal == null || f.meal == meal)
+          FoodEntry(
+            id: _uuid.v4(),
+            date: date,
+            meal: f.meal,
+            name: f.name,
+            calories: f.calories,
+            protein: f.protein,
+            carbs: f.carbs,
+            fat: f.fat,
+            createdAt: _clock(),
+          ),
+    ];
+    if (copies.isNotEmpty) await restore(copies);
+    return copies;
   }
 }

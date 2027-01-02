@@ -1,34 +1,38 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import 'package:share_plus/share_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../art/drawing.dart';
 import '../../l10n/app_localizations.dart';
-import '../../models/user_profile.dart';
-import '../../providers/fitness_provider.dart';
-import '../../providers/food_provider.dart';
+import '../../pet/pet.dart';
+import '../../pet/pet_view.dart';
 import '../../providers/habit_provider.dart';
-import '../../providers/locale_provider.dart';
-import '../../providers/water_provider.dart';
-import '../../providers/workout_provider.dart';
 import '../../services/app_lock_service.dart';
-import '../../services/backup_codec.dart';
-import '../../services/database_service.dart';
 import '../../services/fasting_service.dart';
 import '../../services/health_service.dart';
-import '../../services/notification_service.dart';
+import '../../services/people.dart';
+import '../../services/pet_service.dart';
 import '../../services/plus_service.dart';
-import '../../services/tutorial_service.dart';
-import '../../utils/app_theme.dart';
-import '../../utils/number_input.dart';
-import '../../widgets/tutorial/tutorial_steps.dart';
+import '../../utils/dates.dart';
+import '../../utils/units.dart';
+import '../../utils/world.dart';
 import '../../widgets/ui.dart';
-import '../fasting/fasting_screen.dart';
+import '../coach/coach_screen.dart';
+import '../fasting/fasting_settings_screen.dart';
+import '../habit_tracker/habit_scene.dart';
 import '../plus/plus_screen.dart';
+import '../recipes/recipe_bits.dart';
+import '../workout/workout_bits.dart';
+import 'backup_screen.dart';
 import 'calculators.dart';
-import 'profile_edit_screen.dart';
+import 'pet_screen.dart';
+import 'profile_screen.dart';
+import 'reminders_screen.dart';
+import 'settings_sheets.dart';
 
-/// The More tab: profile, tools, settings and backup.
+/// What is changed now and then is large and in its own colour. What is set
+/// once is a plain list below.
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
@@ -37,77 +41,65 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  final _calculatorsKey = GlobalKey();
-  final _appleHealthKey = GlobalKey();
-  final _backupKey = GlobalKey();
-  UserProfile? _profile;
+  final _scroll = ScrollController();
+  final _pet = Pet(x: 286, y: 232, scale: 0.82, flip: true);
+
+  /// The bands from top to bottom, to know which is under the clock.
+  final _bands = <World, GlobalKey>{};
+  World _top = World.done;
+
+  bool _health = false;
+  DateTime? _lastCopy;
 
   @override
   void initState() {
     super.initState();
-    _loadProfile();
-    TutorialService.instance.pendingTab.addListener(_onPendingTab);
+    _scroll.addListener(_follow);
+    _load();
   }
 
   @override
   void dispose() {
-    TutorialService.instance.pendingTab.removeListener(_onPendingTab);
+    _scroll.dispose();
+    _pet.dispose();
     super.dispose();
   }
 
-  void _onPendingTab() {
-    if (TutorialService.instance.pendingTab.value != TabId.tools) return;
-    TutorialService.instance.clearPending(TabId.tools);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _showTour();
+  Future<void> _load() async {
+    final health = await HealthService().isEnabled;
+    final copy = (await SharedPreferences.getInstance()).getString(lastCopyKey);
+    if (!mounted) return;
+    setState(() {
+      _health = health;
+      _lastCopy = copy == null ? null : DateTime.tryParse(copy);
     });
   }
 
-  void _showTour() {
-    showCoachMarks(
-      context: context,
-      targets: toolsTargets(
-        context: context,
-        calculatorsKey: _calculatorsKey,
-        appleHealthKey: Platform.isIOS ? _appleHealthKey : null,
-        backupKey: _backupKey,
-      ),
-      beforeShowTarget: (identify) async {
-        final key = switch (identify) {
-          'tools_calculators' => _calculatorsKey,
-          'tools_health' => _appleHealthKey,
-          'tools_backup' => _backupKey,
-          _ => null,
-        };
-        final target = key?.currentContext;
-        if (target != null) {
-          await Scrollable.ensureVisible(
-            target,
-            alignment: 0.5,
-            duration: const Duration(milliseconds: 300),
-            curve: Curves.easeOutCubic,
-          );
-        }
-      },
-      onSeen: () => TutorialService.instance.markSeen(TabId.tools),
-    );
+  /// The strip behind the clock takes the colour of the band under it.
+  void _follow() {
+    final edge = MediaQuery.viewPaddingOf(context).top + 1;
+    var world = World.done;
+    for (final MapEntry(key: band, value: key) in _bands.entries) {
+      if (key.currentContext?.findRenderObject() case final RenderBox box
+          when box.localToGlobal(Offset.zero).dy <= edge) {
+        world = band;
+      }
+    }
+    if (world != _top) setState(() => _top = world);
   }
 
-  Future<void> _loadProfile() async {
-    final profile = await DatabaseService().fetchUserProfile();
-    if (mounted) setState(() => _profile = profile);
-  }
-
-  Future<void> _editProfile() async {
-    final saved = await Navigator.push<bool>(
+  /// Opens [screen], and shows what was changed there.
+  Future<void> _go(Widget screen) async {
+    await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => ProfileEditScreen(
-          profile: _profile ?? UserProfile(onboardingSeen: true),
-        ),
-      ),
+      MaterialPageRoute<void>(builder: (_) => screen),
     );
-    if (saved == true) _loadProfile();
+    if (mounted) await _load();
+  }
+
+  Future<void> _sheet(Future<void> Function(BuildContext) show) async {
+    await show(context);
+    if (mounted) await _load();
   }
 
   @override
@@ -115,236 +107,208 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final l = AppLocalizations.of(context);
     final fasting = context.watch<FastingService>();
     final plus = context.watch<PlusService>();
-    return Scaffold(
-      appBar: AppBar(title: Text(l.more)),
-      // Everything is built at once so that the tour can scroll to it.
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Panel.rows(
+    final ringing = reminderCountOf(context.watch<HabitProvider>(), fasting);
+    final quiet = quietNow;
+    final now = DateTime.now();
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: _top.isDark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: _top.field,
+        body: SafeArea(
+          bottom: false,
+          child: SingleChildScrollView(
+            controller: _scroll,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _profileRow(l),
-                ItemRow(
-                  key: _calculatorsKey,
-                  icon: Icons.calculate_outlined,
-                  title: l.calculators,
-                  subtitle: l.calculatorsDesc,
-                  onTap: () => open(context, const CalculatorsScreen()),
+                _petBand(l),
+                _Band(
+                  key: _bands[World.calm] ??= GlobalKey(),
+                  world: World.calm,
+                  title: l.reminders,
+                  note: l.listed([
+                    l.reminderCount(ringing),
+                    if (quiet != null && ringing > 0)
+                      l.quietFromLow(clockOf(quiet.from)),
+                  ]),
+                  art: 'lamp',
+                  onTap: () => _go(const RemindersScreen()),
                 ),
-                ItemRow(
-                  icon: Icons.nightlight_outlined,
-                  title: l.fastingMode,
-                  value: fasting.enabled ? l.on : l.off,
-                  onTap: () => open(context, const FastingScreen()),
+                _Band(
+                  key: _bands[World.wine] ??= GlobalKey(),
+                  world: World.wine,
+                  title: l.fasting,
+                  note: fasting.isFastDay(addDays(now, 0))
+                      ? l.fastingToday
+                      : l.fastingDesc,
+                  art: 'lantern',
+                  onTap: () => _go(const FastingSettingsScreen()),
                 ),
-                if (plus.available)
-                  ItemRow(
-                    icon: Icons.favorite_outline,
-                    title: plus.hasAi ? l.plus : l.supporter,
-                    subtitle: plus.hasAi ? l.plusDesc : null,
-                    value: plus.isActive ? l.on : null,
-                    onTap: () => open(context, const PlusScreen()),
+                if (Platform.isIOS)
+                  _Band(
+                    key: _bands[World.move] ??= GlobalKey(),
+                    world: World.move,
+                    title: l.appleHealth,
+                    note: _health ? l.comesInFromHealth : l.off,
+                    art: 'steps',
+                    onTap: () => _sheet(showHealthSheet),
                   ),
+                InWorld(
+                  World.night,
+                  key: _bands[World.night] ??= GlobalKey(),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 120),
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        14,
+                        22,
+                        14,
+                        32 + MediaQuery.viewPaddingOf(context).bottom,
+                      ),
+                      child: Panel.rows(
+                        children: [
+                          _Line(l.you, '', () => _go(const ProfileScreen())),
+                          _Line(
+                            l.language,
+                            l.isArabic ? 'العربية' : 'English',
+                            () => _sheet(showLanguageSheet),
+                          ),
+                          _Line(
+                            l.units,
+                            l.unitNames(usUnits),
+                            () => _sheet(showUnitsSheet),
+                          ),
+                          _Line(
+                            l.appLock,
+                            AppLockService.instance.isEnabled ? l.on : l.off,
+                            () => _sheet(showLockSheet),
+                          ),
+                          _Line(l.backup, switch (_lastCopy) {
+                            null => l.noCopyYet,
+                            final day when isSameDay(day, now) => l.today,
+                            final day => l.shortMonthDay(day),
+                          }, () => _go(const BackupScreen())),
+                          if (People.instance.available)
+                            _Line(
+                              l.coach,
+                              People.instance.mine?.coach?.name ?? '',
+                              () => _go(const CoachScreen()),
+                            ),
+                          _Line(
+                            l.calculators,
+                            '',
+                            () => _go(const CalculatorsScreen()),
+                          ),
+                          if (plus.available)
+                            _Line(
+                              plus.hasAi ? l.plus : l.supporter,
+                              plus.isActive ? l.on : l.seeWhatItDoes,
+                              () => _go(const PlusScreen()),
+                            ),
+                          _Line(l.aboutApp, '', () => _sheet(showAboutSheet)),
+                          _Line(
+                            l.deleteEverything,
+                            '',
+                            () => _sheet(showDeleteSheet),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
-            SectionLabel(l.settings),
-            Panel.rows(
-              children: [
-                const _WaterReminderRow(),
-                if (Platform.isIOS) _HealthSyncRow(key: _appleHealthKey),
-                const _AppLockRow(),
-                _languageRow(l),
-              ],
-            ),
-            SectionLabel(l.backup),
-            Panel.rows(
-              key: _backupKey,
-              children: [
-                ItemRow(
-                  icon: Icons.upload_outlined,
-                  title: l.exportBackup,
-                  subtitle: l.exportBackupDesc,
-                  onTap: _exportBackup,
-                ),
-                ItemRow(
-                  icon: Icons.download_outlined,
-                  title: l.importBackup,
-                  subtitle: l.importBackupDesc,
-                  onTap: _importBackup,
-                ),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 8, 4, 16),
-              child: Text(
-                l.backupNote,
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: AppColors.textTertiary,
-                ),
-              ),
-            ),
-            Panel.rows(
-              children: [
-                ItemRow(
-                  icon: Icons.replay_outlined,
-                  title: l.tutorialReplayTitle,
-                  onTap: () async {
-                    await TutorialService.instance.resetAllFlags();
-                    if (context.mounted) {
-                      showMessage(context, l.tutorialReplayConfirmSnack);
-                    }
-                  },
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            const Text(
-              'Made by Bahaa Najjar',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: AppColors.textTertiary),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _profileRow(AppLocalizations l) {
-    final profile = _profile;
-    final facts = [
-      if (profile?.age != null) '${profile!.age} ${l.profileYears}',
-      if (profile?.heightCm != null)
-        '${formatNumber(profile!.heightCm!)} ${l.profileCm}',
-      if (profile?.weightKg != null)
-        '${formatNumber(profile!.weightKg!, decimals: 1)} ${l.profileKg}',
-    ];
-    final empty = profile == null || profile.isEmpty;
-    return ItemRow(
-      icon: Icons.person_outline,
-      title: empty ? l.setupProfile : profile.name ?? l.profileTitle,
-      subtitle: facts.isEmpty ? null : facts.join(' · '),
-      onTap: _editProfile,
-    );
-  }
-
-  Widget _languageRow(AppLocalizations l) {
-    final locale = context.watch<LocaleProvider>();
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.language_outlined,
-            size: 20,
-            color: AppColors.textSecondary,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(l.language, style: const TextStyle(fontSize: 15)),
-          ),
-          for (final (code, name) in const [
-            ('ar', 'العربية'),
-            ('en', 'English'),
-          ]) ...[
-            const SizedBox(width: 8),
-            SizedBox(
-              width: 76,
-              child: Choice(
-                label: name,
-                selected: locale.isArabic == (code == 'ar'),
-                onTap: () => locale.setLocale(Locale(code)),
+  /// He is the setting people open most, so he comes first.
+  Widget _petBand(AppLocalizations l) {
+    final pet = context.watch<PetService>();
+    return InWorld(
+      World.done,
+      key: _bands[World.done] ??= GlobalKey(),
+      child: SizedBox(
+        height: 264,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              top: 14,
+              child: Pressable(
+                scale: 1,
+                onTap: () {
+                  _pet.act(PetAct.poke);
+                  _go(const PetScreen());
+                },
+                child: LayoutBuilder(
+                  builder: (context, box) => Stack(
+                    children: [
+                      Positioned.fill(
+                        child: CustomPaint(
+                          painter: HabitGround(
+                            World.done,
+                            36,
+                            mirror:
+                                Directionality.of(context) == TextDirection.rtl,
+                          ),
+                        ),
+                      ),
+                      Positioned.fill(
+                        child: PetView(_pet..x = box.maxWidth - 104),
+                      ),
+                      PositionedDirectional(
+                        start: 24,
+                        top: 42,
+                        width: box.maxWidth - 218,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: AlignmentDirectional.centerStart,
+                              child: Text(
+                                pet.mode == PetMode.off
+                                    ? l.thePet
+                                    : petName(context),
+                                textScaler: TextScaler.noScaling,
+                                style: askStyle(l, 78),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              l.petModeShort(pet.mode.name),
+                              maxLines: 2,
+                              textScaler: MediaQuery.textScalerOf(
+                                context,
+                              ).clamp(maxScaleFactor: 1.3),
+                              style: const TextStyle(fontSize: 20, height: 1.3),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Future<void> _exportBackup() async {
-    final l = AppLocalizations.of(context);
-    _showLoading(l.exporting);
-    try {
-      final file = await DatabaseService().exportToFile();
-      if (mounted) Navigator.pop(context);
-      await Share.shareXFiles([XFile(file.path)], subject: 'Refit Backup');
-    } catch (e) {
-      if (!mounted) return;
-      // Sharing can fail after the dialog is already gone.
-      Navigator.popUntil(context, (route) => route is! DialogRoute);
-      showMessage(context, l.exportFailed(e.toString()));
-    }
-  }
-
-  Future<void> _importBackup() async {
-    final l = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l.importConfirmTitle),
-        content: Text(l.importConfirmBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(l.cancel),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.warning),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(l.confirmImport),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-
-    var loadingShown = false;
-    try {
-      final result = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: ['zip', 'json'],
-      );
-      final path = result?.files.single.path;
-      if (path == null || !mounted) return;
-      _showLoading(l.importing);
-      loadingShown = true;
-
-      await DatabaseService().importFromFile(File(path));
-      // Restored photos can reuse the names of ones already shown.
-      PaintingBinding.instance.imageCache.clear();
-      if (!mounted) return;
-      Navigator.pop(context);
-
-      context.read<HabitProvider>().initialize();
-      context.read<FitnessProvider>().initialize();
-      context.read<WaterProvider>().initialize();
-      context.read<FoodProvider>().load();
-      context.read<WorkoutProvider>().load();
-      _loadProfile();
-      showMessage(context, l.importSuccess);
-    } catch (e) {
-      if (!mounted) return;
-      if (loadingShown) Navigator.pop(context);
-      showMessage(
-        context,
-        l.importFailed(e is BackupFormatException ? e.message : e.toString()),
-      );
-    }
-  }
-
-  void _showLoading(String message) {
-    showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => AlertDialog(
-        content: Row(
-          children: [
-            const CircularProgressIndicator(),
-            const SizedBox(width: 20),
-            Expanded(child: Text(message)),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Row(
+                children: [
+                  TopIcon(
+                    'back',
+                    MaterialLocalizations.of(context).backButtonTooltip,
+                    () => Navigator.pop(context),
+                  ),
+                  const SizedBox(width: 4),
+                  TopTitle(l.settings),
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -352,184 +316,107 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 }
 
-/// A setting that is on or off, with a spinner while it changes.
-class _SwitchRow extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final bool value;
-  final bool busy;
-  final ValueChanged<bool> onChanged;
+/// A setting as wide as the screen, with an object that stands on its edge.
+class _Band extends StatelessWidget {
+  final World world;
+  final String title, note, art;
+  final VoidCallback onTap;
 
-  const _SwitchRow({
-    required this.icon,
+  const _Band({
+    super.key,
+    required this.world,
     required this.title,
-    required this.subtitle,
-    required this.value,
-    this.busy = false,
-    required this.onChanged,
+    required this.note,
+    required this.art,
+    required this.onTap,
   });
 
   @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: ItemRow(
-      icon: icon,
-      title: title,
-      subtitle: subtitle,
-      trailing: busy
-          ? const SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : Switch(value: value, onChanged: onChanged),
-      onTap: busy ? null : () => onChanged(!value),
+  Widget build(BuildContext context) {
+    final arabic = AppLocalizations.of(context).isArabic;
+    return InWorld(
+      world,
+      child: Pressable(
+        onTap: onTap,
+        scale: 0.98,
+        radius: 0,
+        child: ClipRect(
+          child: Stack(
+            children: [
+              PositionedDirectional(
+                end: 14,
+                top: 6,
+                child: ObjectArt(art, size: 112),
+              ),
+              Container(
+                constraints: const BoxConstraints(minHeight: 98),
+                alignment: AlignmentDirectional.centerStart,
+                padding: const EdgeInsetsDirectional.fromSTEB(24, 10, 126, 10),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        title,
+                        style: TextStyle(
+                          fontSize: arabic ? 32 : 38,
+                          height: arabic ? 1.3 : 1.05,
+                          letterSpacing: arabic ? 0 : -1.1,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    Text(note, style: const TextStyle(fontSize: 18)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A name and what it is set to.
+class _Line extends StatelessWidget {
+  final String title, value;
+  final VoidCallback onTap;
+
+  const _Line(this.title, this.value, this.onTap);
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: Container(
+      constraints: const BoxConstraints(minHeight: 64),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      // A value that doesn't fit beside its title goes under it.
+      alignment: AlignmentDirectional.centerStart,
+      child: SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 14,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 23,
+                height: 1.25,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            Text(
+              value,
+              style: TextStyle(fontSize: 18, color: World.of(context).quiet),
+            ),
+          ],
+        ),
+      ),
     ),
   );
-}
-
-class _HealthSyncRow extends StatefulWidget {
-  const _HealthSyncRow({super.key});
-
-  @override
-  State<_HealthSyncRow> createState() => _HealthSyncRowState();
-}
-
-class _HealthSyncRowState extends State<_HealthSyncRow> {
-  final _health = HealthService();
-  bool _enabled = false;
-  bool _loading = true;
-  bool _syncing = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    final enabled = await _health.isEnabled;
-    if (!mounted) return;
-    setState(() {
-      _enabled = enabled;
-      _loading = false;
-    });
-  }
-
-  Future<void> _toggle(bool value) async {
-    final fitness = context.read<FitnessProvider>();
-    final habits = context.read<HabitProvider>();
-    if (value && !await _health.requestPermissions()) {
-      if (mounted) {
-        showMessage(
-          context,
-          AppLocalizations.of(context).healthPermissionDenied,
-        );
-      }
-      return;
-    }
-    await _health.setEnabled(value);
-    if (!mounted) return;
-    setState(() {
-      _enabled = value;
-      _syncing = value;
-    });
-    if (!value) return;
-    await fitness.syncHealthData();
-    await habits.initialize(); // sleep lives with the daily logs
-    if (mounted) setState(() => _syncing = false);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    return _SwitchRow(
-      icon: Icons.favorite_outline,
-      title: l.syncAppleHealth,
-      subtitle: _syncing ? l.syncing : l.healthSyncData,
-      value: _enabled,
-      busy: _loading,
-      onChanged: _toggle,
-    );
-  }
-}
-
-class _WaterReminderRow extends StatefulWidget {
-  const _WaterReminderRow();
-
-  @override
-  State<_WaterReminderRow> createState() => _WaterReminderRowState();
-}
-
-class _WaterReminderRowState extends State<_WaterReminderRow> {
-  final _notifications = NotificationService.instance;
-  late bool _enabled = _notifications.isEnabled;
-  bool _busy = false;
-
-  Future<void> _toggle(bool value) async {
-    setState(() => _busy = true);
-    final applied = await _notifications.setEnabled(value);
-    if (!mounted) return;
-    setState(() {
-      _busy = false;
-      _enabled = _notifications.isEnabled;
-    });
-    if (value && !applied) {
-      showMessage(
-        context,
-        AppLocalizations.of(context).notificationsPermissionDenied,
-      );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    return _SwitchRow(
-      icon: Icons.notifications_outlined,
-      title: l.waterReminders,
-      subtitle: l.waterRemindersDesc,
-      value: _enabled,
-      busy: _busy,
-      onChanged: _toggle,
-    );
-  }
-}
-
-class _AppLockRow extends StatefulWidget {
-  const _AppLockRow();
-
-  @override
-  State<_AppLockRow> createState() => _AppLockRowState();
-}
-
-class _AppLockRowState extends State<_AppLockRow> {
-  final _lock = AppLockService.instance;
-
-  Future<void> _toggle(bool value) async {
-    final l = AppLocalizations.of(context);
-    if (!await _lock.canAuthenticate()) {
-      // Turning it off must stay possible once the phone has no lock.
-      if (value) {
-        if (mounted) showMessage(context, l.appLockUnavailable);
-        return;
-      }
-    } else if (!await _lock.authenticate(l.unlockReason)) {
-      return;
-    }
-    await _lock.setEnabled(value);
-    if (mounted) setState(() {});
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    return _SwitchRow(
-      icon: Icons.lock_outline,
-      title: l.appLock,
-      subtitle: l.appLockDesc,
-      value: _lock.isEnabled,
-      onChanged: _toggle,
-    );
-  }
 }

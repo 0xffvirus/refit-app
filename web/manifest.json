@@ -1,11 +1,11 @@
 {
-    "name": "Refit",
-    "short_name": "Refit",
+    "name": "Dibs",
+    "short_name": "Dibs",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#CDFF00",
+    "theme_color": "#CDFF00",
+    "description": "Habits, food, water and workouts, with Dibs the jerboa.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

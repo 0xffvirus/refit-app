@@ -6,6 +6,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
+import '../models/recipe.dart';
 import '../models/food_entry.dart';
 import '../models/habit.dart';
 import '../models/habit_entry.dart';
@@ -18,13 +19,14 @@ import '../models/body_measurement.dart';
 import '../models/water_entry.dart';
 import '../models/step_entry.dart';
 import '../models/user_profile.dart';
+import '../models/program.dart';
 import '../models/workout.dart';
 import '../utils/dates.dart';
 import 'backup_codec.dart';
 import 'photo_store.dart';
 
 const _databaseName = 'habit_game.db';
-const _databaseVersion = 8;
+const _databaseVersion = 12;
 
 // Layout of a backup zip.
 const _backupJsonName = 'backup.json';
@@ -66,6 +68,15 @@ class DatabaseService {
         await db.execute('PRAGMA foreign_keys = ON');
       },
     );
+  }
+
+  /// Takes the file off the phone. The next question makes an empty one.
+  Future<void> deleteAll() async {
+    final db = await database;
+    final path = db.path;
+    await db.close();
+    _database = null;
+    await deleteDatabase(path);
   }
 
   Future<void> _onCreate(Database db, int version) async {
@@ -251,6 +262,10 @@ class DatabaseService {
     await db.insert('user_profile', {'id': 1, 'onboarding_seen': 0});
 
     await _addVersion8(db);
+    await _addVersion9(db);
+    await _addVersion10(db);
+    await _addVersion11(db);
+    await _addVersion12(db);
   }
 
   /// Habit schedules, the food diary, workouts and fasting days.
@@ -411,6 +426,58 @@ class DatabaseService {
       }
     }
     if (oldVersion < 8) await _addVersion8(db);
+    if (oldVersion < 9) await _addVersion9(db);
+    if (oldVersion < 10) await _addVersion10(db);
+    if (oldVersion < 11) await _addVersion11(db);
+    if (oldVersion < 12) await _addVersion12(db);
+  }
+
+  /// When a night began and ended, how it was, and who wrote it down. Older
+  /// rows count as typed by hand, so health sync never overwrites them.
+  Future<void> _addVersion12(Database db) async {
+    for (final column in [
+      'bed INTEGER',
+      'wake INTEGER',
+      'sleep_quality INTEGER NOT NULL DEFAULT 0',
+      'from_health INTEGER NOT NULL DEFAULT 0',
+    ]) {
+      await db.execute('ALTER TABLE daily_logs ADD COLUMN $column');
+    }
+  }
+
+  /// The weight someone would like to reach.
+  Future<void> _addVersion11(Database db) =>
+      db.execute('ALTER TABLE user_profile ADD COLUMN weight_goal REAL');
+
+  /// The training program, and what was planned for a workout.
+  Future<void> _addVersion10(Database db) async {
+    await db.execute('''
+      CREATE TABLE program (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        data TEXT NOT NULL
+      )
+    ''');
+    await db.execute('ALTER TABLE workouts ADD COLUMN day TEXT');
+    await db.execute(
+      "ALTER TABLE workouts ADD COLUMN items TEXT NOT NULL DEFAULT '[]'",
+    );
+  }
+
+  /// Own recipes, and the ids of the app's recipes that were saved.
+  Future<void> _addVersion9(Database db) async {
+    await db.execute('''
+      CREATE TABLE recipes (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        portions INTEGER NOT NULL,
+        minutes INTEGER NOT NULL DEFAULT 0,
+        ingredients TEXT NOT NULL,
+        steps TEXT NOT NULL,
+        photos TEXT NOT NULL DEFAULT '[]',
+        created_at TEXT NOT NULL
+      )
+    ''');
+    await db.execute('CREATE TABLE saved_recipes (id TEXT PRIMARY KEY)');
   }
 
   /// Writes [values] to the `id = 1` row of a singleton table, recreating the
@@ -505,6 +572,15 @@ class DatabaseService {
     await _upsertSingleton('user_profile', profile.toMap());
   }
 
+  Future<double?> fetchWeightGoal() async {
+    final db = await database;
+    final rows = await db.query('user_profile', columns: ['weight_goal']);
+    return (rows.firstOrNull?['weight_goal'] as num?)?.toDouble();
+  }
+
+  Future<void> updateWeightGoal(double? goal) =>
+      _upsertSingleton('user_profile', {'weight_goal': goal});
+
   // ── Habits ──
 
   Future<List<Habit>> fetchAllHabits() async {
@@ -531,20 +607,6 @@ class DatabaseService {
   Future<void> deleteHabit(String habitId) async {
     final db = await database;
     await db.delete('habits', where: 'id = ?', whereArgs: [habitId]);
-  }
-
-  Future<void> reorderHabits(List<Habit> habits) async {
-    final db = await database;
-    final batch = db.batch();
-    for (int i = 0; i < habits.length; i++) {
-      batch.update(
-        'habits',
-        {'sort_order': i},
-        where: 'id = ?',
-        whereArgs: [habits[i].id],
-      );
-    }
-    await batch.commit(noResult: true);
   }
 
   // ── Habit Entries ──
@@ -610,34 +672,59 @@ class DatabaseService {
     return rows.map((r) => DailyLog.fromMap(r)).toList();
   }
 
-  Future<void> upsertDailyLog(DailyLog log) async {
-    final db = await database;
-    await db.insert(
-      'daily_logs',
-      log.toMap(),
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
-  }
-
-  /// Saves sleep from the health app without touching the user's mood.
-  Future<void> updateSleep(DateTime date, double sleepHours) async {
+  /// [byHand] is false when only the mood changes, so that a night from the
+  /// health app can still be updated by it.
+  Future<void> upsertDailyLog(DailyLog log, {bool byHand = true}) async {
     final db = await database;
     await db.transaction((txn) async {
-      final updated = await txn.update(
+      final there = byHand
+          ? const <Map<String, Object?>>[]
+          : await txn.query(
+              'daily_logs',
+              columns: ['from_health'],
+              where: 'date = ?',
+              whereArgs: [dateKey(log.date)],
+            );
+      await txn.insert('daily_logs', {
+        ...log.toMap(),
+        'from_health': there.firstOrNull?['from_health'] ?? 0,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+    });
+  }
+
+  /// Saves a night from the health app. Leaves the mood alone, and a night
+  /// that was set by hand.
+  Future<void> updateSleep(
+    DateTime date,
+    double sleepHours, {
+    int? bed,
+    int? wake,
+  }) async {
+    final db = await database;
+    final night = {
+      'sleep_hours': sleepHours,
+      'bed': bed,
+      'wake': wake,
+      'from_health': 1,
+    };
+    await db.transaction((txn) async {
+      final there = await txn.query(
         'daily_logs',
-        {'sleep_hours': sleepHours},
         where: 'date = ?',
         whereArgs: [dateKey(date)],
       );
-      if (updated > 0) return;
-      await txn.insert(
+      if (there.isEmpty) {
+        await txn.insert('daily_logs', {
+          ...DailyLog(id: _uuid.v4(), date: date).toMap(),
+          ...night,
+        });
+        return;
+      }
+      await txn.update(
         'daily_logs',
-        DailyLog(
-          id: _uuid.v4(),
-          date: date,
-          mood: 0, // not picked yet
-          sleepHours: sleepHours,
-        ).toMap(),
+        night,
+        where: 'date = ? AND (from_health = 1 OR sleep_hours = 0)',
+        whereArgs: [dateKey(date)],
       );
     });
   }
@@ -676,11 +763,6 @@ class DatabaseService {
     );
     await txn.insert('fitness_weeks', week.toMap());
     return week;
-  }
-
-  Future<void> deleteFitnessWeek(String weekId) async {
-    final db = await database;
-    await db.delete('fitness_weeks', where: 'id = ?', whereArgs: [weekId]);
   }
 
   /// Writes one entry per week and date. An entry typed by hand is never
@@ -747,7 +829,11 @@ class DatabaseService {
         await _keepOldTotal(txn, date);
       }
       for (final e in entries) {
-        await txn.insert('food_entries', e.toMap());
+        await txn.insert(
+          'food_entries',
+          e.toMap(),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
       }
       for (final date in {for (final e in entries) dateKey(e.date)}) {
         await _updateFoodTotal(txn, date);
@@ -828,8 +914,45 @@ class DatabaseService {
   }
 
   /// Foods eaten before, most often eaten first among the latest ones.
+  Future<List<Recipe>> fetchRecipes() async {
+    final db = await database;
+    final rows = await db.query('recipes', orderBy: 'created_at DESC');
+    return [for (final r in rows) Recipe.fromMap(r)];
+  }
+
+  Future<void> saveRecipe(Recipe recipe) async {
+    final db = await database;
+    await db.insert(
+      'recipes',
+      recipe.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<void> deleteRecipe(String id) async {
+    final db = await database;
+    await db.delete('recipes', where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<Set<String>> fetchSavedRecipes() async {
+    final db = await database;
+    return {for (final r in await db.query('saved_recipes')) r['id'] as String};
+  }
+
+  Future<void> setRecipeSaved(String id, bool saved) async {
+    final db = await database;
+    if (saved) {
+      await db.insert('saved_recipes', {
+        'id': id,
+      }, conflictAlgorithm: ConflictAlgorithm.ignore);
+    } else {
+      await db.delete('saved_recipes', where: 'id = ?', whereArgs: [id]);
+    }
+  }
+
   Future<List<Food>> fetchKnownFoods({
     String query = '',
+    String? meal,
     int limit = 30,
   }) async {
     final db = await database;
@@ -839,8 +962,9 @@ class DatabaseService {
       'SELECT name, calories, protein, carbs, fat, COUNT(*) AS n, '
       'MAX(created_at) AS last FROM food_entries '
       "WHERE name != '' AND name LIKE ? ESCAPE '\\' "
+      '${meal == null ? '' : 'AND meal = ? '}'
       'GROUP BY name ORDER BY n DESC, last DESC LIMIT ?',
-      ['%$like%', limit],
+      ['%$like%', ?meal, limit],
     );
     return [
       for (final r in rows)
@@ -885,9 +1009,13 @@ class DatabaseService {
     return rows.map(WorkoutSet.fromMap).toList();
   }
 
-  Future<void> insertWorkoutSet(WorkoutSet set) async {
+  Future<void> saveWorkoutSet(WorkoutSet set) async {
     final db = await database;
-    await db.insert('workout_sets', set.toMap());
+    await db.insert(
+      'workout_sets',
+      set.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
   }
 
   Future<void> deleteWorkoutSet(String id) async {
@@ -895,10 +1023,25 @@ class DatabaseService {
     await db.delete('workout_sets', where: 'id = ?', whereArgs: [id]);
   }
 
+  Future<Program?> fetchProgram() async {
+    final db = await database;
+    final rows = await db.query('program');
+    return rows.isEmpty ? null : Program.fromMap(rows.first);
+  }
+
+  Future<void> saveProgram(Program program) async {
+    final db = await database;
+    await db.insert(
+      'program',
+      program.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
   // ── Fasting ──
 
-  /// Fasting days by [dateKey]: `fasted`, `missed`, or `made_up` for a missed
-  /// day that was fasted later.
+  /// The days that are not as planned, by [dateKey]: `fasted`, `skipped`,
+  /// `missed` for one to make up, or `made_up` when that is done.
   Future<Map<String, String>> fetchFastingDays() async {
     final db = await database;
     final rows = await db.query('fasting_days', orderBy: 'date');
@@ -966,6 +1109,30 @@ class DatabaseService {
     bool fromHealth = false,
   }) => _upsertDayEntry('weight_entries', entry.toMap(), fromHealth);
 
+  /// What is stored for one day in `weight_entries` or `step_entries`, to put
+  /// back with [putDayRow].
+  Future<Map<String, Object?>?> fetchDayRow(String table, DateTime date) async {
+    final db = await database;
+    final rows = await db.query(
+      table,
+      where: 'date = ?',
+      whereArgs: [dateKey(date)],
+    );
+    return rows.firstOrNull;
+  }
+
+  Future<void> putDayRow(
+    String table,
+    DateTime date,
+    Map<String, Object?>? row,
+  ) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete(table, where: 'date = ?', whereArgs: [dateKey(date)]);
+      if (row != null) await txn.insert(table, row);
+    });
+  }
+
   // ── Weekly Assessment ──
 
   Future<WeeklyAssessment?> fetchAssessmentForWeek(String weekId) async {
@@ -1022,17 +1189,6 @@ class DatabaseService {
 
   // ── Step Entries ──
 
-  Future<List<StepEntry>> fetchStepsForWeek(String weekId) async {
-    final db = await database;
-    final rows = await db.query(
-      'step_entries',
-      where: 'week_id = ?',
-      whereArgs: [weekId],
-      orderBy: 'date ASC',
-    );
-    return rows.map((r) => StepEntry.fromMap(r)).toList();
-  }
-
   Future<void> upsertStepEntry(StepEntry entry) async {
     final db = await database;
     await db.insert(
@@ -1069,7 +1225,11 @@ class DatabaseService {
 
   Future<void> insertWaterEntry(WaterEntry entry) async {
     final db = await database;
-    await db.insert('water_entries', entry.toMap());
+    await db.insert(
+      'water_entries',
+      entry.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
   }
 
   Future<void> deleteWaterEntry(String id) async {
@@ -1094,7 +1254,11 @@ class DatabaseService {
     return jsonEncode(backup);
   }
 
-  /// Writes a zip with all data and the progress photos it refers to.
+  /// What is on this phone now, in the form of a backup.
+  Future<ParsedBackup> contents() async =>
+      parseBackup(await exportToJson(), currentVersion: _databaseVersion);
+
+  /// Writes a zip with all data and the photos it refers to.
   Future<File> exportToFile() async {
     final jsonStr = await exportToJson();
     final photosDir = await PhotoStore.directory();
@@ -1102,6 +1266,8 @@ class DatabaseService {
       for (final m in await fetchAllMeasurements())
         for (final stored in [m.frontPhotoPath, m.backPhotoPath])
           if (stored != null) p.basename(stored),
+      for (final r in await fetchRecipes())
+        for (final stored in r.photos) p.basename(stored),
     };
     final dir = await getTemporaryDirectory();
     final timestamp = DateTime.now()
@@ -1109,7 +1275,7 @@ class DatabaseService {
         .replaceAll(':', '-')
         .split('.')
         .first;
-    final file = File(p.join(dir.path, 'habit_game_backup_$timestamp.zip'));
+    final file = File(p.join(dir.path, 'dibs_backup_$timestamp.zip'));
 
     final zip = ZipFileEncoder()..create(file.path);
     try {
@@ -1169,48 +1335,90 @@ class DatabaseService {
   }
 
   /// Accepts a zip from [exportToFile], or the plain JSON older versions made.
-  Future<void> importFromFile(File file) async {
-    if (!await _isZip(file)) {
-      return importFromJson(await file.readAsString());
-    }
-
-    final input = InputFileStream(file.path);
-    Directory? staging;
+  Future<void> importFromFile(File file) => _open(file, (
+    backup,
+    archive,
+  ) async {
+    if (archive == null) return _restore(backup);
+    // Unpack next to the current photos and only swap them in once the
+    // data is restored, so a bad file leaves everything as it was.
+    final staging = await (await getTemporaryDirectory()).createTemp('restore');
     try {
-      final archive = ZipDecoder().decodeStream(input);
-      final json = archive.findFile(_backupJsonName);
-      if (json == null) {
-        throw const BackupFormatException('Not a Refit backup');
+      for (final name in backup.photos) {
+        final photo = archive.findFile('$_backupPhotosPrefix$name');
+        if (photo == null) continue;
+        await PhotoStore.resolve(staging, name).writeAsBytes(photo.content);
       }
-      final backup = parseBackup(
-        utf8.decode(json.content),
-        currentVersion: _databaseVersion,
-      );
-
-      // Unpack next to the current photos and only swap them in once the data
-      // is restored, so a bad file leaves everything as it was.
-      staging = await (await getTemporaryDirectory()).createTemp('restore');
-      for (final row in backup.tables['body_measurements']!) {
-        for (final column in ['front_photo_path', 'back_photo_path']) {
-          final stored = row[column] as String?;
-          if (stored == null) continue;
-          final name = p.basename(stored);
-          final photo = archive.findFile('$_backupPhotosPrefix$name');
-          if (photo == null) continue;
-          await PhotoStore.resolve(staging, name).writeAsBytes(photo.content);
-        }
-      }
-
       await _restore(backup);
-
       final photosDir = await PhotoStore.directory();
       for (final photo in staging.listSync().whereType<File>()) {
         await photo.copy(PhotoStore.resolve(photosDir, photo.path).path);
       }
     } finally {
-      await input.close();
-      await staging?.delete(recursive: true);
+      await staging.delete(recursive: true);
     }
+  });
+
+  /// What a backup has in it, checked in the same way as when it is restored.
+  Future<ParsedBackup> readBackup(File file) =>
+      _open(file, (backup, _) async => backup);
+
+  Future<T> _open<T>(
+    File file,
+    Future<T> Function(ParsedBackup backup, Archive? photos) use,
+  ) async {
+    if (!await _isZip(file)) {
+      return use(
+        parseBackup(
+          await file.readAsString(),
+          currentVersion: _databaseVersion,
+        ),
+        null,
+      );
+    }
+    final input = InputFileStream(file.path);
+    try {
+      final archive = ZipDecoder().decodeStream(input);
+      final json = archive.findFile(_backupJsonName);
+      if (json == null) {
+        throw const BackupFormatException('Not a Dibs backup');
+      }
+      return await use(
+        parseBackup(
+          utf8.decode(json.content),
+          currentVersion: _databaseVersion,
+        ),
+        archive,
+      );
+    } finally {
+      await input.close();
+    }
+  }
+
+  /// What the phone had before the last restore. May not exist.
+  Future<File> beforeRestore() async => File(
+    p.join(
+      (await getApplicationDocumentsDirectory()).path,
+      'before_restore.zip',
+    ),
+  );
+
+  /// Replaces everything with [file], which may be [beforeRestore] itself, and
+  /// first keeps what is here now so that one can go back.
+  Future<void> replaceWith(File file) async {
+    final before = await beforeRestore();
+    final made = await exportToFile();
+    // Safe in its place before anything is replaced, under another name
+    // because [file] may be the one from last time.
+    final now = await made.copy('${before.path}.new');
+    await made.delete();
+    try {
+      await importFromFile(file);
+    } catch (_) {
+      await now.delete();
+      rethrow;
+    }
+    await now.rename(before.path);
   }
 
   Future<bool> _isZip(File file) async {

@@ -1,33 +1,45 @@
-# Privacy Policy — Refit
+# Privacy Policy — Dibs
 
-**Last Updated: January 1, 2027**
+**Last Updated: January 2, 2027**
 
 ## Introduction
 
-Refit ("we", "our", "the app") is a habit tracking and fitness app. Your privacy is important to us. This Privacy Policy explains how the app handles your information.
+Dibs ("we", "our", "the app") is a habit tracking and fitness app. Your privacy is important to us. This Privacy Policy explains how the app handles your information.
 
 ## Data Collection
 
-All data you enter into the app is stored locally on your device. It leaves the device only in the cases listed under "When Refit Uses the Internet", and only when you ask for that feature.
+All data you enter into the app is stored locally on your device. It leaves the device only in the cases listed under "When Dibs Uses the Internet", and only when you ask for that feature.
 
 The app does not:
-- Require account creation or login
+- Require an account, an email address or a phone number
 - Use analytics or tracking services
 - Display advertisements
 - Sell your data
 
-## When Refit Uses the Internet
+## When Dibs Uses the Internet
 
 **Product search and barcodes.** The words you search for or the barcode you scan are sent to Open Food Facts to find the product. Nothing else about you is sent.
 
-**Purchases (Refit Plus and the supporter purchase).** Payments are handled by Apple or Google. We use RevenueCat to check purchases. It receives a random ID for this installation, your purchase history in this app, and basic device information. We never see your payment details.
+**Purchases (Dibs Plus and the supporter purchase).** Payments are handled by Apple or Google. We use RevenueCat to check purchases. It receives a random ID for this installation, your purchase history in this app, and basic device information. We never see your payment details.
 
-**Meal estimates and the weekly summary.** These are optional and ask for your permission first.
+**Telling the app what you did, meal estimates and the weekly letter.** These are optional and ask for your permission first.
+- When you tell the app what you did, the sentence is sent with the names of your habits and exercises, so that it can be matched to them. If you speak, your phone's own speech recognition turns your voice into text; depending on your phone and its settings, Apple or Google may do that on their servers. We never receive the recording.
 - For a meal estimate, the photo (without its location or date) and the text you typed are sent.
-- For a weekly summary, your daily averages of this week and last week are sent: habits done, sleep, steps, water and calories. If Apple Health sync is on, these can include numbers from Apple Health.
-- They go to our server (hosted by Supabase) and then to Anthropic, whose AI writes the answer. Your name is not sent. They are used only to answer you, not for advertising.
-- Our server does not store the photo, the text, the averages or the answer. It keeps the random installation ID and how many times it was used this month, and removes old counts as new months begin.
-- Anthropic may keep requests for up to 30 days.
+- For a weekly letter, your daily averages of this week and last week are sent: habits done, sleep, steps, water and calories. If Apple Health sync is on, these can include numbers from Apple Health.
+- They go to our server (hosted by Supabase) and then to DeepInfra in the United States, which runs the AI that writes the answer. Your name is not sent. They are used only to answer you, not for advertising.
+- Our server does not store the sentence, the names, the photo, the text, the averages or the answer. It keeps the random installation ID and how many times it was used this month, or today with Dibs Plus, and removes old counts as new months and days begin.
+- [DeepInfra says](https://docs.deepinfra.com/account/data-privacy) that it keeps requests and answers only in memory while it works on them, and does not train on them.
+
+**A coach.** This is optional. If you type somebody's code, they can see the last seven days of what you choose: food, water, workouts, habits and weight.
+- Weight is off until you switch it on. Photos, Quran and prayer are never sent. Numbers that came from Apple Health are included when they are part of what you share.
+- Our server (hosted by Supabase in the European Union) keeps the name you give, those seven days, and the last letters, goals and programs you send each other. What you switch off is removed at once, and days that are no longer updated are removed after two weeks.
+- When either of you stops, the days and the letters are deleted. If one of you reports the other, we keep a copy of the last letters to look into it.
+
+<!-- Not in the app yet. Put back with SHARED_RECIPES:
+**Recipes for everyone.** This is optional. A recipe you share, with its first photo and the name you give, can be seen by everyone after we have looked at it. You can take it back at any time. To look at recipes, the app sends the words you search for and your language.
+-->
+
+Instead of an account, the app makes a random key that stays on your phone. Our server keeps only a fingerprint of it, and counts how often it was used that day against misuse.
 
 ## Data Stored on Your Device
 
@@ -47,39 +59,40 @@ This data is stored in a local database on your device. You can export a backup 
 
 ## Apple HealthKit
 
-Refit may request access to Apple HealthKit to read and write health data including nutrition, weight, sleep, and step count. This data is:
+Dibs may request access to Apple HealthKit to read and write health data including nutrition, weight, sleep, and step count. This data is:
 
 - Only accessed with your explicit permission
-- Used to sync information between Refit and the Health app on your device
+- Used to sync information between Dibs and the Health app on your device
 - Never used for advertising or sold
-- Sent elsewhere only as part of the weekly averages described above, if you agree to that and ask for a summary
+- Sent elsewhere only as part of the weekly averages described above, if you agree to that and ask for a weekly letter, or as part of what you choose to share with a coach
 
 You can revoke HealthKit access at any time through your device's Settings > Health > Data Access.
 
 ## Camera and Photo Library
 
-Refit may request access to your device's camera and photo library to scan barcodes, to photograph a meal for an estimate (see above), and to store body measurement progress photos. Progress photos are:
+Dibs may request access to your device's camera and photo library to scan barcodes, to photograph a meal for an estimate (see above), and to take and store body measurement progress photos. While you line up a new progress photo, your last one is shown over the camera picture, on your device only. Progress photos are:
 
 - Stored locally on your device
 - Never uploaded, transmitted, or shared
 - Fully under your control — you can delete them at any time
 
+## Microphone
+
+Dibs uses the microphone only while you are telling it what you did, and only after you tap the microphone button. Nothing is recorded or kept. You can always type instead.
+
 ## Data Backup and Restore
 
-Refit provides a backup and restore feature that exports your data and progress photos as a file stored on your device. You control where this file is saved and shared. We have no access to your backup files.
+Dibs provides a backup and restore feature that exports your data and progress photos as a file stored on your device. You control where this file is saved and shared. We have no access to your backup files.
 
 ## Children's Privacy
 
-Refit does not knowingly collect any personal information from children. The optional features that use the internet are not meant for children.
+Dibs does not knowingly collect any personal information from children. The optional features that use the internet are not meant for children.
 
 ## Data Deletion
 
-Since all data is stored locally on your device, you can delete all app data at any time by:
+You can delete all app data at any time by tapping "Delete everything" in the app's settings. That also deletes your name and everything you shared from our server. Deleting the app deletes what is on your device; do the above first if you have a coach.
 
-- Using the app's built-in settings
-- Deleting the app from your device
-
-The only thing kept on our server is the random installation ID and usage count described above. RevenueCat keeps purchase records under the same random ID. Contact us to have them deleted.
+What is left on our server is the random installation ID and usage count described above. RevenueCat keeps purchase records under the same random ID. Contact us to have them deleted.
 
 ## Changes to This Policy
 
@@ -89,4 +102,4 @@ We may update this Privacy Policy from time to time. Any changes will be reflect
 
 If you have any questions about this Privacy Policy, please contact us at:
 
-**Email:** _(add your contact email)_
+**Email:** [ceo@bahaanajjar.com](mailto:ceo@bahaanajjar.com)

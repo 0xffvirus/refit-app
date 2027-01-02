@@ -1,4 +1,8 @@
 import 'dart:convert';
+import 'package:path/path.dart' as p;
+import '../models/program.dart';
+import '../models/recipe.dart';
+import '../models/workout.dart';
 
 /// Validation for JSON backups produced by [DatabaseService.exportToJson].
 ///
@@ -84,7 +88,16 @@ const _specs = <String, _TableSpec>{
   ),
   'daily_logs': _TableSpec(
     sinceVersion: 1,
-    columns: {'id': _text, 'date': _date, 'mood': _int, 'sleep_hours': _real},
+    columns: {
+      'id': _text,
+      'date': _date,
+      'mood': _int,
+      'sleep_hours': _real,
+      'bed': _intNullable,
+      'wake': _intNullable,
+      'sleep_quality': _int,
+      'from_health': _int,
+    },
     required: {'id', 'date', 'mood', 'sleep_hours'},
   ),
   'fitness_weeks': _TableSpec(
@@ -203,6 +216,7 @@ const _specs = <String, _TableSpec>{
       'height_cm': _realNullable,
       'weight_kg': _realNullable,
       'onboarding_seen': _int,
+      'weight_goal': _realNullable,
     },
     required: {'id'},
   ),
@@ -228,6 +242,8 @@ const _specs = <String, _TableSpec>{
       'date': _date,
       'started_at': _date,
       'finished_at': _dateNullable,
+      'day': _textNullable,
+      'items': _text,
     },
     required: {'id', 'date', 'started_at'},
   ),
@@ -248,6 +264,30 @@ const _specs = <String, _TableSpec>{
     sinceVersion: 8,
     columns: {'id': _text, 'date': _date, 'status': _text},
     required: {'id', 'date', 'status'},
+  ),
+  'recipes': _TableSpec(
+    sinceVersion: 9,
+    columns: {
+      'id': _text,
+      'name': _text,
+      'portions': _int,
+      'minutes': _int,
+      'ingredients': _text,
+      'steps': _text,
+      'photos': _text,
+      'created_at': _date,
+    },
+    required: {'id', 'name', 'portions', 'ingredients', 'steps', 'created_at'},
+  ),
+  'saved_recipes': _TableSpec(
+    sinceVersion: 9,
+    columns: {'id': _text},
+    required: {'id'},
+  ),
+  'program': _TableSpec(
+    sinceVersion: 10,
+    columns: {'id': _int, 'data': _text},
+    required: {'id', 'data'},
   ),
 };
 
@@ -283,7 +323,42 @@ class ParsedBackup {
   /// absent here too.
   final Map<String, List<Map<String, Object?>>> tables;
 
-  const ParsedBackup({required this.version, required this.tables});
+  /// When it was made. Null when the file doesn't say.
+  final DateTime? madeAt;
+
+  const ParsedBackup({
+    required this.version,
+    required this.tables,
+    this.madeAt,
+  });
+
+  int get workouts => tables['workouts']?.length ?? 0;
+
+  /// The days that have anything written on them.
+  Set<String> get days => {
+    for (final (table, column) in const [
+      ('habit_entries', 'date'),
+      ('daily_logs', 'date'),
+      ('food_entries', 'date'),
+      ('nutrition_entries', 'date'),
+      ('water_entries', 'date'),
+      ('weight_entries', 'date'),
+      ('step_entries', 'date'),
+    ])
+      for (final row in tables[table] ?? const [])
+        if (row[column] case final String date when date.length >= 10)
+          date.substring(0, 10),
+  };
+
+  /// The names of the photos its rows refer to.
+  Set<String> get photos => {
+    for (final row in tables['body_measurements'] ?? const []) ...[
+      if (row['front_photo_path'] case final String path) p.basename(path),
+      if (row['back_photo_path'] case final String path) p.basename(path),
+    ],
+    for (final row in tables['recipes'] ?? const [])
+      for (final photo in Recipe.fromMap(row).photos) p.basename(photo),
+  };
 }
 
 /// Decodes and validates a backup. Throws [BackupFormatException] on any
@@ -329,8 +404,15 @@ ParsedBackup parseBackup(String jsonStr, {required int currentVersion}) {
   _checkSingletons(tables);
   _checkPrimaryKeys(tables);
   _checkReferences(tables);
+  _checkReadable(tables, 'recipes', Recipe.fromMap);
+  _checkReadable(tables, 'workouts', Workout.fromMap);
+  _checkReadable(tables, 'program', Program.fromMap);
 
-  return ParsedBackup(version: version, tables: tables);
+  return ParsedBackup(
+    version: version,
+    tables: tables,
+    madeAt: DateTime.tryParse('${decoded['exported_at']}'),
+  );
 }
 
 Map<String, Object?> _parseRow(
@@ -389,8 +471,24 @@ Object? _coerce(String where, String name, _Col col, Object? value) {
   );
 }
 
+/// Some columns hold a list as text, so only reading a row shows it is whole.
+void _checkReadable(
+  Map<String, List<Map<String, Object?>>> tables,
+  String table,
+  Object Function(Map<String, dynamic>) read,
+) {
+  for (final row in tables[table] ?? const <Map<String, Object?>>[]) {
+    try {
+      read(row);
+    } catch (_) {
+      throw BackupFormatException('"${row['id']}" in "$table" is damaged');
+    }
+  }
+}
+
 void _checkSingletons(Map<String, List<Map<String, Object?>>> tables) {
-  for (final table in singletonTables) {
+  // There is no program until someone makes one.
+  for (final table in {...singletonTables, 'program'}) {
     final rows = tables[table];
     if (rows == null) continue;
     if (rows.length > 1) {

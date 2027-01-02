@@ -71,7 +71,7 @@ void main() {
         startedAt: DateTime(2026, 9, 28, 18),
       ),
     );
-    await db.insertWorkoutSet(
+    await db.saveWorkoutSet(
       WorkoutSet(
         id: 's',
         workoutId: 'wo',
@@ -84,6 +84,7 @@ void main() {
     await db.setFastingDay('2026-09-28', 'missed');
     await db.updateWaterGoal(3200);
     await db.updateStepGoal(12345);
+    await db.updateWeightGoal(78.5);
     await db.updateMacroTargets(
       calories: 2100,
       protein: 150,

@@ -1,11 +1,22 @@
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
+import '../models/program.dart';
 import '../models/workout.dart';
 import '../services/database_service.dart';
+import '../services/notification_service.dart';
+import '../utils/dates.dart';
+import '../utils/exercises.dart';
+import '../utils/units.dart';
 
 /// The most weight a set suggests someone could lift once (Epley).
 double oneRepMax(WorkoutSet set) =>
     set.reps == 1 ? set.weight : set.weight * (1 + set.reps / 30);
+
+bool _beats(WorkoutSet a, WorkoutSet b) =>
+    a.weight > 0 ? oneRepMax(a) > oneRepMax(b) : a.reps > b.reps;
+
+/// A rest that is running, or stands still while the workout is paused.
+typedef Rest = ({DateTime ends, Duration total});
 
 class WorkoutProvider extends ChangeNotifier {
   WorkoutProvider({DateTime Function() clock = DateTime.now}) : _clock = clock;
@@ -17,6 +28,10 @@ class WorkoutProvider extends ChangeNotifier {
 
   List<Workout> _workouts = [];
   List<WorkoutSet> _sets = [];
+  Program? _program;
+
+  /// Null until someone makes one.
+  Program? get program => _program;
 
   /// Newest first.
   List<Workout> get workouts => _workouts;
@@ -39,7 +54,14 @@ class WorkoutProvider extends ChangeNotifier {
   Future<void> load() async {
     _workouts = await _db.fetchWorkouts();
     _sets = await _db.fetchWorkoutSets();
+    _program = await _db.fetchProgram();
     notifyListeners();
+  }
+
+  Future<void> saveProgram(Program program) async {
+    _program = program;
+    notifyListeners();
+    await _db.saveProgram(program);
   }
 
   /// Oldest first.
@@ -48,8 +70,31 @@ class WorkoutProvider extends ChangeNotifier {
       if (s.workoutId == workoutId) s,
   ];
 
-  double volumeOf(String workoutId) =>
-      setsOf(workoutId).fold(0, (sum, s) => sum + s.weight * s.reps);
+  /// Everything lifted, with both dumbbells counted.
+  double volumeOf(String workoutId) => setsOf(workoutId).fold(
+    0,
+    (sum, s) =>
+        sum +
+        s.weight * s.reps * (exerciseOf(s.exercise).load == Load.bells ? 2 : 1),
+  );
+
+  /// What [workout] is made of: the plan, then anything else that was done.
+  List<PlanItem> itemsOf(Workout workout) => [
+    ...workout.items,
+    for (final key in {for (final s in setsOf(workout.id)) s.exercise})
+      if (!workout.items.any((i) => i.exercise == key)) PlanItem.of(key),
+  ];
+
+  int doneIn(Workout workout, String exercise) =>
+      setsOf(workout.id).where((s) => s.exercise == exercise).length;
+
+  /// Whole minutes since it started, without the time it was paused.
+  int minutesOf(Workout workout) {
+    final end =
+        workout.finishedAt ?? (workout.id == active?.id ? _paused : null);
+    final length = (end ?? _clock()).difference(workout.startedAt);
+    return length.inMinutes < 1 ? 1 : length.inMinutes;
+  }
 
   /// The sets of [exercise] the last time it was done before [workout].
   List<WorkoutSet> previousSets(String exercise, Workout workout) {
@@ -66,15 +111,93 @@ class WorkoutProvider extends ChangeNotifier {
         : setsOf(last.workoutId).where((s) => s.exercise == exercise).toList();
   }
 
+  /// The numbers to offer for the next set: last time's for the same set,
+  /// unless today already went another way.
+  ({double weight, int reps}) offer(Workout workout, PlanItem item) {
+    final today = [
+      for (final s in setsOf(workout.id))
+        if (s.exercise == item.exercise) s,
+    ];
+    final last = previousSets(item.exercise, workout);
+    final load = exerciseOf(item.exercise).load;
+    if (last.isEmpty) {
+      return (
+        weight:
+            today.lastOrNull?.weight ??
+            (!load.hasWeight || _program?.kit == Kit.home && load.min == 0
+                ? 0
+                : massStored(load.first)),
+        reps: item.reps,
+      );
+    }
+    WorkoutSet then(int i) => last[i.clamp(0, last.length - 1)];
+    final i = today.length;
+    final changed = i > 0 && today[i - 1].weight != then(i - 1).weight;
+    return (
+      weight: changed ? today[i - 1].weight : then(i).weight,
+      reps: then(i).reps,
+    );
+  }
+
+  /// The weight of the newest set of [exercise], or 0.
+  double lastWeight(String exercise) =>
+      _sets.where((s) => s.exercise == exercise).lastOrNull?.weight ?? 0;
+
+  /// The newest finished workout of [date], if any.
+  Workout? finishedOn(DateTime date) => _workouts
+      .where((w) => w.finishedAt != null && isSameDay(w.date, date))
+      .firstOrNull;
+
+  /// The best of [exercise], with weight if it was ever done with any. Only
+  /// those before [set] when it is given.
+  WorkoutSet? bestOf(String exercise, {WorkoutSet? before}) {
+    final sets = _sets
+        .takeWhile((s) => s.id != before?.id)
+        .where((s) => s.exercise == exercise);
+    final weighted = before == null
+        ? sets.any((s) => s.weight > 0)
+        : before.weight > 0;
+    return sets
+        .where((s) => (s.weight > 0) == weighted)
+        .fold<WorkoutSet?>(
+          null,
+          (best, s) => best == null || _beats(s, best) ? s : best,
+        );
+  }
+
   /// Whether [set] beat everything done before it. A first set is a starting
   /// point rather than a record.
   bool isRecord(WorkoutSet set) {
-    final before = _sets
-        .takeWhile((s) => s.id != set.id)
-        .where((s) => s.exercise == set.exercise && s.weight > 0);
-    return set.weight > 0 &&
-        before.isNotEmpty &&
-        before.every((s) => oneRepMax(s) < oneRepMax(set));
+    final best = bestOf(set.exercise, before: set);
+    return best != null && _beats(set, best);
+  }
+
+  /// Whether a set like this would be a record.
+  bool wouldBeat(String exercise, double weight, int reps) => isRecord(
+    WorkoutSet(
+      id: '',
+      workoutId: '',
+      exercise: exercise,
+      weight: weight,
+      reps: reps,
+      createdAt: _clock(),
+    ),
+  );
+
+  /// The most of each of the last [count] workouts with [exercise]: kilograms,
+  /// or repetitions when it was done without weight. Oldest first.
+  List<(DateTime, double)> history(String exercise, {int count = 8}) {
+    final weighted = (bestOf(exercise)?.weight ?? 0) > 0;
+    final most = <String, double>{};
+    for (final s in _sets.where((s) => s.exercise == exercise)) {
+      final value = weighted ? s.weight : s.reps.toDouble();
+      if (value > (most[s.workoutId] ?? 0)) most[s.workoutId] = value;
+    }
+    return [
+      for (final w
+          in _workouts.where((w) => most.containsKey(w.id)).take(count))
+        (w.date, most[w.id]!),
+    ].reversed.toList();
   }
 
   /// The best set of every exercise done with weight, strongest first.
@@ -94,30 +217,119 @@ class WorkoutProvider extends ChangeNotifier {
   List<String> get recentExercises =>
       {for (final s in _sets.reversed) s.exercise}.toList();
 
-  Future<Workout> start() async {
+  /// Puts a deleted workout back with its [sets].
+  Future<void> restore(Workout workout, List<WorkoutSet> sets) async {
+    await _db.saveWorkout(workout);
+    for (final set in sets) {
+      await _db.saveWorkoutSet(set);
+    }
+    await load();
+  }
+
+  /// Carries on with the workout that is going, or starts one.
+  Future<Workout> start({DayKind? day, List<PlanItem> items = const []}) async {
     if (active case final going?) return going;
     final now = _clock();
-    final workout = Workout(id: _uuid.v4(), date: now, startedAt: now);
-    await _db.saveWorkout(workout);
-    await load();
+    final workout = Workout(
+      id: _uuid.v4(),
+      date: now,
+      startedAt: now,
+      day: day,
+      items: items,
+    );
+    await _save(workout);
     return workout;
   }
 
-  /// Ends a workout. One without sets is thrown away.
-  Future<void> finish(Workout workout) async {
-    if (setsOf(workout.id).isEmpty) return delete(workout.id);
-    await _db.saveWorkout(
-      Workout(
-        id: workout.id,
-        date: workout.date,
-        startedAt: workout.startedAt,
-        finishedAt: _clock(),
-      ),
-    );
+  Future<void> _save(Workout workout) async {
+    await _db.saveWorkout(workout);
     await load();
   }
 
+  Future<void> setItems(Workout workout, List<PlanItem> items) =>
+      _save(workout.copyWith(items: PlanItem.tidy(items)));
+
+  /// Ends a workout. One without sets is thrown away, and one that was left
+  /// open ended when its last set did.
+  Future<void> finish(Workout workout) async {
+    final last = setsOf(workout.id).lastOrNull?.createdAt;
+    final end = _paused ?? _clock();
+    _paused = null;
+    setRest(0);
+    if (last == null) return delete(workout.id);
+    final forgotten = end.difference(last) > const Duration(minutes: 30);
+    await _save(workout.copyWith(finishedAt: () => forgotten ? last : end));
+  }
+
+  /// Takes back [finish].
+  Future<void> reopen(Workout workout) =>
+      _save(workout.copyWith(finishedAt: () => null));
+
+  // ── Rest and pause ──
+
+  // shortcut: a rest and a pause are forgotten when the system closes the app.
+  Rest? _rest;
+  DateTime? _paused;
+
+  Rest? get rest => _rest;
+  bool get paused => _paused != null;
+
+  Duration get restLeft {
+    final left = _rest?.ends.difference(_paused ?? _clock()) ?? Duration.zero;
+    return left.isNegative ? Duration.zero : left;
+  }
+
+  /// Tells someone who put the phone away. A paused rest has no end.
+  void _remind() =>
+      NotificationService.instance.restEnds(paused ? null : _rest?.ends);
+
+  /// Starts a rest, or ends it with zero.
+  void setRest(int seconds) {
+    final total = Duration(seconds: seconds);
+    _rest = seconds <= 0 ? null : (ends: _clock().add(total), total: total);
+    _remind();
+    notifyListeners();
+  }
+
+  void addRest(int seconds) {
+    final was = _rest;
+    if (was == null) return;
+    final left = restLeft + Duration(seconds: seconds);
+    if (left <= Duration.zero) return setRest(0);
+    _rest = (
+      ends: (_paused ?? _clock()).add(left),
+      total: left > was.total ? left : was.total,
+    );
+    _remind();
+    notifyListeners();
+  }
+
+  void pause() {
+    _paused ??= _clock();
+    _remind();
+    notifyListeners();
+  }
+
+  /// The time it stood still does not count.
+  Future<void> resume() async {
+    final since = _paused;
+    if (since == null) return;
+    final gap = _clock().difference(since);
+    _paused = null;
+    if (_rest case final rest?) {
+      _rest = (ends: rest.ends.add(gap), total: rest.total);
+      _remind();
+    }
+    final going = active;
+    if (going == null) return notifyListeners();
+    await _save(going.copyWith(startedAt: going.startedAt.add(gap)));
+  }
+
   Future<void> delete(String workoutId) async {
+    if (workoutId == active?.id) {
+      _paused = null;
+      setRest(0);
+    }
     await _db.deleteWorkout(workoutId);
     await load();
   }
@@ -134,14 +346,16 @@ class WorkoutProvider extends ChangeNotifier {
       exercise: exercise,
       weight: weight,
       reps: reps,
-      createdAt: _clock(),
+      // One added later belongs to the end of its workout.
+      createdAt: workout.finishedAt ?? _clock(),
     );
-    await restoreSet(set);
+    await saveSet(set);
     return set;
   }
 
-  Future<void> restoreSet(WorkoutSet set) async {
-    await _db.insertWorkoutSet(set);
+  /// Puts [set] back, or changes the one with its id.
+  Future<void> saveSet(WorkoutSet set) async {
+    await _db.saveWorkoutSet(set);
     await load();
   }
 

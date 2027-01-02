@@ -1,3 +1,4 @@
+import 'dart:math';
 import '../models/habit.dart';
 import 'dates.dart';
 
@@ -34,4 +35,40 @@ int currentStreak(Habit habit, Set<String> done, DateTime today) {
       return streak;
     }
   }
+}
+
+/// The most [currentStreak] has ever been.
+int longestStreak(Habit habit, Set<String> done, DateTime today) {
+  if (done.isEmpty) return 0;
+  final first = DateTime.parse(
+    done.reduce((a, b) => a.compareTo(b) < 0 ? a : b),
+  );
+  var run = 0;
+  var best = 0;
+
+  if (habit.isWeekly) {
+    final thisWeek = sundayOf(today);
+    for (
+      var week = sundayOf(first);
+      !week.isAfter(thisWeek);
+      week = addDays(week, 7)
+    ) {
+      final times = [
+        for (var d = 0; d < 7; d++)
+          if (done.contains(dateKey(addDays(week, d)))) d,
+      ].length;
+      run = times >= habit.weeklyTarget ? run + 1 : 0;
+      best = max(best, run);
+    }
+    return best;
+  }
+
+  for (var day = first; !day.isAfter(today); day = addDays(day, 1)) {
+    if (done.contains(dateKey(day))) {
+      best = max(best, ++run);
+    } else if (habit.isDueOn(day)) {
+      run = 0;
+    }
+  }
+  return best;
 }
