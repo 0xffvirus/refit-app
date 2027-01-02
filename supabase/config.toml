@@ -7,3 +7,7 @@ verify_jwt = false
 [functions.dibs-people]
 # Nobody signs in; the function checks the key a phone made for itself.
 verify_jwt = false
+
+[functions.dibs-admin]
+# The function checks the admin's key. Only `redeem` is for everyone.
+verify_jwt = false

@@ -1,0 +1,13 @@
+{
+  "name": "Dibs panel",
+  "id": "/panel",
+  "start_url": "/panel",
+  "scope": "/panel",
+  "display": "standalone",
+  "background_color": "#10120C",
+  "theme_color": "#10120C",
+  "icons": [
+    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

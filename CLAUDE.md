@@ -17,6 +17,7 @@ flutter test                   # Run all tests
 flutter test test/services/backup_codec_test.dart  # Run a single test file
 (cd supabase/functions/refit-ai && deno check index.ts && deno test)  # AI server
 (cd supabase/functions/dibs-people && deno check index.ts && deno test)  # Coach and shared recipes
+(cd supabase/functions/dibs-admin && deno check index.ts && deno test)  # Admin panel
 ```
 
 ## Architecture
@@ -75,6 +76,8 @@ Async loads that can race (month/week/date switching) use `RequestSequencer` (`l
 **Tell him** (`lib/screens/tell`): a sentence becomes log entries. `Ears` (`lib/services/ears.dart`) turns speech into words on the phone, `RefitAi.understand` sends them with the names of habits and exercises, `cleanTold` on the server checks what comes back, and `Landing` logs each part for today and gives its Undo. A new kind needs all three: the `Tell` schema, `SaidKind` and `Landing`. The sample sentences only fill the field, because they are not true.
 
 **Coach and shared recipes** (`lib/screens/coach`, `shared_recipes_screen.dart`, `lib/services/people.dart`, server in `supabase/functions/dibs-people`): hidden without `--dart-define=PEOPLE_ENDPOINT`. Shared recipes also need `--dart-define=SHARED_RECIPES=true` (`People.hasRecipes`), because each one has to be looked at first. Nobody signs in: a random key on the phone is the account, and the server keeps its hash and a name. The coach gives the code and the other person types it, so nothing is shared without a yes on that phone. `People.lastDays` is all that is ever sent: seven days of what is in `sees`, never photos, Quran or prayer; the server strips it again with `onlyShared`. `isPrayer` goes by words and can miss one, so the person sees every habit's name before sharing and can hide it (`hideHabits`). A recipe waits until the owner of the app puts it `up`. Anything people can write to each other needs a report. `check.ts` tries it all on the real server.
+
+**Admin panel** (`admin/`, server in `supabase/functions/dibs-admin`): a web page for the owner, with codes for free Plus, people who got it, numbers, AI limits and reports. Everything but `redeem` needs the admin's key. Codes are used on the web page, never in the app (Apple's guideline 3.1.1). The limits of `ai_limits` are read inside `take_ai_use`. The page has no build and a strict CSP: no inline scripts or styles, and words only go in as text.
 
 **Widgets, lock screen and notification answers:** the app writes the day for them (`widget_service.dart`), and they only write down what was tapped (`told.dart`, `Day.swift`), which the app puts in the database when it runs. The entry's ID comes from the tap, so taking it twice changes nothing. Widget kinds are stored with the widgets people placed: never rename. The rest timer and iftar on the lock screen are `live_activity.dart`, `DibsLive.swift` and `Live.swift`, and get their words from the app.
 

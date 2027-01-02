@@ -33,7 +33,7 @@ This is optional. The app asks you once, and nothing is counted before you say y
 
 **Product search and barcodes.** The words you search for or the barcode you scan are sent to Open Food Facts to find the product. Nothing else about you is sent.
 
-**Purchases (Dibs Plus and the supporter purchase).** Payments are handled by Apple or Google. We use RevenueCat to check purchases. It receives a random ID for this installation, your purchase history in this app, and basic device information. We never see your payment details.
+**Purchases (Dibs Plus and the supporter purchase).** Payments are handled by Apple or Google. We use RevenueCat to check purchases. It receives a random ID for this installation, your purchase history in this app, and basic device information. We never see your payment details. If you use a code for free Dibs Plus on our website, or we give it to you, our server keeps that random ID with the code and the date it ends.
 
 **Telling the app what you did, meal estimates and the weekly letter.** These are optional and ask for your permission first.
 - When you tell the app what you did, the sentence is sent with the names of your habits and exercises, so that it can be matched to them. If you speak, your phone's own speech recognition turns your voice into text; depending on your phone and its settings, Apple or Google may do that on their servers. We never receive the recording.
