@@ -8,15 +8,28 @@ Dibs ("we", "our", "the app") is a habit tracking and fitness app. Your privacy 
 
 ## Data Collection
 
-All data you enter into the app is stored locally on your device. It leaves the device only in the cases listed under "When Dibs Uses the Internet", and only when you ask for that feature.
+What you enter into the app is kept in the app on your device. Parts of it are sent when you use a feature that needs the internet, and, if you say yes, the app counts which of its parts you use. Both are described below.
 
 The app does not:
 - Require an account, an email address or a phone number
-- Use analytics or tracking services
+- Track you across other companies' apps and websites
 - Display advertisements
 - Sell your data
 
-## When Dibs Uses the Internet
+Bahaa Najjar, who makes Dibs, is responsible for your data. You can write to [ceo@bahaanajjar.com](mailto:ceo@bahaanajjar.com).
+
+## Counting What Is Used
+
+This is optional. The app asks you once, and nothing is counted before you say yes. Saying no changes nothing else in the app. It is for people of 16 and over.
+
+- **What is counted:** for each day, how often you open the app, its Food, Workout and Progress tabs, recipes, the coach, Dibs's place, Dibs Plus and backup; how often you start to add water, food, a habit or a workout; and how often you use the AI features.
+- **What goes with it:** the date, the version of the app, its language (Arabic or English), and a random number made only for this. That number is not connected to your name, your coach or your purchases.
+- **What is never counted or sent:** what you write, eat, lift or weigh, the names of your habits, photos, anything from Apple Health, and anything about fasting, prayer, sleep, mood or your body.
+- **Why:** to see which parts are used, what to fix and what to build next. The counts are not used for advertising and are not given to anyone else.
+- **Where and how long:** on our server, hosted by Supabase in the European Union, for up to 12 months. Like any server, the host sees your internet address while your phone is connected, and keeps it for a short time in its technical logs. We do not store it with the counts.
+- **Changing your mind:** switch it off in Settings under "Help improve Dibs". What was counted is then erased from our server, or as soon as your phone is online again. "Delete everything" erases it too.
+
+## Other Times Dibs Uses the Internet
 
 **Product search and barcodes.** The words you search for or the barcode you scan are sent to Open Food Facts to find the product. Nothing else about you is sent.
 
@@ -39,11 +52,11 @@ The app does not:
 **Recipes for everyone.** This is optional. A recipe you share, with its first photo and the name you give, can be seen by everyone after we have looked at it. You can take it back at any time. To look at recipes, the app sends the words you search for and your language.
 -->
 
-Instead of an account, the app makes a random key that stays on your phone. Our server keeps only a fingerprint of it, and counts how often it was used that day against misuse.
+Instead of an account, the app makes random keys that stay on your phone, one for the coach and another for the counts. Our server keeps only a fingerprint of them, and counts how often the coach's was used that day against misuse.
 
 ## Data Stored on Your Device
 
-The following data is stored locally on your device to provide the app's functionality:
+The following data is kept on your device to provide the app's functionality:
 
 - **Habits** — Custom habits you create and their daily completion status
 - **Daily Logs** — Mood and sleep entries you record
@@ -63,7 +76,7 @@ Dibs may request access to Apple HealthKit to read and write health data includi
 
 - Only accessed with your explicit permission
 - Used to sync information between Dibs and the Health app on your device
-- Never used for advertising or sold
+- Never used for advertising, never sold, and never part of what is counted
 - Sent elsewhere only as part of the weekly averages described above, if you agree to that and ask for a weekly letter, or as part of what you choose to share with a coach
 
 You can revoke HealthKit access at any time through your device's Settings > Health > Data Access.
@@ -86,17 +99,23 @@ Dibs provides a backup and restore feature that exports your data and progress p
 
 ## Children's Privacy
 
-Dibs does not knowingly collect any personal information from children. The optional features that use the internet are not meant for children.
+Dibs does not knowingly collect any personal information from children. The optional features that use the internet are not meant for children. Counting what is used is for people of 16 and over, and the app does not ask when the age in your profile is lower.
+
+## Your Rights
+
+Everything optional above happens because you agreed to it, and that agreement is the legal basis for it. You can take it back at any time in the app, without a reason. That does not change what was done before.
+
+You can ask us for a copy of what our server keeps about you, to correct it or to erase it, and you can complain to the data protection authority where you live. Because we keep no names with most of it, we may need a number from your app to find it. Write to [ceo@bahaanajjar.com](mailto:ceo@bahaanajjar.com).
 
 ## Data Deletion
 
-You can delete all app data at any time by tapping "Delete everything" in the app's settings. That also deletes your name and everything you shared from our server. Deleting the app deletes what is on your device; do the above first if you have a coach.
+You can delete all app data at any time by tapping "Delete everything" in the app's settings. That also deletes your name, everything you shared and what was counted from our server. Deleting the app deletes what is on your device; do the above first if you have a coach or said yes to counting.
 
 What is left on our server is the random installation ID and usage count described above. RevenueCat keeps purchase records under the same random ID. Contact us to have them deleted.
 
 ## Changes to This Policy
 
-We may update this Privacy Policy from time to time. Any changes will be reflected by updating the "Last Updated" date at the top of this page.
+We may update this Privacy Policy from time to time. If we want to count or send something new, the app asks you first. Any changes will be reflected by updating the "Last Updated" date at the top of this page.
 
 ## Contact
 

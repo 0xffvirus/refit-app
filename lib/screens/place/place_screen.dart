@@ -13,6 +13,7 @@ import '../../providers/habit_provider.dart';
 import '../../providers/water_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../services/pet_service.dart';
+import '../../services/usage.dart';
 import '../../utils/dates.dart';
 import '../../utils/food_art.dart';
 import '../../utils/habit_icons.dart';
@@ -96,6 +97,7 @@ class _PlaceScreenState extends State<PlaceScreen>
   @override
   void initState() {
     super.initState();
+    Usage.instance.count(Used.place);
     _settle();
   }
 

@@ -9,6 +9,7 @@ import '../../pet/pet.dart';
 import '../../pet/pet_view.dart';
 import '../../providers/recipe_provider.dart';
 import '../../services/people.dart';
+import '../../services/usage.dart';
 import '../../utils/dishes.dart';
 import '../../utils/food_art.dart';
 import '../../utils/number_input.dart';
@@ -32,6 +33,12 @@ class RecipesScreen extends StatefulWidget {
 class _RecipesScreenState extends State<RecipesScreen> {
   final _pages = PageController();
   final _pet = Pet(x: 0, y: 0, scale: 0.6, flip: true, instead: null);
+
+  @override
+  void initState() {
+    super.initState();
+    Usage.instance.count(Used.recipes);
+  }
 
   @override
   void dispose() {

@@ -14,6 +14,7 @@ import '../../services/health_service.dart';
 import '../../services/people.dart';
 import '../../services/pet_service.dart';
 import '../../services/plus_service.dart';
+import '../../services/usage.dart';
 import '../../utils/dates.dart';
 import '../../utils/units.dart';
 import '../../utils/world.dart';
@@ -48,7 +49,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _bands = <World, GlobalKey>{};
   World _top = World.done;
 
-  bool _health = false;
+  bool _health = false, _counted = false;
   DateTime? _lastCopy;
 
   @override
@@ -67,10 +68,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _load() async {
     final health = await HealthService().isEnabled;
+    final counted = await Usage.instance.allowed ?? false;
     final copy = (await SharedPreferences.getInstance()).getString(lastCopyKey);
     if (!mounted) return;
     setState(() {
       _health = health;
+      _counted = counted;
       _lastCopy = copy == null ? null : DateTime.tryParse(copy);
     });
   }
@@ -206,6 +209,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               plus.hasAi ? l.plus : l.supporter,
                               plus.isActive ? l.on : l.seeWhatItDoes,
                               () => _go(const PlusScreen()),
+                            ),
+                          if (Usage.instance.available)
+                            _Line(
+                              l.helpImprove,
+                              _counted ? l.on : l.off,
+                              () => _sheet(showUsageSheet),
                             ),
                           _Line(l.aboutApp, '', () => _sheet(showAboutSheet)),
                           _Line(

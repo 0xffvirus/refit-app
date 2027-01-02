@@ -53,3 +53,29 @@ Deno.test("refuses what is out of bounds", () => {
   assertEquals(ok(goal(2500)), true);
   assertEquals(ok(goal(0)), false);
 });
+
+Deno.test("counts the parts of the app and nothing else", () => {
+  const today = new Date().toISOString().slice(0, 10);
+  const count = {
+    do: "count",
+    day: today,
+    counts: { app: 2, recipes: 1 },
+    version: "2.0.0",
+    language: "ar",
+  };
+  assertEquals(ok(count), true);
+  assertEquals(ok({ do: "forget" }), true);
+  for (
+    const bad of [
+      { counts: { fasting: 1 } },
+      { counts: { app: "Sara" } },
+      { counts: { app: 0 } },
+      { day: "2020-01-01" },
+      { day: "2099-01-01" },
+      { version: "Sara" },
+      { language: "fr" },
+    ]
+  ) {
+    assertEquals(ok({ ...count, ...bad }), false);
+  }
+});

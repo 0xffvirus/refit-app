@@ -308,6 +308,7 @@ class AppLocalizations {
   String soFar(String day) => _t('$day حتى الآن', '$day, so far');
   String yes(String what) => _t('نعم، $what', 'Yes, $what');
   String get yesPlain => _t('نعم', 'Yes');
+  String get noPlain => _t('لا', 'No');
   String get yesDone => _t('نعم، تم', 'Yes, done');
   String get later => _t('لاحقاً', 'Later');
   String get somethingElse => _t('شيء آخر', 'Something else');
@@ -1634,12 +1635,29 @@ class AppLocalizations {
   String get seeWhatItDoes => _t('شاهد ما يقدّمه', 'See what it does');
   String get aboutApp => _t('عن التطبيق', 'About');
   String get aboutLine => _t(
-    'أيامك محفوظة في هذا الهاتف، ولا نسخة منها عندنا.',
-    'Your days live on this phone. We have no copy of them.',
+    'كل شيء مجاني ما عدا الذكاء الاصطناعي، وسيبقى كذلك.',
+    'Everything except the AI is free, and stays free.',
   );
   String get aboutNote => _t(
-    'الذكاء الاصطناعي يصله فقط ما توافق على إرساله، وقت إرساله. كل شيء مجاني ما عدا الذكاء الاصطناعي، وسيبقى كذلك.',
-    'The AI gets only what you agree to send, when you send it. Everything except the AI is free, and stays free.',
+    'الذكاء الاصطناعي والمدرّب يصلهما فقط ما توافق على إرساله. ولا نعدّ ما تفتحه في التطبيق إلا إذا وافقت.',
+    'The AI and a coach get only what you agree to send. What you open in the app is counted only if you said yes.',
+  );
+
+  // ── Counting what is used ──
+  String get helpImprove => _t('ساعد في تحسين دبس', 'Help improve Dibs');
+  String get mayWeCount => _t('تساعدنا في تحسين دبس؟', 'Help improve Dibs?');
+  String get countWhatIOpen => _t('عدّ ما أفتحه', 'Count what I open');
+  String get whatIsCounted => _t(
+    'نودّ أن نعدّ أي أجزاء التطبيق تفتح، لنعرف ما نصلحه وما نبنيه بعده.',
+    'We would like to count which parts of the app you open, to see what to fix and what to build next.',
+  );
+  String get whatIsNotCounted => _t(
+    'لا نرسل أبداً ما تكتبه أو تأكله أو وزنك، ولا شيئاً عن الصيام أو الصلاة أو النوم أو المزاج.',
+    'Never what you write, eat or weigh, and nothing about fasting, prayer, sleep or mood.',
+  );
+  String get countingOff => _t(
+    'يصل العدد إلى خادمنا في الاتحاد الأوروبي مع التاريخ ولغتك وإصدار التطبيق، تحت رقم عشوائي لا اسمك. أوقفه من الإعدادات متى شئت فيُمحى. وهو لمن بلغ 16 سنة فأكثر.',
+    'The counts go to our server in the European Union with the date, your language and the app’s version, under a random number and not your name. Switch it off in Settings and they are erased. For people of 16 and over.',
   );
   String get writeToUs => _t('راسلنا', 'Write to us');
   String get version => _t('الإصدار', 'Version');

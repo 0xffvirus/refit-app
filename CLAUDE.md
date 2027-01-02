@@ -80,6 +80,8 @@ Async loads that can race (month/week/date switching) use `RequestSequencer` (`l
 
 **Pounds and feet** (`lib/utils/units.dart`): the database always keeps kilos and centimetres. Show a weight with `weightOf` or `kilos`, a measure with `lengthOf`, and turn typed ones back with `massStored` and `lengthStored`. Water stays in millilitres.
 
+**Counting what is used** (`lib/services/usage.dart`, question in `lib/screens/usage_question.dart`, table `usage_days`, view `usage_by_day`): only after a yes, under a key of its own, through `dibs-people`. A no, and "Delete everything", erase it on the server. A new part needs `Used` in the app and in `shapes.ts`, the server deployed first, and a line in `privacy_policy.md`. Never count what people write or log, Apple Health, or anything about faith or health. Don't call the app offline or say that nothing leaves the phone.
+
 **Delete everything** (`delete_everything.dart`) leaves the server first, and deletes nothing when that fails. A new place where something of a person is kept has to be added there.
 
 **Words on coloured patches** are `MarkedText` (`lib/widgets/marked_text.dart`), never a `WidgetSpan`: two of those on one line change places in Arabic.

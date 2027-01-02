@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import '../models/food_entry.dart';
 import '../utils/units.dart';
 import 'plus_service.dart';
+import 'usage.dart';
 
 enum AiProblem {
   /// This month's free uses are gone, or today's with Plus.
@@ -146,6 +148,7 @@ class RefitAi {
     Uint8List? photo,
     required bool arabic,
   }) async {
+    unawaited(Usage.instance.count(Used.meal));
     final answer = await _ask({
       'kind': 'meal',
       'language': arabic ? 'ar' : 'en',
@@ -179,6 +182,7 @@ class RefitAi {
     required List<String> exercises,
     required bool arabic,
   }) async {
+    unawaited(Usage.instance.count(Used.tell));
     final answer = await _ask({
       'kind': 'tell',
       'language': arabic ? 'ar' : 'en',
@@ -198,6 +202,7 @@ class RefitAi {
     Map<String, String> numbers, {
     required bool arabic,
   }) async {
+    unawaited(Usage.instance.count(Used.letter));
     final answer = await _ask({
       'kind': 'week',
       'language': arabic ? 'ar' : 'en',

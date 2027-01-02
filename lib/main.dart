@@ -25,6 +25,7 @@ import 'screens/water_tracker/water_tracking_screen.dart';
 import 'models/user_profile.dart';
 import 'screens/onboarding/onboarding_screen.dart';
 import 'screens/opening.dart';
+import 'screens/usage_question.dart';
 import 'services/app_lock_service.dart';
 import 'services/database_service.dart';
 import 'services/fasting_service.dart';
@@ -35,6 +36,7 @@ import 'services/notification_service.dart';
 import 'services/people.dart';
 import 'services/pet_service.dart';
 import 'services/plus_service.dart';
+import 'services/usage.dart';
 import 'utils/app_theme.dart';
 import 'utils/dates.dart';
 import 'utils/world.dart';
@@ -140,6 +142,7 @@ class _StartupGate extends StatefulWidget {
 class _StartupGateState extends State<_StartupGate> {
   late Future<UserProfile> _profile = DatabaseService().fetchUserProfile();
   bool _opening = true;
+  final _opened = Completer<void>();
 
   void _retry() {
     setState(() => _profile = DatabaseService().fetchUserProfile());
@@ -154,7 +157,10 @@ class _StartupGateState extends State<_StartupGate> {
         if (_opening && !MediaQuery.disableAnimationsOf(context))
           Opening(
             ready: _profile,
-            onDone: () => setState(() => _opening = false),
+            onDone: () {
+              _opened.complete();
+              setState(() => _opening = false);
+            },
           ),
       ],
     );
@@ -196,14 +202,21 @@ class _StartupGateState extends State<_StartupGate> {
         if (!snapshot.data!.onboardingSeen) {
           return const OnboardingScreen();
         }
-        return const MainShell();
+        return MainShell(
+          opened: _opening && !MediaQuery.disableAnimationsOf(context)
+              ? _opened.future
+              : null,
+        );
       },
     );
   }
 }
 
 class MainShell extends StatefulWidget {
-  const MainShell({super.key});
+  /// When nothing covers it any more. Null when nothing does.
+  final Future<void>? opened;
+
+  const MainShell({super.key, this.opened});
 
   @override
   State<MainShell> createState() => _MainShellState();
@@ -243,6 +256,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   }
 
   Future<void> _start() async {
+    unawaited(_countUse());
     context.read<WorkoutProvider>().load();
     unawaited(_loadRecipes(context.read<RecipeProvider>()));
     unawaited(
@@ -259,6 +273,13 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     await _syncWidgets(art: true);
     await _syncHealth();
     await _syncPeople();
+  }
+
+  Future<void> _countUse() async {
+    await Usage.instance.count(Used.app);
+    unawaited(Usage.instance.send());
+    await widget.opened;
+    if (mounted) await askToCount(context);
   }
 
   Timer? _soon;
@@ -347,8 +368,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     if (state == AppLifecycleState.inactive) {
       _syncWidgets();
       _syncPeople();
+      Usage.instance.send();
     }
     if (state == AppLifecycleState.resumed) {
+      Usage.instance.count(Used.app);
       // The day may have rolled over while the app was in the background.
       _water.refreshForToday().then((_) => _syncWidgets(art: true));
       _fitness.initialize();
@@ -362,10 +385,23 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       // Home shows the same diary, so it goes back to today.
       if (_index == 1) _food.setDate(null);
       setState(() => _index = index);
+      if (index > 0) {
+        Usage.instance.count(
+          const [Used.food, Used.workout, Used.progress][index - 1],
+        );
+      }
     }
   }
 
   Future<void> _drop(Drop drop) async {
+    final part = switch (drop) {
+      Drop.water => Used.addWater,
+      Drop.food => Used.addFood,
+      Drop.habit => Used.addHabit,
+      Drop.workout => Used.addWorkout,
+      Drop.tell => null, // counted when he is told something
+    };
+    if (part != null) unawaited(Usage.instance.count(part));
     switch (drop) {
       case Drop.water:
         open(context, const WaterTrackingScreen());

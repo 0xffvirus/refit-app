@@ -32,6 +32,8 @@ const LIMITS = {
   note: 80,
   post: 10,
   report: 20,
+  // shortcut: one number for everyone, raise it when `busy` shows in the logs.
+  usage: 20_000,
 };
 
 class Refused extends Error {
@@ -244,6 +246,23 @@ async function browse(me: string, ask: Ask & { do: "browse" }) {
 }
 
 async function answer(ask: Ask, hash: string): Promise<object> {
+  if (ask.do === "count") {
+    await take("", "usage");
+    await get(
+      db.rpc("count_usage", {
+        p_person: hash,
+        p_day: ask.day,
+        p_counts: ask.counts,
+        p_version: ask.version,
+        p_language: ask.language,
+      }),
+    );
+    return {};
+  }
+  if (ask.do === "forget") {
+    await get(db.from("usage_days").delete().eq("person", hash));
+    return {};
+  }
   let person = await get(
     db.from("people").select("id, name, banned").eq("key_hash", hash)
       .maybeSingle(),

@@ -47,7 +47,7 @@ WITHOUT OPENING THE APP
 - Reminders you answer where they ring
 
 YOURS
-- Everything stays on your phone. No account, no ads, no tracking
+- No account, no ads, and you decide what is shared
 - Backup to a file you keep, and a lock with your face or finger
 - Apple Health, if you turn it on
 - Kilos or pounds, and a button that deletes everything
@@ -64,7 +64,7 @@ Only add this to the description once the subscription is in the store:
 Dibs Plus is optional and pays for the AI: say what you did and watch it land, estimate a meal from a photo, and get a letter about your week. Everything else stays free.
 
 ## When the coach and shared recipes are switched on
-Add this, and change "Everything stays on your phone" to "Everything stays on your phone until you share it":
+Add this:
 
 TOGETHER
 - A coach or a friend sees what you choose, and writes to you

@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../art/drawing.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/plus_service.dart';
+import '../../services/usage.dart';
 import '../../utils/world.dart';
 import '../../widgets/ui.dart';
 import '../recipes/recipe_bits.dart';
@@ -36,6 +37,7 @@ class _PlusScreenState extends State<PlusScreen> {
   @override
   void initState() {
     super.initState();
+    Usage.instance.count(Used.plus);
     _offers = PlusService.instance.offers();
   }
 

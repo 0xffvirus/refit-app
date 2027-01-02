@@ -131,6 +131,20 @@ try {
     (await sara({ do: "connect", code: again.code, sees: [] })).error,
     "gone",
   );
+
+  // Counting needs no account, twice is once, and it can be taken back.
+  const counted = person();
+  const count = {
+    do: "count",
+    day: new Date().toISOString().slice(0, 10),
+    counts: { app: 1 },
+    version: "0.0.0",
+    language: "en",
+  };
+  assertEquals((await counted(count)).status, 200);
+  assertEquals((await counted({ ...count, counts: { app: 2 } })).status, 200);
+  assertEquals((await counted({ do: "mine" })).error, "nobody");
+  assertEquals((await counted({ do: "forget" })).status, 200);
   console.log("All fine");
 } finally {
   for (const who of [coach, sara, stranger]) {

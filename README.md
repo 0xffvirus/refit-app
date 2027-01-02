@@ -17,7 +17,7 @@
 
 ---
 
-Dibs (دبس) is an offline-first habit tracking and fitness app built with Flutter. Dibs the jerboa asks about habits, food, water, workouts, weight and fasting, one thing at a time, and does them with you. No account, no ads, no tracking: your data stays on your device, except what you choose to send (see [Privacy](#privacy)).
+Dibs (دبس) is a habit tracking and fitness app built with Flutter. Dibs the jerboa asks about habits, food, water, workouts, weight and fasting, one thing at a time, and does them with you. No account and no ads. With your permission it counts which parts are used, to make the app better (see [Privacy](#privacy)).
 
 ## Features
 
@@ -246,11 +246,11 @@ The store texts are in `appstore_listing.md` and `appstore_listing_ar.md`.
 
 - **iOS:** Health sync (nutrition, weight, sleep, steps read; water write) uses Apple HealthKit. Usage descriptions are declared in `ios/Runner/Info.plist`; enable the HealthKit capability in Xcode before building. The camera and photo library are used for barcodes, progress photos and meal estimates, and the microphone and speech recognition for telling the app what you did.
 - **Android:** Health sync is not available — Health Connect is not integrated, so the Apple Health section is hidden and all fitness data is entered manually. Water reminders request the notification permission (Android 13+) and use inexact scheduling, so no exact-alarm permission is needed; they are restored after a reboot.
-- **Storage:** Everything is stored locally with sqflite. Only product search, Dibs Plus, a coach and shared recipes use the internet.
+- **Storage:** sqflite on the phone. Product search, Dibs Plus, a coach, shared recipes and usage counts use the internet.
 
 ## Privacy
 
-Your data stays on your device and no account is needed. It uses the internet only when you ask: product search sends the words or barcode to Open Food Facts, Dibs Plus sends the sentence, meal or weekly averages you choose, and a coach or shared recipes get what you share with them. See [privacy_policy.md](privacy_policy.md) for details.
+No account is needed. Product search sends the words or barcode to Open Food Facts, Dibs Plus sends the sentence, meal or weekly averages you choose, and a coach or shared recipes get what you share with them. People who say yes are counted by which parts of the app they open, never by what they write or log, and can switch it off and erase it in Settings. See [privacy_policy.md](privacy_policy.md) for details.
 
 ## Contributing
 

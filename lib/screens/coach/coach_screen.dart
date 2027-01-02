@@ -10,6 +10,7 @@ import '../../providers/fitness_provider.dart';
 import '../../providers/water_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../services/people.dart';
+import '../../services/usage.dart';
 import '../../utils/number_input.dart';
 import '../../utils/undo.dart';
 import '../../utils/world.dart';
@@ -23,8 +24,19 @@ import 'sharing_screen.dart';
 /// The coach: the last letter, brought by a pet of their own, and what they
 /// suggest. Nothing changes until it is accepted. Without a coach, the way to
 /// one.
-class CoachScreen extends StatelessWidget {
+class CoachScreen extends StatefulWidget {
   const CoachScreen({super.key});
+
+  @override
+  State<CoachScreen> createState() => _CoachScreenState();
+}
+
+class _CoachScreenState extends State<CoachScreen> {
+  @override
+  void initState() {
+    super.initState();
+    Usage.instance.count(Used.coach);
+  }
 
   @override
   Widget build(BuildContext context) => WithPeople(
