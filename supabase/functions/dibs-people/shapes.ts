@@ -103,7 +103,8 @@ export const Request_ = z.discriminatedUnion("do", [
   // Everything of this person. Sends the last days along when it has a coach.
   z.object({ do: z.literal("mine"), days: z.array(Day).max(7).optional() }),
 
-  z.object({ do: z.literal("code") }),
+  // With the ID RevenueCat gave the phone, from who has Plus.
+  z.object({ do: z.literal("code"), plus: words(200).optional() }),
   z.object({ do: z.literal("find"), code }),
   z.object({ do: z.literal("connect"), code, sees: Sees }),
   z.object({ do: z.literal("share"), sees: Sees }),

@@ -54,7 +54,9 @@ try {
   ) assertEquals((await who({ do: "name", name })).name, name);
 
   // Connecting.
+  const old = await coach({ do: "code" });
   const { code } = await coach({ do: "code" });
+  assertEquals((await sara({ do: "find", code: old.code })).error, "gone");
   assertEquals((await sara({ do: "find", code })).name, "Coach");
   assertEquals((await coach({ do: "find", code })).error, "gone");
   const connected = await sara({
@@ -69,6 +71,9 @@ try {
     (await stranger({ do: "connect", code, sees: [] })).error,
     "gone",
   );
+
+  // A second person belongs to Plus.
+  assertEquals((await coach({ do: "code" })).error, "plus");
 
   // Only what is shared arrives, and only at the coach.
   await sara({ do: "mine", days: [day] });

@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { hasPlus } from "../refit-ai/handler.ts";
 import {
   type Ask,
   type DayShared,
@@ -81,6 +82,19 @@ async function linkOf(me: string, id: string): Promise<Link> {
     throw new Refused("gone", 404);
   }
   return link;
+}
+
+/** Asked on the spot, and the ID is not kept. */
+async function isSubscriber(user: string) {
+  const response = await fetch(
+    `https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(user)}`,
+    {
+      headers: { Authorization: `Bearer ${env("REVENUECAT_SECRET_KEY")}` },
+      signal: AbortSignal.timeout(10_000),
+    },
+  );
+  if (!response.ok) throw new Error(`RevenueCat ${response.status}`);
+  return hasPlus(await response.json());
 }
 
 const notesOf = (link: string) =>
@@ -303,6 +317,15 @@ async function answer(ask: Ask, hash: string): Promise<object> {
 
     case "code": {
       await take(me, "code");
+      if (!ask.plus || !await isSubscriber(ask.plus)) {
+        // One person is free. So is one code at a time, or several could be
+        // given out before the first is used.
+        const people = await get(
+          db.from("coach_links").select("id").eq("coach", me).limit(1),
+        );
+        if (people.length > 0) throw new Refused("plus", 402);
+        await get(db.from("coach_codes").delete().eq("coach", me));
+      }
       const code = makeCode();
       await get(
         db.from("coach_codes").insert({

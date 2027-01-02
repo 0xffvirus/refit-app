@@ -27,7 +27,8 @@ const limit = (name: string, fallback: number) => {
 
 // Plus has no monthly limit. This one only stops misuse.
 const PLUS_DAILY = limit("PLUS_DAILY", 50);
-const FREE_MONTHLY = limit("FREE_MONTHLY", 5);
+// To try it: given once. The secret keeps the name it had.
+const FREE_USES = limit("FREE_MONTHLY", 5);
 // IDs are free to make up, so all free uses together have a daily ceiling.
 const FREE_DAILY_TOTAL = limit("FREE_DAILY_TOTAL", 100);
 
@@ -62,7 +63,7 @@ async function take(user: string, subscriber: boolean) {
   const { data, error } = await db.rpc("take_ai_use", {
     p_user: user,
     p_plus: subscriber,
-    p_limit: subscriber ? PLUS_DAILY : FREE_MONTHLY,
+    p_limit: subscriber ? PLUS_DAILY : FREE_USES,
     p_free_daily: FREE_DAILY_TOTAL,
   });
   if (error) throw new Error(`take_ai_use ${error.code}`);
