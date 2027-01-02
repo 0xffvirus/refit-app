@@ -541,6 +541,7 @@ class _TodayScreenState extends State<TodayScreen> {
                   child: AskCard(
                     face: c.face,
                     returning: c.returning,
+                    sleepy: isLate(now),
                     top: barTop + 62,
                     onYes: (option) => _yes(c.ask, option),
                     onLater: () => _later(c.ask),

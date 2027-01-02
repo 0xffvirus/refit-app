@@ -86,6 +86,12 @@ void main() {
     expect(later(p)[1], ('water', at(14)));
   });
 
+  test('late is from ten until four', () {
+    expect([21, 22, 23, 0, 3, 4].map((h) => isLate(at(h))), [
+      false, true, true, true, true, false, //
+    ]);
+  });
+
   test('asks again on the half hour, and not late at night', () {
     expect(askAgainAt(at(12, 10)), at(14));
     expect(askAgainAt(at(12, 40)), at(14, 30));

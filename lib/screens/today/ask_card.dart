@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
@@ -84,6 +85,9 @@ class AskCard extends StatefulWidget {
   /// Brought back by undo: it returns from the side it left.
   final bool returning;
 
+  /// It is late: he nods off while the question waits.
+  final bool sleepy;
+
   const AskCard({
     super.key,
     required this.face,
@@ -96,6 +100,7 @@ class AskCard extends StatefulWidget {
     required this.onKept,
     required this.top,
     this.returning = false,
+    this.sleepy = false,
   });
 
   @override
@@ -125,6 +130,7 @@ class _AskCardState extends State<AskCard> with SingleTickerProviderStateMixin {
   bool _given = false;
   bool _gone = false;
   Answer? _answer;
+  late Timer _nod;
 
   AskFace get _face => widget.face;
   bool get _calm => MediaQuery.disableAnimationsOf(context);
@@ -138,10 +144,25 @@ class _AskCardState extends State<AskCard> with SingleTickerProviderStateMixin {
       _x.value = -480;
       _x.animateWith(SpringSimulation(_spring, -480, 0, 0));
     }
+    _nod = Timer(const Duration(seconds: 3), _nodOff);
+  }
+
+  /// While a question waits late at night, he nods off now and then.
+  void _nodOff() {
+    _nod = Timer(const Duration(seconds: 11), _nodOff);
+    if (widget.sleepy &&
+        !_busy &&
+        !_calm &&
+        !_face.sacred &&
+        !_pet.busy &&
+        TickerMode.valuesOf(context).enabled) {
+      _pet.act(PetAct.doze);
+    }
   }
 
   @override
   void dispose() {
+    _nod.cancel();
     _x.dispose();
     _pet.dispose();
     super.dispose();
@@ -264,6 +285,10 @@ class _AskCardState extends State<AskCard> with SingleTickerProviderStateMixin {
         child: child,
       ),
       child: GestureDetector(
+        // He wakes up, to lean with the card.
+        onHorizontalDragStart: (_) {
+          if (!_busy) _pet.be(Habitually.idle);
+        },
         onHorizontalDragUpdate: _dragged,
         onHorizontalDragEnd: _released,
         onHorizontalDragCancel: _back,

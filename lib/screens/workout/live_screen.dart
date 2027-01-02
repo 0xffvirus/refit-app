@@ -259,10 +259,13 @@ class _LiveScreenState extends State<LiveScreen> {
       _go(next?.at);
       if (record) {
         _record = (set: set, was: _provider.bestOf(set.exercise, before: set)!);
+        // He cannot believe it, and then he can.
         _pet
           ..be(Habitually.idle)
-          ..act(PetAct.gym);
-        Future.delayed(const Duration(milliseconds: 2100), () {
+          ..act(PetAct.surprise).then((_) {
+            if (mounted && _record?.set == set) _pet.act(PetAct.cheer);
+          });
+        Future.delayed(const Duration(milliseconds: 2900), () {
           if (mounted && _record?.set == set) _afterRecord();
         });
       }

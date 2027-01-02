@@ -45,6 +45,15 @@ class _DoneScreenState extends State<DoneScreen> {
 
   Future<void> _rest() async {
     if (widget.fresh) {
+      // A record in the last set has no screen of its own.
+      final provider = context.read<WorkoutProvider>();
+      final last = provider.setsOf(widget.workoutId).lastOrNull;
+      if (last != null && provider.isRecord(last)) {
+        await _pet.act(PetAct.surprise);
+        if (!mounted) return;
+      }
+      await _pet.act(PetAct.proud);
+      if (!mounted) return;
       await _pet.act(PetAct.yawn);
       if (!mounted) return;
     }

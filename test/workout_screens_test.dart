@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:habit_game/models/program.dart';
 import 'package:habit_game/models/workout.dart';
+import 'package:habit_game/pet/pet.dart';
 import 'package:habit_game/providers/workout_provider.dart';
 import 'package:habit_game/screens/workout/day_screen.dart';
 import 'package:habit_game/screens/workout/done_screen.dart';
@@ -143,9 +144,23 @@ void main() {
     await tester.tap(find.bySemanticsLabel('More'));
     await tester.pump();
     expect(find.text('A new best'), findsOneWidget);
-    await tap(tester, 'Done');
+    await tester.tap(find.text('Done'));
+    for (var i = 0; i < 40 && find.text('New record').evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    expect(
+      await most(tester, Joint.oh, const Duration(seconds: 1)),
+      greaterThan(0.5),
+    );
     expect(provider.setsOf(workout.id).single.weight, 102.5);
     expect(find.text('New record'), findsOneWidget);
+    expect(
+      await most(tester, Joint.joy, const Duration(milliseconds: 1700)),
+      greaterThan(0.5),
+    );
     await tester.pump(const Duration(seconds: 3));
     await settle(tester);
 

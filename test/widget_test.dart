@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:habit_game/main.dart';
 import 'package:habit_game/models/habit.dart';
+import 'package:habit_game/pet/pet.dart';
 import 'package:habit_game/providers/food_provider.dart';
 import 'package:habit_game/providers/habit_provider.dart';
 import 'package:habit_game/providers/water_provider.dart';
+import 'package:habit_game/screens/today/ask_card.dart';
 import 'package:habit_game/screens/today/today_screen.dart';
 import 'package:habit_game/screens/water_tracker/water_tracking_screen.dart';
 import 'package:habit_game/services/database_service.dart';
@@ -50,6 +52,29 @@ void main() {
     expect(find.byType(WaterTrackingScreen), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
+
+  for (final (hour, nods) in [(12, false), (23, true)]) {
+    testWidgets('at $hour he ${nods ? 'nods off' : 'stays awake'}', (
+      tester,
+    ) async {
+      final now = DateTime.now();
+      final clock = DateTime(now.year, now.month, now.day, hour);
+      await tester.pumpWidget(refit(TodayScreen(clock: () => clock)));
+      await settle(tester);
+      final context = tester.element(find.byType(TodayScreen));
+      await tester.runAsync(
+        () => Future.wait([
+          context.read<HabitProvider>().initialize(),
+          context.read<WaterProvider>().initialize(),
+          context.read<FoodProvider>().load(),
+        ]),
+      );
+      await settle(tester);
+      expect(find.byType(AskCard), findsOneWidget);
+      final head = await most(tester, Joint.head, const Duration(seconds: 5));
+      expect(head, nods ? greaterThan(12) : lessThan(8));
+    });
+  }
 
   testWidgets('Home asks, logs the answer, and can take it back', (
     tester,

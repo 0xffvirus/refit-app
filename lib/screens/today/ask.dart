@@ -96,6 +96,9 @@ DayPlan planDay({
   return (now: asks, later: later);
 }
 
+/// Late enough for him to nod off.
+bool isLate(DateTime now) => now.hour >= 22 || now.hour < 4;
+
 /// When to ask again about something answered or put off at [now], on the half
 /// hour. Null when the day is nearly over.
 DateTime? askAgainAt(DateTime now, {int minutes = 120}) {
