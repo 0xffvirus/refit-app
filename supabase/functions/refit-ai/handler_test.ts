@@ -5,6 +5,7 @@ import {
   type Dependencies,
   handle,
   hasPlus,
+  type Heard,
   Meal,
   readAnswer,
   type Told,
@@ -20,12 +21,15 @@ const tell = {
   text: "I drank a glass",
   habits: ["Read"],
   exercises: ["squat"],
+  pounds: false,
 };
-const told = (items: Partial<Told["items"][0]>[] = []): Told => ({
+const told = (items: Partial<Heard["items"][0]>[] = []): Heard => ({
   items: items.map((item) => ({
     kind: "water",
     quote: "",
     amount: 200,
+    kcal: 0,
+    load: 0,
     which: "",
     reps: 0,
     sets: 0,
@@ -206,7 +210,7 @@ Deno.test("a sentence nothing came out of is not counted", async () => {
 });
 
 Deno.test("keeps only what can be logged", () => {
-  const kept = (...items: Partial<Told["items"][0]>[]) =>
+  const kept = (...items: Partial<Heard["items"][0]>[]) =>
     cleanTold(told(items), tell).items.map((i) => [i.kind, i.amount]);
   assertEquals(
     kept(
@@ -214,17 +218,56 @@ Deno.test("keeps only what can be logged", () => {
       { amount: 90000 },
       { kind: "habit", which: "Read", amount: 0 },
       { kind: "habit", which: "Something else" },
-      { kind: "set", which: "squat", amount: 82.5, reps: 5 },
-      { kind: "set", which: "squat", amount: 80, reps: 0 },
-      { kind: "set", which: "flying", amount: 80, reps: 5 },
-      { kind: "food", which: " ", amount: 300 },
-      { kind: "weight", amount: 8 },
+      { kind: "set", which: "squat", load: 82.5, reps: 5 },
+      { kind: "set", which: "squat", load: 80, reps: 0 },
+      { kind: "set", which: "flying", load: 80, reps: 5 },
+      { kind: "food", which: " ", kcal: 300 },
+      { kind: "weight", load: 8 },
       { kind: "sleep", amount: 7.5 },
       { kind: "mood", amount: 6 },
     ),
     [["water", 200], ["habit", 0], ["set", 82.5], ["sleep", 7.5]],
   );
   assertEquals(kept(...Array(12).fill({})).length, 8);
+  const missed = (missed: string) =>
+    cleanTold({ ...told(), missed }, tell).missed;
+  assertEquals(missed("tomorrow I'll run"), "tomorrow I'll run");
+  assertEquals(missed('}]} ```json {"items": []}'), tell.text);
+  assertEquals(
+    cleanTold(told([{}, { amount: 0, quote: "some water" }]), tell).missed,
+    "some water",
+  );
+});
+
+Deno.test("weights become kg, and food is its calories", () => {
+  const heard = (pounds: boolean, ...items: Partial<Heard["items"][0]>[]) =>
+    cleanTold(told(items), { ...tell, pounds }).items
+      .map((i) => [i.which, i.amount]);
+  const set = { kind: "set", which: "squat", load: 135, reps: 8 } as const;
+  assertEquals(
+    heard(
+      true,
+      set,
+      { ...set, quote: "squat 135 lbs" },
+      { ...set, quote: "سكوات ١٣٥ كيلو" },
+      { ...set, quote: "squat 135k", which: "Squat", kind: "weight" },
+    ),
+    [["squat", 61.23], ["squat", 61.23], ["squat", 135], ["squat", 135]],
+  );
+  assertEquals(
+    heard(
+      false,
+      set,
+      { kind: "weight", load: 180, quote: "180 pounds" },
+      { kind: "weight", amount: 82.5 },
+      { ...set, load: 0, amount: 3, sets: 3 },
+      { kind: "food", which: "none", quote: "3 dates", amount: 3, kcal: 70 },
+    ),
+    [["squat", 135], ["", 81.6], ["", 82.5], ["squat", 0], ["3 dates", 70]],
+  );
+  // What only the server needs does not reach the app.
+  const [item] = cleanTold(told([{}]), tell).items;
+  assertEquals(["kcal" in item, "load" in item], [false, false]);
 });
 
 Deno.test("a question without answers is no question", () => {
