@@ -178,7 +178,7 @@ class _RecipeScreenState extends State<RecipeScreen> {
     final status = people.mine?.statusOf(_recipe.id);
     final what = await _pick([
       ('change', 'pen', l.changeRecipe, null),
-      if (people.available)
+      if (people.hasRecipes)
         if (status == null)
           ('share', 'whistle', l.shareRecipe, null)
         else ...[

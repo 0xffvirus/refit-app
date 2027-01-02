@@ -35,7 +35,9 @@ The app does not:
 - Our server (hosted by Supabase in the European Union) keeps the name you give, those seven days, and the last letters, goals and programs you send each other. What you switch off is removed at once, and days that are no longer updated are removed after two weeks.
 - When either of you stops, the days and the letters are deleted. If one of you reports the other, we keep a copy of the last letters to look into it.
 
+<!-- Not in the app yet. Put back with SHARED_RECIPES:
 **Recipes for everyone.** This is optional. A recipe you share, with its first photo and the name you give, can be seen by everyone after we have looked at it. You can take it back at any time. To look at recipes, the app sends the words you search for and your language.
+-->
 
 Instead of an account, the app makes a random key that stays on your phone. Our server keeps only a fingerprint of it, and counts how often it was used that day against misuse.
 
@@ -88,7 +90,7 @@ Dibs does not knowingly collect any personal information from children. The opti
 
 ## Data Deletion
 
-You can delete all app data at any time by tapping "Delete everything" in the app's settings. That also deletes your name, what you shared and your recipes from our server. Deleting the app deletes what is on your device; do the above first if you have a coach or shared a recipe.
+You can delete all app data at any time by tapping "Delete everything" in the app's settings. That also deletes your name and everything you shared from our server. Deleting the app deletes what is on your device; do the above first if you have a coach.
 
 What is left on our server is the random installation ID and usage count described above. RevenueCat keeps purchase records under the same random ID. Contact us to have them deleted.
 

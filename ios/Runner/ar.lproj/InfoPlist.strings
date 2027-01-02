@@ -1,6 +1,7 @@
 "CFBundleDisplayName" = "دبس";
 "NSHealthShareUsageDescription" = "يحتاج التطبيق الوصول لبيانات الصحة لمزامنة التغذية والوزن والنوم والخطوات";
 "NSHealthUpdateUsageDescription" = "يحتاج التطبيق لحفظ بيانات التغذية والوزن والنوم والخطوات في تطبيق الصحة";
+"NSPhotoLibraryAddUsageDescription" = "يحفظ دبس صورة تمرينك في صورك حين تطلب ذلك";
 "NSPhotoLibraryUsageDescription" = "يتيح لك دبس اختيار صور لتقدّمك ولوجباتك";
 "NSCameraUsageDescription" = "يستخدم دبس الكاميرا لمسح باركود الأطعمة ولتصوير وجباتك وتقدّمك";
 "NSFaceIDUsageDescription" = "يستخدم التطبيق بصمة الوجه لفتح بياناتك عند تفعيل قفل التطبيق";

@@ -1643,6 +1643,12 @@ class AppLocalizations {
   );
   String get writeToUs => _t('راسلنا', 'Write to us');
   String get version => _t('الإصدار', 'Version');
+  String get yourId => _t('معرّفك', 'Your ID');
+  String get yourIdNote => _t(
+    'اضغط لنسخه إن راسلتنا عن مشترياتك',
+    'Tap to copy it, if you write to us about a purchase',
+  );
+  String get copied => _t('نُسخ', 'Copied');
   String get madeBy => _t('صنعه بهاء نجار', 'Made by Bahaa Najjar');
   String get language => _t('اللغة', 'Language');
   String get languageNote => _t(
@@ -1996,8 +2002,8 @@ class AppLocalizations {
 
   // ── A coach ──
   String get deletePeopleNote => _t(
-    'ويُحذف من خادمنا اسمك وما شاركته ووصفاتك المنشورة.',
-    'Your name, what you shared and the recipes you posted are deleted from our server too.',
+    'ويُحذف من خادمنا اسمك وكل ما شاركته.',
+    'Your name and everything you shared are deleted from our server too.',
   );
   String get deleteNeedsInternet => _t(
     'تعذّر الوصول إلى الخادم لحذف ما عليه، فلم يُحذف شيء. حاول حين يتوفر الإنترنت.',

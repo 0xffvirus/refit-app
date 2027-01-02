@@ -200,6 +200,8 @@ Everything that runs on the phone is free. Dibs Plus only pays for features with
 
 Before releasing it, update the App Store privacy answers and store text (purchases, and photos, sentences, the names of habits and exercises, and weekly averages sent for app functionality; speech recognition by Apple or Google), and test a sandbox purchase, a restore and an expired subscription.
 
+To give somebody Plus for free, yourself included: they copy their ID from About in the app's settings, and you find it under Customers in RevenueCat and grant the entitlement `plus`. Purchases in TestFlight cost nothing either.
+
 Server tests: `cd supabase/functions/refit-ai && deno test`.
 
 ## Coach and shared recipes
@@ -214,6 +216,8 @@ supabase functions deploy dibs-people --no-verify-jwt
 ```
 
 Nobody signs in, so the checks are in the function itself. Try it on the real server, which cleans up after itself: `deno run --allow-net supabase/functions/dibs-people/check.ts <address>`.
+
+That turns on the coach. Shared recipes also need `--dart-define=SHARED_RECIPES=true`, somebody who looks at each one, and their paragraph in `privacy_policy.md`, which is commented out.
 
 **Somebody has to look after it.** In the SQL editor of the project:
 

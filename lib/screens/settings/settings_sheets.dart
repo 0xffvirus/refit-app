@@ -21,7 +21,7 @@ import '../plus/plus_screen.dart';
 import 'backup_screen.dart';
 
 /// A test holds it to the one in pubspec.yaml.
-const appVersion = '1.0.2';
+const appVersion = '2.0.0';
 
 const _issuesUrl = 'https://github.com/0xffvirus/refit-app/issues';
 
@@ -441,6 +441,18 @@ Future<void> showAboutSheet(BuildContext context) {
               onTap: () => launchUrl(Uri.parse(_issuesUrl)),
             ),
             ItemRow(title: l.version, value: appVersion),
+            if (PlusService.instance.available)
+              ItemRow(
+                title: l.yourId,
+                subtitle: l.yourIdNote,
+                onTap: () async {
+                  final id = await PlusService.instance.userId;
+                  await Clipboard.setData(ClipboardData(text: id));
+                  if (!context.mounted) return;
+                  Navigator.pop(context);
+                  showMessage(context, l.copied);
+                },
+              ),
           ],
         ),
         _note(l.madeBy),

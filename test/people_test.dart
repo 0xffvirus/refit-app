@@ -85,7 +85,7 @@ class FakeServer {
   }
 
   People get people =>
-      People(client: MockClient(_answer), endpoint: 'https://x');
+      People(client: MockClient(_answer), endpoint: 'https://x', recipes: true);
 }
 
 Map<String, dynamic> note(
@@ -225,6 +225,17 @@ void main() {
     await people.sync();
     await people.leave();
     expect((people.available, asked), (false, false));
+  });
+
+  test('the coach is there without shared recipes', () {
+    for (final (endpoint, recipes, coach, shared) in [
+      ('https://x', false, true, false),
+      ('https://x', true, true, true),
+      ('', true, false, false),
+    ]) {
+      final people = People(endpoint: endpoint, recipes: recipes);
+      expect((people.available, people.hasRecipes), (coach, shared));
+    }
   });
 
   test('what was known stays without internet', () async {

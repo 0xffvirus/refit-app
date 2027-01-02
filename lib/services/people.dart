@@ -32,9 +32,13 @@ class PeopleException implements Exception {
 /// The address comes from `--dart-define`. Without it nothing of this appears
 /// in the app and nothing is ever sent.
 class People extends ChangeNotifier {
-  People({http.Client? client, String? endpoint})
-    : _client = client ?? http.Client(),
-      _endpoint = endpoint ?? const String.fromEnvironment('PEOPLE_ENDPOINT');
+  People({
+    http.Client? client,
+    String? endpoint,
+    bool recipes = const bool.fromEnvironment('SHARED_RECIPES'),
+  }) : _recipes = recipes,
+       _client = client ?? http.Client(),
+       _endpoint = endpoint ?? const String.fromEnvironment('PEOPLE_ENDPOINT');
 
   static People instance = People();
 
@@ -51,8 +55,13 @@ class People extends ChangeNotifier {
 
   final http.Client _client;
   final String _endpoint;
+  final bool _recipes;
 
   bool get available => _endpoint.isNotEmpty;
+
+  /// Somebody has to look at each recipe first, so they are switched on apart
+  /// from the coach.
+  bool get hasRecipes => available && _recipes;
 
   /// What the server last said. Null before that, and without an account.
   Mine? mine;

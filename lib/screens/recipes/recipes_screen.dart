@@ -82,7 +82,7 @@ class _RecipesScreenState extends State<RecipesScreen> {
       actions: [
         TopIcon('search', l.findRecipe, () => _find(all)),
         TopIcon('mark', l.savedOnes, () => _find(all, saved: true)),
-        if (People.instance.available)
+        if (People.instance.hasRecipes)
           TopIcon(
             'people',
             l.everyonesRecipes,

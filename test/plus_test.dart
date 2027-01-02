@@ -179,6 +179,27 @@ void main() {
     expect(find.text('Thank you. You keep it running.'), findsOneWidget);
   });
 
+  testWidgets('the ID can be copied from About', (tester) async {
+    Object? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') copied = call.arguments;
+        return null;
+      },
+    );
+    await tester.pumpWidget(refit(const SettingsScreen()));
+    await settle(tester);
+    await tester.ensureVisible(find.text('About'));
+    await tester.tap(find.text('About'));
+    await settle(tester);
+    await tester.ensureVisible(find.text('Your ID'));
+    await tester.tap(find.text('Your ID'));
+    await settle(tester);
+    expect(copied, {'text': 'user'});
+    expect(find.text('Copied'), findsOneWidget);
+  });
+
   testWidgets('Plus can be paid by the month', (tester) async {
     tester.view
       ..physicalSize = const Size(393, 1100)

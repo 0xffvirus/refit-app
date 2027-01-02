@@ -26,6 +26,8 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
@@ -38,6 +40,8 @@
 	<string>This app needs to save nutrition, weight, sleep, and steps data to the Health app.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Dibs listens only while you tell it what you did, after you tap the microphone.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Dibs saves the picture of your workout to your photos when you ask it to.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Dibs lets you choose photos of your progress and your meals.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
