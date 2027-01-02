@@ -323,6 +323,7 @@ async function show() {
 
 async function go(name) {
   open = name;
+  scrollTo(0, 0);
   document.body.dataset.world = name;
   for (const b of nav.querySelectorAll("button[value]")) {
     if (b.value === name) b.setAttribute("aria-current", "page");

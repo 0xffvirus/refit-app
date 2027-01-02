@@ -231,6 +231,8 @@ A web page for the owner of the app, in `admin/` (plain files, no build), with i
 
 `/` is the page where somebody uses a code, and `/panel` the panel. A code is typed there and never in the app, because Apple does not allow an app to unlock things with codes of its own (guideline 3.1.1). Plus is given in RevenueCat to the ID from About, so it works with every version that has Plus, and is gone after installing the app again.
 
+On an iPhone, open `/panel` in Safari and choose Share, Add to Home Screen. Tapping a section again loads it again.
+
 There is one admin, and the key is the account. Only its hash is on the server:
 
 ```bash
