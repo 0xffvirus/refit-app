@@ -73,7 +73,7 @@ This data is stored in a local database on your device. You can export a backup 
 
 ## Apple HealthKit
 
-Dibs may request access to Apple HealthKit to read and write health data including nutrition, weight, sleep, and step count. This data is:
+Dibs may request access to Apple HealthKit to read your nutrition, weight, sleep, steps and workouts, and your height, date of birth and sex so that you don't have to type them, and to write the water you log. The first time, it reads the last year. What other apps and devices, such as Whoop, Oura or Garmin, put in Apple Health is read from there; Dibs does not connect to them. This data is:
 
 - Only accessed with your explicit permission
 - Used to sync information between Dibs and the Health app on your device

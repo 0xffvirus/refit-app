@@ -187,6 +187,7 @@ class _BackupScreenState extends State<BackupScreen>
         context.read<WaterProvider>().initialize(),
         context.read<FoodProvider>().load(),
         context.read<WorkoutProvider>().load(),
+        context.read<FitnessProvider>().loadHealthWorkouts(),
         context.read<RecipeProvider>().load(),
       ]);
       await _findBefore();

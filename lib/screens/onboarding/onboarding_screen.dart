@@ -19,6 +19,7 @@ import '../../providers/locale_provider.dart';
 import '../../providers/water_provider.dart';
 import '../../services/database_service.dart';
 import '../../services/fasting_service.dart';
+import '../../services/health_service.dart';
 import '../../services/plus_service.dart';
 import '../../services/sounds.dart';
 import '../../utils/dates.dart';
@@ -60,6 +61,7 @@ enum _Step {
   hello,
   name,
   cares,
+  health,
   gender,
   age,
   height,
@@ -98,10 +100,19 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   double _value = 0;
   bool _first = false, _busy = false;
 
+  /// What Apple Health answered, so it is not asked again.
+  final _known = <_Step>{};
+
+  /// The last weight in Apple Health. Only where the wheel starts, because
+  /// people weigh something else by now.
+  double? _lastKg;
+
   /// Only what changes something for this person.
   List<_Step> get _steps => [
     for (final step in _Step.values)
       if (switch (step) {
+        _Step.health => HealthService().isSupported,
+        _Step.gender || _Step.age || _Step.height => !_known.contains(step),
         _Step.moves => _has('water') || _has('food'),
         _Step.aim => _has('food') && !_you.young,
         _Step.tell => PlusService.instance.hasAi,
@@ -153,7 +164,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         _value = lengthShown(_you.cm ?? 170).roundToDouble();
         _pet.be(Habitually.hold, item: 'tape');
       case _Step.weight:
-        _value = massShown(_you.kg ?? 70).roundToDouble();
+        _value = massShown(_you.kg ?? _lastKg ?? 70).roundToDouble();
         _pet.be(Habitually.hold, item: 'scales');
       case _Step.moves:
         _pet.be(Habitually.run);
@@ -164,7 +175,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
           ..x = 262
           ..flip = true
           ..be(Habitually.idle);
-      case _Step.tell:
+      case _Step.health || _Step.tell:
         _pet.be(Habitually.idle);
       case _Step.cares || _Step.plan || _Step.lift || _Step.more:
         _pet.be(Habitually.idle);
@@ -206,6 +217,35 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         _you.kg = value == null ? null : massStored(value);
     }
   });
+
+  /// Takes what Apple Health knows. The past itself comes in once the app is
+  /// open, because it can take a minute.
+  Future<void> _connect() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final health = HealthService();
+    try {
+      if (await health.requestPermissions()) {
+        await health.setEnabled(true);
+        final about = await health.about();
+        _you
+          ..gender = about.gender ?? _you.gender
+          ..age = about.age ?? _you.age
+          ..cm = about.cm ?? _you.cm;
+        _lastKg = about.kg;
+        _known.addAll([
+          if (about.gender != null) _Step.gender,
+          if (about.age != null) _Step.age,
+          if (about.cm != null) _Step.height,
+        ]);
+      }
+    } catch (e) {
+      debugPrint('Apple Health not read: $e');
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+    _next();
+  }
 
   Future<void> _setUnits(bool us) async {
     final cm = lengthStored(_value);
@@ -381,7 +421,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
   World get _world => switch (_step) {
     _Step.hello || _Step.age => World.calm,
-    _Step.name => World.done,
+    _Step.name || _Step.health => World.done,
     _Step.gender || _Step.moves || _Step.lift => World.move,
     _Step.height => World.water,
     _Step.weight => World.calm,
@@ -394,6 +434,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     _Step.hello => (l.hello, l.aboutAMinute),
     _Step.name => (l.whatsYourName, ''),
     _Step.cares => (l.whatMatters, ''),
+    _Step.health => (l.bringItIn, l.bringItInNote),
     _Step.gender => (l.manOrWoman, l.fitsYou),
     _Step.age => (l.howOld, ''),
     _Step.height => (l.howTall, ''),
@@ -560,7 +601,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         );
     final stage = Expanded(child: _Stage(_pet));
     return switch (_step) {
-      _Step.hello => [stage],
+      _Step.hello || _Step.health => [stage],
       _Step.name => [padded(_nameField(l, world)), stage],
       _Step.cares => [
         padded(
@@ -785,6 +826,24 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       _Step.cares => lime(
         _care.isEmpty ? l.pickOne : l.next,
         _care.isEmpty ? null : _next,
+      ),
+      _Step.health => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 6,
+        children: [
+          BigButton(
+            _busy ? l.oneMoment : l.connectHealth,
+            onPressed: _busy ? null : _connect,
+          ),
+          BigButton(
+            l.startFresh,
+            quiet: true,
+            small: true,
+            color: world.field,
+            onPressed: _busy ? null : _next,
+          ),
+        ],
       ),
       _Step.gender => leave(() => _you.gender = null),
       _Step.age || _Step.height || _Step.weight => turned(),

@@ -269,6 +269,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     await Future.wait([
       _habits.initialize(),
       _fitness.initialize(),
+      _fitness.loadHealthWorkouts(),
       _water.initialize(),
       _food.load(),
     ]);

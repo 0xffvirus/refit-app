@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../l10n/app_localizations.dart';
+import '../../providers/fitness_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../utils/app_theme.dart';
 import '../../utils/number_input.dart';
@@ -23,6 +24,7 @@ class PastWorkoutsScreen extends StatelessWidget {
         if (w.finishedAt != null) w,
     ];
     final records = provider.records;
+    final others = context.watch<FitnessProvider>().healthWorkouts;
     return Scaffold(
       appBar: AppBar(title: Text(l.pastWorkouts)),
       // shortcut: every row is built at once, use slivers when someone has
@@ -83,6 +85,29 @@ class PastWorkoutsScreen extends StatelessWidget {
                   ),
               ],
             ),
+          if (others.isNotEmpty) ...[
+            SectionLabel(
+              l.listed([
+                '\u2068${l.appleHealth}\u2069',
+                l.workoutCount(others.length),
+              ]),
+            ),
+            Panel.rows(
+              children: [
+                // shortcut: only the last 50 are shown, add pages when someone
+                // wants to look further back.
+                for (final w in others.take(50))
+                  ItemRow(
+                    title: l.activity(w.kind),
+                    subtitle: l.shortDate(w.startedAt),
+                    trailing: Text(
+                      l.minutes(w.minutes),
+                      style: const TextStyle(color: AppColors.textSecondary),
+                    ),
+                  ),
+              ],
+            ),
+          ],
         ],
       ),
     );

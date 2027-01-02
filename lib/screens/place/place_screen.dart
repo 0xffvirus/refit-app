@@ -8,6 +8,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/habit.dart';
 import '../../pet/pet.dart';
 import '../../pet/pet_view.dart';
+import '../../providers/fitness_provider.dart';
 import '../../providers/food_provider.dart';
 import '../../providers/habit_provider.dart';
 import '../../providers/water_provider.dart';
@@ -269,6 +270,8 @@ class _PlaceScreenState extends State<PlaceScreen>
         ...days(Room.gym),
         for (final w in workouts)
           if (w.finishedAt != null) dateKey(w.date),
+        for (final w in context.watch<FitnessProvider>().healthWorkouts)
+          dateKey(w.startedAt),
       }.length,
       days: {for (final h in habits.habits) ...habits.doneDates(h.id)}.length,
       foods: [

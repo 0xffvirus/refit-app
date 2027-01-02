@@ -1,5 +1,5 @@
 "CFBundleDisplayName" = "Dibs";
-"NSHealthShareUsageDescription" = "This app needs access to your health data to sync nutrition, weight, sleep, and steps.";
+"NSHealthShareUsageDescription" = "Dibs reads your sleep, workouts, steps, weight and food, and your height, age and sex, so you don’t start from zero.";
 "NSHealthUpdateUsageDescription" = "This app needs to save nutrition, weight, sleep, and steps data to the Health app.";
 "NSPhotoLibraryAddUsageDescription" = "Dibs saves the picture of your workout to your photos when you ask it to.";
 "NSPhotoLibraryUsageDescription" = "Dibs lets you choose photos of your progress and your meals.";

@@ -1648,7 +1648,10 @@ class AppLocalizations {
 
   // ── Settings ──
   String get comesInFromHealth =>
-      _t('الخطوات والوزن والنوم والأكل', 'Steps, weight, sleep and food');
+      _t(
+    'النوم والتمارين والخطوات والوزن والأكل',
+    'Sleep, workouts, steps, weight and food',
+  );
   String get fastingDesc =>
       _t('رمضان وأيام القضاء', 'Ramadan, days to make up');
   String get you => _t('أنت', 'You');
@@ -1702,9 +1705,49 @@ class AppLocalizations {
       _t('اربطه بصحة Apple', 'Share with Apple Health');
   String get syncing => _t('جاري المزامنة…', 'Syncing…');
   String get healthIn => _t(
-    'يأتي منها: الخطوات والوزن والنوم والأكل.',
-    'Comes in: steps, weight, sleep and food.',
+    'يأتي منها: النوم والتمارين والخطوات والوزن والأكل. وفي المرة الأولى سنة كاملة مما مضى.',
+    'Comes in: sleep, workouts, steps, weight and food. The first time, your whole last year.',
   );
+  String get healthFrom => _t(
+    'عندك Whoop أو Oura أو Garmin؟ شغّل صحة Apple من داخل تطبيقه، فيصل ما يسجّله إلى هنا.',
+    'Whoop, Oura or Garmin? Switch on Apple Health inside its own app, and what it records comes in here.',
+  );
+  String get bringItIn => _t('أحضر ما عندك.', 'Bring what you have.');
+  String get bringItInNote => _t(
+    'عندك ساعة أو Whoop أو Oura أو Garmin؟ يحضر دبس سنتك الأخيرة من صحة Apple، فلا تبدأ من الصفر. شغّل صحة Apple من داخل تطبيقها أولاً.',
+    'A watch, Whoop, Oura or Garmin? Dibs brings in your last year from Apple Health, so you don’t start from zero. Switch on Apple Health in their app first.',
+  );
+  String get connectHealth => _t('اربط صحة Apple', 'Connect Apple Health');
+  String get startFresh => _t('ابدأ من جديد', 'Start fresh');
+
+  /// A workout from Apple Health, by the name it has there.
+  String activity(String kind) => switch (kind) {
+    'running' => _t('جري', 'Running'),
+    'walking' => _t('مشي', 'Walking'),
+    'hiking' => _t('مشي في الطبيعة', 'Hiking'),
+    'biking' => _t('دراجة', 'Cycling'),
+    'swimming' => _t('سباحة', 'Swimming'),
+    'rowing' => _t('تجديف', 'Rowing'),
+    'elliptical' => _t('جهاز الإليبتيكال', 'Elliptical'),
+    'stair_climbing' || 'stairs' || 'step_training' => _t('درج', 'Stairs'),
+    'traditional_strength_training' ||
+    'functional_strength_training' => _t('تمارين قوة', 'Strength training'),
+    'core_training' => _t('تمارين البطن', 'Core training'),
+    'high_intensity_interval_training' => _t('تمارين متقطعة', 'HIIT'),
+    'cross_training' || 'mixed_cardio' => _t('تمارين متنوعة', 'Mixed training'),
+    'yoga' => _t('يوغا', 'Yoga'),
+    'pilates' => _t('بيلاتس', 'Pilates'),
+    'flexibility' => _t('إطالة', 'Stretching'),
+    'boxing' || 'kickboxing' => _t('ملاكمة', 'Boxing'),
+    'martial_arts' => _t('فنون قتالية', 'Martial arts'),
+    'jump_rope' => _t('نط الحبل', 'Jump rope'),
+    'soccer' => _t('كرة قدم', 'Football'),
+    'basketball' => _t('كرة سلة', 'Basketball'),
+    'volleyball' => _t('كرة طائرة', 'Volleyball'),
+    'tennis' => _t('تنس', 'Tennis'),
+    'badminton' => _t('ريشة', 'Badminton'),
+    _ => _t('تمرين', 'Workout'),
+  };
   String get healthOut => _t(
     'يذهب إليها: الماء الذي تسجّله هنا.',
     'Goes out: the water you log here.',

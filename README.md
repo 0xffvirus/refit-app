@@ -246,7 +246,7 @@ The store texts are in `appstore_listing.md` and `appstore_listing_ar.md`.
 
 ## Platform Notes
 
-- **iOS:** Health sync (nutrition, weight, sleep, steps read; water write) uses Apple HealthKit. Usage descriptions are declared in `ios/Runner/Info.plist`; enable the HealthKit capability in Xcode before building. The camera and photo library are used for barcodes, progress photos and meal estimates, and the microphone and speech recognition for telling the app what you did.
+- **iOS:** Health sync (nutrition, weight, sleep, steps, workouts, height, age and sex read; water write) uses Apple HealthKit. Usage descriptions are declared in `ios/Runner/Info.plist`; enable the HealthKit capability in Xcode before building. The camera and photo library are used for barcodes, progress photos and meal estimates, and the microphone and speech recognition for telling the app what you did.
 - **Android:** Health sync is not available — Health Connect is not integrated, so the Apple Health section is hidden and all fitness data is entered manually. Water reminders request the notification permission (Android 13+) and use inexact scheduling, so no exact-alarm permission is needed; they are restored after a reboot.
 - **Storage:** sqflite on the phone. Product search, Dibs Plus, a coach, shared recipes and usage counts use the internet.
 

@@ -14,6 +14,7 @@ import '../models/daily_log.dart';
 import '../models/fitness_week.dart';
 import '../models/nutrition_entry.dart';
 import '../models/weight_entry.dart';
+import '../models/health_workout.dart';
 import '../models/weekly_assessment.dart';
 import '../models/body_measurement.dart';
 import '../models/water_entry.dart';
@@ -26,7 +27,7 @@ import 'backup_codec.dart';
 import 'photo_store.dart';
 
 const _databaseName = 'habit_game.db';
-const _databaseVersion = 12;
+const _databaseVersion = 13;
 
 // Layout of a backup zip.
 const _backupJsonName = 'backup.json';
@@ -266,6 +267,7 @@ class DatabaseService {
     await _addVersion10(db);
     await _addVersion11(db);
     await _addVersion12(db);
+    await _addVersion13(db);
   }
 
   /// Habit schedules, the food diary, workouts and fasting days.
@@ -430,7 +432,18 @@ class DatabaseService {
     if (oldVersion < 10) await _addVersion10(db);
     if (oldVersion < 11) await _addVersion11(db);
     if (oldVersion < 12) await _addVersion12(db);
+    if (oldVersion < 13) await _addVersion13(db);
   }
+
+  /// Workouts from Apple Health.
+  Future<void> _addVersion13(Database db) => db.execute('''
+    CREATE TABLE health_workouts (
+      id TEXT PRIMARY KEY,
+      kind TEXT NOT NULL,
+      started_at TEXT NOT NULL,
+      ended_at TEXT NOT NULL
+    )
+  ''');
 
   /// When a night began and ended, how it was, and who wrote it down. Older
   /// rows count as typed by hand, so health sync never overwrites them.
@@ -1023,6 +1036,29 @@ class DatabaseService {
     await db.delete('workout_sets', where: 'id = ?', whereArgs: [id]);
   }
 
+  /// Newest first.
+  Future<List<HealthWorkout>> fetchHealthWorkouts() async {
+    final db = await database;
+    final rows = await db.query('health_workouts', orderBy: 'started_at DESC');
+    return rows.map(HealthWorkout.fromMap).toList();
+  }
+
+  /// A workout that a watch and a band both wrote down is kept once.
+  Future<void> addHealthWorkouts(List<HealthWorkout> workouts) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      for (final row in workouts.map((w) => w.toMap())) {
+        final there = await txn.query(
+          'health_workouts',
+          where: 'id = ? OR (started_at < ? AND ended_at > ?)',
+          whereArgs: [row['id'], row['ended_at'], row['started_at']],
+          limit: 1,
+        );
+        if (there.isEmpty) await txn.insert('health_workouts', row);
+      }
+    });
+  }
+
   Future<Program?> fetchProgram() async {
     final db = await database;
     final rows = await db.query('program');
@@ -1189,12 +1225,15 @@ class DatabaseService {
 
   // ── Step Entries ──
 
-  Future<void> upsertStepEntry(StepEntry entry) async {
+  /// Without [replace], a day that has steps keeps them.
+  Future<void> upsertStepEntry(StepEntry entry, {bool replace = true}) async {
     final db = await database;
     await db.insert(
       'step_entries',
       entry.toMap(),
-      conflictAlgorithm: ConflictAlgorithm.replace,
+      conflictAlgorithm: replace
+          ? ConflictAlgorithm.replace
+          : ConflictAlgorithm.ignore,
     );
   }
 

@@ -253,6 +253,7 @@ class _HealthState extends State<_Health> {
           ],
         ),
         _note(l.healthIn),
+        _note(l.healthFrom),
         _note(l.healthOut),
         _note(l.healthNote),
       ],

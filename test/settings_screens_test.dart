@@ -22,6 +22,7 @@ import 'package:habit_game/services/database_service.dart';
 import 'package:habit_game/services/fasting_service.dart';
 import 'package:habit_game/services/notification_service.dart';
 import 'package:habit_game/services/pet_service.dart';
+import 'package:habit_game/services/health_service.dart';
 import 'package:habit_game/services/plus_service.dart';
 import 'package:habit_game/services/sounds.dart';
 import 'package:habit_game/widgets/ui.dart';
@@ -67,6 +68,38 @@ class _Picker extends FilePicker {
     bool readSequential = false,
   }) async =>
       FilePickerResult([PlatformFile(name: 'x.zip', size: 1, path: path)]);
+}
+
+const KnownAbout nobody = (gender: null, age: null, cm: null, kg: null);
+
+/// An iPhone that says yes, and knows [known].
+class FakeHealth extends HealthService {
+  final KnownAbout known;
+  bool synced = false;
+
+  FakeHealth(this.known) : super.only();
+
+  @override
+  bool get isSupported => true;
+
+  @override
+  Future<bool> requestPermissions() async => true;
+
+  @override
+  Future<KnownAbout> about() async => known;
+
+  @override
+  Future<void> sync() async => synced = true;
+
+  /// The past comes in once the app is open and has loaded its own.
+  Future<void> comesIn(WidgetTester tester) async {
+    for (var i = 0; i < 20 && !synced; i++) {
+      await settle(tester);
+    }
+    expect(synced, isTrue);
+    await settle(tester);
+    await settle(tester);
+  }
 }
 
 void main() {
@@ -421,6 +454,45 @@ void main() {
     expect(you.onboardingSeen, isTrue);
   });
 
+  testWidgets('Apple Health answers what it knows in the first run', (
+    tester,
+  ) async {
+    final was = HealthService.instance;
+    final health = FakeHealth((
+      gender: Gender.female,
+      age: 31,
+      cm: null,
+      kg: 64,
+    ));
+    HealthService.instance = health;
+    addTearDown(() => HealthService.instance = was);
+    await show(tester, const OnboardingScreen());
+    await press(tester, find.text('English'));
+    await press(tester, find.text('I’d rather not say'));
+    await press(tester, find.text('Water'));
+    await press(tester, find.text('Next'));
+    await press(tester, find.text('Connect Apple Health'));
+    expect(
+      await tester.runAsync(() => HealthService.instance.isEnabled),
+      isTrue,
+    );
+
+    // It knows everything but the height, and the weight is only offered.
+    expect(find.text('How tall are you?'), findsOneWidget);
+    await press(tester, find.text('Next'));
+    expect(find.text('What do you weigh?'), findsOneWidget);
+    await press(tester, find.text('Next'));
+    await press(tester, find.text('Some'));
+    await press(tester, find.text('Skip'));
+    await arrive(tester, find.byType(MainShell));
+    final you = await tester.runAsync(DatabaseService().fetchUserProfile);
+    expect(
+      (you!.gender, you.age, you.heightCm, you.weightKg),
+      (Gender.female, 31, 170, 64),
+    );
+    await health.comesIn(tester);
+  });
+
   testWidgets('nothing has to be said in the first run', (tester) async {
     final context = await show(tester, const OnboardingScreen());
     await press(tester, find.text('English'));
@@ -472,6 +544,10 @@ void main() {
       final plus = PlusService.instance;
       PlusService.instance = FakePlus()..freeDays = 7;
       addTearDown(() => PlusService.instance = plus);
+      final was = HealthService.instance;
+      final health = FakeHealth(nobody);
+      HealthService.instance = health;
+      addTearDown(() => HealthService.instance = was);
       final context = await show(
         tester,
         const OnboardingScreen(),
@@ -490,6 +566,7 @@ void main() {
         await go(care);
       }
       await go(l.next);
+      await go(l.connectHealth);
       await go(l.genderLabels.last);
       for (var i = 0; i < 3; i++) {
         await go(l.next);
@@ -506,6 +583,7 @@ void main() {
       await arrive(tester, find.text(l.freeThen(7, r'$20')));
       await go(l.notNow);
       await arrive(tester, find.byType(MainShell));
+      await health.comesIn(tester);
     });
   }
 
