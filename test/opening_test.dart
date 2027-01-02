@@ -1,3 +1,4 @@
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:habit_game/art/brand.dart';
@@ -18,6 +19,26 @@ void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     await DatabaseService.resetForTesting(path: inMemoryDatabasePath);
+  });
+
+  testWidgets('the ears of the name are joined to its letters', (tester) async {
+    await tester.pumpWidget(
+      const Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(child: Wordmark(arabic: false, height: 785)),
+      ),
+    );
+    final recorder = ui.PictureRecorder();
+    tester
+        .widget<CustomPaint>(find.byType(CustomPaint))
+        .painter!
+        .paint(Canvas(recorder), const Size(1440, 785));
+    final image = recorder.endRecording().toImageSync(1440, 785);
+    final pixels = (await tester.runAsync(image.toByteData))!;
+    // Where the ears reach into the d and the b.
+    for (final x in [260, 720]) {
+      expect(pixels.getUint8((420 * 1440 + x) * 4 + 3), 255);
+    }
   });
 
   testWidgets('the symbol wakes up, and then the app is there', (tester) async {
