@@ -1,7 +1,7 @@
 import '../../models/habit.dart';
 import '../../utils/dates.dart';
 
-enum AskKind { letter, ramadan, start, plan, water, habit, meal }
+enum AskKind { letter, ramadan, start, week, plan, water, habit, workout, meal }
 
 /// One question of the day.
 class Ask {
@@ -31,7 +31,10 @@ const _mealHours = {
 /// [again] holds what was put off: the time to ask again, or null for not
 /// today. [undone] are the habits still to do. [iftar] is set on a day that is
 /// fasted. [letter] is when a coach, or somebody coached, wrote, and [plan] when
-/// there is another number to eat by.
+/// there is another number to eat by. [week] is when there is no week of
+/// training yet, and [workout] when today has one that is not done.
+///
+/// Of a part that is hidden nothing is needed, so it is not asked about.
 DayPlan planDay({
   required DateTime now,
   required DateTime today,
@@ -43,6 +46,8 @@ DayPlan planDay({
   bool letter = false,
   bool ramadan = false,
   bool plan = false,
+  bool week = false,
+  bool workout = false,
   Map<String, DateTime?> again = const {},
 }) {
   final asks = <Ask>[];
@@ -69,6 +74,7 @@ DayPlan planDay({
   if (letter) add(const Ask(AskKind.letter));
   if (ramadan) add(const Ask(AskKind.ramadan));
   if (!hasHabits) add(const Ask(AskKind.start));
+  if (week) add(const Ask(AskKind.week));
   if (plan) add(const Ask(AskKind.plan));
   if (needsWater) add(const Ask(AskKind.water), iftar);
   for (final habit in undone) {
@@ -80,6 +86,7 @@ DayPlan planDay({
           : DateTime(today.year, today.month, today.day, 0, minutes),
     );
   }
+  if (workout) add(const Ask(AskKind.workout));
 
   if (iftar != null) {
     if (!mealsLogged.contains('iftar')) {

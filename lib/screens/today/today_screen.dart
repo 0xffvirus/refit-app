@@ -4,19 +4,24 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../art/drawing.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/food_entry.dart';
 import '../../models/habit.dart';
+import '../../models/program.dart';
 import '../../providers/fitness_provider.dart';
 import '../../providers/food_provider.dart';
 import '../../providers/habit_provider.dart';
 import '../../providers/water_provider.dart';
+import '../../providers/workout_provider.dart';
 import '../../services/database_service.dart';
 import '../../services/fasting_service.dart';
+import '../../services/parts.dart';
 import '../../services/people.dart';
 import '../../services/plus_service.dart';
 import '../../utils/dates.dart';
 import '../../utils/dishes.dart';
+import '../../utils/exercises.dart';
 import '../../utils/food_art.dart';
 import '../../utils/habit_icons.dart';
 import '../../utils/number_input.dart';
@@ -31,7 +36,10 @@ import '../food/add_food_screen.dart';
 import '../habit_tracker/habit_editor_screen.dart';
 import '../place/place_screen.dart';
 import '../progress/plan_screen.dart';
+import '../settings/settings_screen.dart';
 import '../water_tracker/water_tracking_screen.dart' show vesselFor;
+import '../workout/live_screen.dart';
+import '../workout/new_program_screen.dart';
 import 'ask.dart';
 import 'ask_card.dart';
 import 'day_sheet.dart';
@@ -40,6 +48,14 @@ import 'rest_card.dart';
 
 /// The meals Home asks about.
 const _meals = ['breakfast', 'lunch', 'dinner', 'iftar'];
+
+/// The day of the program that [now] has, as long as it is not done. Null on a
+/// day of rest.
+DayKind? _training(WorkoutProvider workouts, DateTime now) =>
+    switch (workouts.program?.on(now)) {
+      null || DayKind.rest => null,
+      final kind => workouts.finishedOn(now) == null ? kind : null,
+    };
 
 /// Home: the pet asks one thing at a time. The bar at the top opens the whole
 /// day.
@@ -186,23 +202,35 @@ class _TodayScreenState extends State<TodayScreen> {
     final water = context.read<WaterProvider>();
     final food = context.read<FoodProvider>();
     final fasting = context.read<FastingService>();
+    final workouts = context.read<WorkoutProvider>();
+    final shows = context.read<Parts>().shows;
+    final workout = shows(AppPart.workout) && _training(workouts, now) != null;
     return planDay(
       now: now,
       today: today,
       iftar: fasting.isFastDay(today) ? fasting.timesFor(today).iftar : null,
-      hasHabits: habits.habits.isNotEmpty,
+      hasHabits: habits.habits.isNotEmpty || !shows(AppPart.habits),
       undone: [
-        for (final h in habits.habitsFor(today))
-          if (habits.isLeftOn(h, today)) h,
+        if (shows(AppPart.habits))
+          for (final h in habits.habitsFor(today))
+            // The workout itself is the better question.
+            if (habits.isLeftOn(h, today) && !(workout && h.icon == 'gym')) h,
       ],
-      needsWater: water.totalMl < water.dailyGoalMl,
+      needsWater: shows(AppPart.water) && water.totalMl < water.dailyGoalMl,
       // Another day may be open in the food diary.
-      mealsLogged: isSameDay(food.date, today)
+      mealsLogged: shows(AppPart.food) && isSameDay(food.date, today)
           ? {for (final e in food.entries) e.meal}
           : _meals.toSet(),
       letter: People.instance.hasPost,
-      ramadan: _ramadan && !fasting.ramadan,
-      plan: _news && !PlusService.instance.locked,
+      ramadan: _ramadan && !fasting.ramadan && shows(AppPart.fasting),
+      plan: _news && !PlusService.instance.locked && shows(AppPart.food),
+      // Who never said that they train is not asked to.
+      week:
+          shows(AppPart.workout) &&
+          context.read<Parts>().chosen &&
+          workouts.loaded &&
+          workouts.program == null,
+      workout: workout,
       again: _again,
     );
   }
@@ -253,6 +281,39 @@ class _TodayScreenState extends State<TodayScreen> {
           yes: l.pickHabit,
           later: l.later,
           options: const [(art: 'plant', size: 1, name: '', note: '', yes: '')],
+          throwable: false,
+        );
+      case AskKind.week:
+        return AskFace(
+          world: World.move,
+          question: l.makeYourWeek,
+          note: l.makeYourWeekNote,
+          yes: l.start,
+          later: l.later,
+          options: const [
+            (art: 'dumbbell', size: 1, name: '', note: '', yes: ''),
+          ],
+          throwable: false,
+        );
+      case AskKind.workout:
+        final workouts = context.read<WorkoutProvider>();
+        // Brought back by Undo it may have been done by now.
+        final kind = _training(workouts, widget.clock()) ?? DayKind.full;
+        final items = workouts.program?.listOf(kind) ?? const [];
+        return AskFace(
+          world: World.move,
+          question: l.askWorkout(kind),
+          note: items.isEmpty
+              ? ''
+              : l.workoutAhead(
+                  items.length,
+                  exerciseName(items.first.exercise, arabic: l.isArabic),
+                ),
+          yes: workouts.active == null ? l.start : l.resume,
+          later: l.later,
+          options: const [
+            (art: 'dumbbell', size: 1, name: '', note: '', yes: ''),
+          ],
           throwable: false,
         );
       case AskKind.water:
@@ -369,6 +430,15 @@ class _TodayScreenState extends State<TodayScreen> {
           context,
           MaterialPageRoute(builder: (_) => const HabitEditorScreen()),
         );
+        return null;
+      case AskKind.week:
+        await Navigator.push<void>(
+          context,
+          MaterialPageRoute(builder: (_) => const NewProgramScreen()),
+        );
+        return null;
+      case AskKind.workout:
+        await openWorkout(context);
         return null;
       case AskKind.water:
         final water = context.read<WaterProvider>();
@@ -505,6 +575,8 @@ class _TodayScreenState extends State<TodayScreen> {
     final habits = context.watch<HabitProvider>();
     final water = context.watch<WaterProvider>();
     final food = context.watch<FoodProvider>();
+    final workouts = context.watch<WorkoutProvider>();
+    final shows = context.watch<Parts>().shows;
     context.watch<FastingService>();
     final now = widget.clock();
     final today = FastingService.instance.dayOf(now);
@@ -534,17 +606,25 @@ class _TodayScreenState extends State<TodayScreen> {
     final card = _card;
     final next = plan?.now.where((a) => a.id != card?.ask.id).firstOrNull;
     final nextFace = next == null ? null : _face(next, l, today);
-    final done =
-        ready &&
+    final goals = [
+      if (shows(AppPart.habits))
         habits.habits.isNotEmpty &&
-        habits.habitsFor(today).every((h) => !habits.isLeftOn(h, today)) &&
-        water.goalReached;
+            habits.habitsFor(today).every((h) => !habits.isLeftOn(h, today)),
+      if (shows(AppPart.water)) water.goalReached,
+      if (shows(AppPart.workout))
+        if (workouts.finishedOn(now) != null)
+          true
+        else if (_training(workouts, now) != null)
+          false,
+    ];
+    final done = ready && goals.isNotEmpty && goals.every((reached) => reached);
     final resting = card == null && ready;
     if (ready &&
         _partied != null &&
         _partied != _day &&
         !_busy &&
         _leaving.isEmpty &&
+        shows(AppPart.habits) &&
         habits.isDayDone(today) &&
         TickerMode.valuesOf(context).enabled &&
         ModalRoute.of(context)!.isCurrent) {
@@ -682,8 +762,12 @@ class _Next extends StatelessWidget {
   );
 }
 
-/// Water, food and habits so far. Opens the whole day.
+/// What was done so far, a bar for each part, which opens the whole day. The
+/// settings are beside it.
 class _DayBar extends StatelessWidget {
+  /// More would be too narrow to read.
+  static const _most = 3;
+
   final DateTime Function() clock;
 
   const _DayBar({required this.clock});
@@ -691,59 +775,127 @@ class _DayBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final world = World.of(context);
+    final shows = context.watch<Parts>().shows;
     final water = context.watch<WaterProvider>();
     final food = context.watch<FoodProvider>();
     final habits = context.watch<HabitProvider>();
-    final target =
-        context.watch<FitnessProvider>().macroTargets['calories'] ?? 0;
+    final workouts = context.watch<WorkoutProvider>();
+    final fitness = context.watch<FitnessProvider>();
+    final target = fitness.macroTargets['calories'] ?? 0;
     final today = habits.today;
     final List<Habit> due = habits.habitsFor(today);
     final done = habits.completedCountForDate(today);
-    return Pressable(
-      label:
-          '${l.seeWholeDay}. ${l.water} ${l.mlAmount(water.totalMl)}, '
-          '${l.food} ${formatNumber(food.total.calories)} ${l.kcal}, '
-          '${l.habits} ${l.doneOf(done, due.length)}',
-      onTap: () => showDaySheet(context, clock: clock),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 114,
-            child: FillBar(
-              value: water.percentage,
-              text: '${formatNumber(water.totalMl)} ${l.ml}',
-              world: World.water,
-              radius: const BorderRadiusDirectional.horizontal(
-                start: Radius.circular(18),
-                end: Radius.circular(6),
+    final sunday = sundayOf(clock());
+    final trained = [
+      for (var d = 0; d < 7; d++)
+        if (workouts.finishedOn(addDays(sunday, d)) != null) d,
+    ].length;
+    final planned =
+        workouts.program?.days.where((d) => d != DayKind.rest).length ?? 0;
+    final bars = <({double value, String text, String said, World world})>[
+      if (shows(AppPart.water))
+        (
+          value: water.percentage,
+          text: '${formatNumber(water.totalMl)} ${l.ml}',
+          said: '${l.water} ${l.mlAmount(water.totalMl)}',
+          world: World.water,
+        ),
+      if (shows(AppPart.food))
+        (
+          value: target > 0 ? food.total.calories / target : 0,
+          text: '${formatNumber(food.total.calories)} ${l.kcal}',
+          said: '${l.food} ${formatNumber(food.total.calories)} ${l.kcal}',
+          world: World.food,
+        ),
+      if (shows(AppPart.habits))
+        (
+          value: due.isEmpty ? 0 : done / due.length,
+          text: due.isEmpty ? l.habits : l.doneOf(done, due.length),
+          said: '${l.habits} ${l.doneOf(done, due.length)}',
+          world: World.done,
+        ),
+      if (shows(AppPart.workout))
+        (
+          value: planned == 0 ? 0 : trained / planned,
+          text: planned == 0 ? l.workout : l.timesThisWeek(trained, planned),
+          said:
+              '${l.workout} '
+              '${planned == 0 ? '' : l.timesThisWeek(trained, planned)}',
+          world: World.move,
+        ),
+      if (shows(AppPart.body))
+        (
+          value: fitness.todaySteps / max(1, fitness.stepGoal),
+          text: '${formatNumber(fitness.todaySteps)} ${l.step}',
+          said: '${formatNumber(fitness.todaySteps)} ${l.step}',
+          world: World.calm,
+        ),
+    ].take(_most).toList();
+    return Row(
+      children: [
+        Expanded(
+          child: Pressable(
+            label: [
+              l.seeWholeDay,
+              l.listed(bars.map((b) => b.said)),
+            ].join('. '),
+            onTap: () => showDaySheet(context, clock: clock),
+            child: Row(
+              children: [
+                for (final (i, bar) in bars.indexed) ...[
+                  if (i > 0) const SizedBox(width: 3),
+                  Expanded(
+                    // Longer words get more of the room.
+                    flex: bar.text.length + 6,
+                    child: FillBar(
+                      value: bar.value,
+                      text: bar.text,
+                      world: bar.world,
+                      radius: BorderRadiusDirectional.horizontal(
+                        start: Radius.circular(i == 0 ? 18 : 6),
+                        end: Radius.circular(i == bars.length - 1 ? 18 : 6),
+                      ),
+                    ),
+                  ),
+                ],
+                // The day still opens when nothing in it has a bar.
+                if (bars.isEmpty)
+                  Expanded(
+                    child: FillBar(
+                      value: 0,
+                      text: l.seeWholeDay,
+                      world: world,
+                      radius: BorderRadius.circular(18),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Pressable(
+          label: l.settings,
+          radius: 18,
+          onTap: () => open(context, const SettingsScreen()),
+          child: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: world.isDark ? world.deep : world.ink,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Center(
+              child: AppIcon(
+                'settings',
+                size: 25,
+                color: world.isDark ? world.ink : world.field,
+                hole: world.isDark ? world.deep : world.ink,
               ),
             ),
           ),
-          const SizedBox(width: 3),
-          Expanded(
-            flex: 114,
-            child: FillBar(
-              value: target > 0 ? food.total.calories / target : 0,
-              text: '${formatNumber(food.total.calories)} ${l.kcal}',
-              world: World.food,
-              radius: BorderRadius.circular(6),
-            ),
-          ),
-          const SizedBox(width: 3),
-          Expanded(
-            flex: 100,
-            child: FillBar(
-              value: due.isEmpty ? 0 : done / due.length,
-              text: due.isEmpty ? l.habits : l.doneOf(done, due.length),
-              world: World.done,
-              radius: const BorderRadiusDirectional.horizontal(
-                start: Radius.circular(6),
-                end: Radius.circular(18),
-              ),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

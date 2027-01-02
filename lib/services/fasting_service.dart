@@ -4,6 +4,7 @@ import '../utils/dates.dart';
 import '../utils/sun_times.dart';
 import '../utils/undo.dart';
 import 'database_service.dart';
+import 'parts.dart';
 import 'reminder_schedule.dart';
 
 typedef City = ({
@@ -335,7 +336,10 @@ class FastingService extends ChangeNotifier {
   /// [DatabaseService.fetchFastingDays].
   Map<String, String> days = const {};
 
-  bool get enabled => ramadan || whiteDays || weekdays != 0;
+  /// Hidden, no day is fasted, and the settings wait for it to come back.
+  bool get _shown => Parts.instance.shows(AppPart.fasting);
+
+  bool get enabled => _shown && (ramadan || whiteDays || weekdays != 0);
   int get daysOwed => days.values.where((s) => s == 'missed').length;
 
   Future<void> load() async {
@@ -416,6 +420,7 @@ class FastingService extends ChangeNotifier {
   }
 
   bool isFastDay(DateTime date) => switch (days[dateKey(date)]) {
+    _ when !_shown => false,
     'fasted' => true,
     'missed' || 'made_up' || 'skipped' => false,
     _ => _planned(date),

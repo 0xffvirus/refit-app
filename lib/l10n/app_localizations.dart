@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../figure/muscles.dart';
 import '../models/card_look.dart';
 import '../models/program.dart';
+import '../services/parts.dart';
 import '../utils/exercises.dart' show Load;
 import '../utils/number_input.dart';
 import '../utils/units.dart';
@@ -321,6 +322,14 @@ class AppLocalizations {
   String get askStartBody =>
       _t('اختر عادة واحدة تكفي', 'One habit is enough for now');
   String get pickHabit => _t('اختر عادة', 'Pick a habit');
+  String askWorkout(DayKind day) => _t(
+    ',يوم الدفع؟,يوم السحب؟,يوم الأرجل؟,الجزء العلوي؟,الجزء السفلي؟,كل الجسم؟,يوم الصدر والظهر؟,يوم الأكتاف والذراع؟',
+    ',Push day?,Pull day?,Leg day?,Upper body?,Lower body?,Full body day?,Chest and back?,Arm day?',
+  ).split(',')[day.index];
+  String workoutAhead(int n, String first) => _t(
+    '${exerciseCount(n)}، أولها $first',
+    '${exerciseCount(n)}. $first first',
+  );
   String askMeal(String meal) => switch (meal) {
     'breakfast' => _t('أفطرت؟', 'Had breakfast?'),
     'lunch' => _t('تغدّيت؟', 'Had lunch?'),
@@ -2228,13 +2237,51 @@ class AppLocalizations {
   String get clearAll => _t('امسحها كلها', 'Clear all of it');
   String get cleared => _t('مُسحت', 'Cleared');
 
+  // ── Your parts ──
+  String get yourParts => _t('أقسامك', 'Your parts');
+  String get yourPartsNote => _t(
+    'المس ما تريد أن تراه. الباقي يختفي ولا يُحذف شيء.',
+    'Tap what you want to see. The rest hides, and nothing is deleted.',
+  );
+  String partName(AppPart part) => switch (part) {
+    AppPart.habits => habits,
+    AppPart.water => water,
+    AppPart.food => food,
+    AppPart.workout => workout,
+    AppPart.sleep => moodAndSleep,
+    AppPart.body => body,
+    AppPart.fasting => fasting,
+    AppPart.coach => coach,
+  };
+  String partsShown(int n, int all) => n == all
+      ? _t('كلها ظاهرة', 'All of them are shown')
+      : _t('$n من $all ظاهرة', '$n of $all are shown');
+
+  /// [rang] is whether something in it reminded.
+  String partHidden(String name, {required bool rang}) => rang
+      ? _t(
+          'أُخفي: $name. ما سجّلته محفوظ، ولن يصلك منه تذكير.',
+          'Hidden: $name. What you logged is kept, and it won’t remind you.',
+        )
+      : _t(
+          'أُخفي: $name. ما سجّلته محفوظ.',
+          'Hidden: $name. What you logged is kept.',
+        );
+  String get coachStays => _t(
+    'أنت تشارك أيامك الآن. أوقف المشاركة من صفحة المدرّب أولاً.',
+    'You are sharing days right now. Stop that on the Coach page first.',
+  );
+
   // ── First run ──
   String get hello => _t('أهلاً، سعيد بلقائك.', 'Hello. Good to meet you.');
   String get aboutAMinute =>
-      _t('دقيقتان تقريباً، وبدون حساب.', 'About two minutes. No account.');
-  String get whatMatters => _t('ما الذي يهمّك؟', 'What matters to you?');
+      _t('نحو دقيقة، وبدون حساب.', 'About a minute. No account.');
+  String get pickParts => _t('اختر أقسامك.', 'Pick your parts.');
+  String get pickPartsNote => _t(
+    'لن ترى غير ما تختاره، ويمكنك تغييره متى شئت.',
+    'You only see what you pick, and can change it any time.',
+  );
   String get pickOne => _t('اختر واحداً أو أكثر', 'Pick at least one');
-  String get gym => _t('النادي', 'Gym');
   (String, String) firstGoal(String about) => switch (about) {
     'food' => (
       _t('كم تأكل في اليوم؟', 'How much food a day?'),
@@ -2244,21 +2291,16 @@ class AppLocalizations {
       _t('كم دقيقة تقرأ؟', 'How long will you read?'),
       _t('عادة صغيرة للبداية.', 'One small habit to begin with.'),
     ),
-    'gym' => (
-      _t('كم يوماً في الأسبوع؟', 'How many days a week?'),
-      _t('ثلاثة أيام تكفي للبداية.', 'Three is plenty to begin with.'),
-    ),
     _ => (
       _t('كم تشرب في اليوم؟', 'How much water a day?'),
       _t('2,000 مل بداية سهلة.', '2,000 ml is an easy place to start.'),
     ),
   };
-  String get daysUnit => _t('أيام', 'days');
   String get whatsYourName => _t('وما اسمك؟', 'And you are?');
   String get yourName => _t('اسمك', 'Your name');
   String get thatsMe => _t('هذا اسمي', 'That’s me');
   String get ratherNot => _t('أفضّل ألا أقول', 'I’d rather not say');
-  String get manOrWoman => _t('رجل أم امرأة؟', 'Man or woman?');
+  String get aboutYou => _t('عنك أنت.', 'About you.');
   String get fitsYou => _t(
     'لتناسبك الأرقام. تخطَّ ما لا تريد قوله.',
     'So that the numbers fit you. Leave out what you like.',
@@ -2285,79 +2327,7 @@ class AppLocalizations {
           'An easy place to start. Tap a number to change it.',
         );
   String get thatsMyDay => _t('هذا يومي', 'That’s my day');
-  String get sayItOnce => _t('قلها في جملة.', 'Say it in one sentence.');
-  String get sayItOnceNote => _t(
-    'وأنا أسجّلها كلها. هذا مثال، فلم يُسجَّل شيء.',
-    'I write all of it down. This is a sample, so nothing was logged.',
-  );
-  ({String text, String water, String food, String habit}) get sampleDay =>
-      isArabic
-      ? (
-          text: 'شربت 500 مل وأكلت شاورما دجاج وقرأت 15 دقيقة',
-          water: '500 مل',
-          food: 'شاورما دجاج',
-          habit: 'قرأت 15 دقيقة',
-        )
-      : (
-          text: 'I drank 500 ml, had a chicken shawarma and read 15 minutes',
-          water: '500 ml',
-          food: 'chicken shawarma',
-          habit: 'read 15 minutes',
-        );
-  String get moveMe => _t('حرّكه بإصبعك.', 'Move him with your finger.');
-  String get moveMeNote => _t(
-    'كل تمرين مرسوم هكذا، مع العضلات التي يعمل عليها.',
-    'Every drawn exercise works like this, with the muscles it trains.',
-  );
-  String get andMore => _t('وعندي المزيد.', 'And there’s more.');
-  (String, String) alsoHas(String what) => switch (what) {
-    'lifts' => (
-      _t('تمرينك جولة بجولة', 'Workouts, one set at a time'),
-      _t(
-        'وكل تمرين مرسوم، تحرّكه بإصبعك',
-        'With lifts drawn for you to move with a finger',
-      ),
-    ),
-    'scan' => (
-      _t('امسح الباركود', 'Scan the barcode'),
-      _t('أو اختر من أطباقنا ووصفاتنا', 'Or pick from Arab dishes and recipes'),
-    ),
-    'place' => (
-      _t('بيت يمتلئ معك', 'A home that fills up'),
-      _t(
-        'كل ما تفعله يضيف إليه شيئاً، ولا يُؤخذ منه شيء',
-        'What you do adds to it, and nothing is ever taken away',
-      ),
-    ),
-    'coach' => (
-      _t('من يقف معك', 'Somebody on your side'),
-      _t(
-        'صديق أو مدرّب يرى أسبوعك ويكتب لك',
-        'A friend or a trainer sees your week and writes to you',
-      ),
-    ),
-    'fasting' => (
-      _t('رمضان والصيام', 'Ramadan and fasting'),
-      _t(
-        'الوقت حتى الإفطار، والماء موزعاً على الليل',
-        'The time to iftar, and water spread over the night',
-      ),
-    ),
-    _ => (
-      _t('على شاشتك الرئيسية', 'On your Home Screen'),
-      _t(
-        'أدوات تسجّل بضغطة دون فتح التطبيق',
-        'Widgets that log with a tap, without opening the app',
-      ),
-    ),
-  };
-  String get waterTogether =>
-      _t('نشرب كوب ماء معاً؟', 'A glass of water, together?');
-  String get yourFirst => _t('هذا كوبك الأول.', 'That’s your first.');
-  String get yourFirstNote => _t(
-    'والباقي مثله: أشياء صغيرة، معاً.',
-    'The rest is the same: small, and done together.',
-  );
+  String get weekComesNext => _t('أسبوعك هو التالي', 'Your week comes next');
   String get openMyDay => _t('افتح يومي', 'Open my day');
   String get start => _t('ابدأ', 'Start');
   String get skip => _t('تخطَّ', 'Skip');

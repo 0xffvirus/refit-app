@@ -9,6 +9,7 @@ import '../models/habit.dart';
 import '../providers/locale_provider.dart';
 import '../utils/dates.dart';
 import 'fasting_service.dart';
+import 'parts.dart';
 import 'reminder_schedule.dart';
 import 'told.dart';
 import 'widget_service.dart';
@@ -271,8 +272,9 @@ class NotificationService {
     final isArabic =
         (await LocaleProvider.getSavedLocale()).languageCode == 'ar';
     final fasting = FastingService.instance;
+    final on = _enabled && Parts.instance.shows(AppPart.water);
     final target = (
-      _enabled,
+      on,
       isArabic,
       _quiet,
       (
@@ -294,7 +296,7 @@ class NotificationService {
     );
     if (target == _scheduledFor) return;
 
-    if (!_enabled) {
+    if (!on) {
       for (final id in reminderIds) {
         await _plugin.cancel(id);
       }
@@ -331,7 +333,7 @@ class NotificationService {
       _enqueue(() async {
         if (!_initialized) return;
         final wanted = upcomingHabitReminders(
-          habits,
+          Parts.instance.shows(AppPart.habits) ? habits : const [],
           doneToday,
           DateTime.now(),
           quiet: _quiet,

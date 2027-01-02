@@ -13,6 +13,7 @@ import 'package:habit_game/screens/habit_tracker/habit_grid_screen.dart';
 import 'package:habit_game/screens/onboarding/onboarding_screen.dart';
 import 'package:habit_game/screens/settings/backup_screen.dart';
 import 'package:habit_game/screens/settings/calculators.dart';
+import 'package:habit_game/screens/settings/parts_screen.dart';
 import 'package:habit_game/screens/settings/pet_screen.dart';
 import 'package:habit_game/screens/settings/profile_screen.dart';
 import 'package:habit_game/screens/settings/reminders_screen.dart';
@@ -21,6 +22,7 @@ import 'package:habit_game/screens/settings/settings_sheets.dart';
 import 'package:habit_game/services/database_service.dart';
 import 'package:habit_game/services/fasting_service.dart';
 import 'package:habit_game/services/notification_service.dart';
+import 'package:habit_game/services/parts.dart';
 import 'package:habit_game/services/pet_service.dart';
 import 'package:habit_game/services/health_service.dart';
 import 'package:habit_game/services/plus_service.dart';
@@ -127,6 +129,7 @@ void main() {
       ..weekdays = 0
       ..warnBefore = null;
     await PetService.instance.load();
+    await Parts.instance.load();
   });
 
   tearDown(() {
@@ -260,6 +263,7 @@ void main() {
     for (final language in ['en', 'ar']) {
       for (final screen in const [
         SettingsScreen(),
+        PartsScreen(),
         PetScreen(),
         RemindersScreen(),
         BackupScreen(),
@@ -408,8 +412,14 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Sam');
     await settle(tester);
     await press(tester, find.text('That’s me'));
-    for (final care in ['Water', 'Food', 'Habits', 'Gym', 'Sleep']) {
-      await press(tester, find.text(care));
+    for (final part in [
+      'Water',
+      'Food',
+      'Habits',
+      'Workout',
+      'Mood\n& sleep',
+    ]) {
+      await press(tester, find.text(part));
     }
     await press(tester, find.text('Next'));
     await press(tester, find.text('Man'));
@@ -418,36 +428,35 @@ void main() {
     }
     await press(tester, find.text('Some'));
     await press(tester, find.text('Stay'));
+    await press(tester, find.text('Next'));
 
     expect(find.text('Sam, this is your day.'), findsOneWidget);
     expect(find.text('2,300 ml'), findsOneWidget);
     expect(find.text('2,260 kcal'), findsOneWidget);
     await press(tester, find.text('That’s my day'));
-    await press(tester, find.textContaining('200'));
-    await settle(tester);
-    await press(tester, find.text('Next'));
-    expect(find.text('Say it in one sentence.'), findsOneWidget);
-    await press(tester, find.text('Next'));
-    expect(find.text('Move him with your finger.'), findsOneWidget);
-    await press(tester, find.text('Next'));
-    await press(tester, find.text('Open my day'));
 
     // Plus is shown once, with a way past it.
     await arrive(tester, find.text('Sam, a plan that follows you.'));
+    await settle(tester);
     expect(find.textContaining('2,260 kcal'), findsOneWidget);
     await press(tester, find.text('Not now'));
     await arrive(tester, find.byType(MainShell));
 
-    // The sample was not logged, and the glass was.
     final water = context.read<WaterProvider>();
-    expect((water.totalMl, water.dailyGoalMl), (200, 2300));
+    expect((water.totalMl, water.dailyGoalMl), (0, 2300));
+    // What was not picked is not there.
+    expect(
+      AppPart.values.where(Parts.instance.shows),
+      isNot(contains(AppPart.fasting)),
+    );
+    expect(Parts.instance.shows(AppPart.sleep), isTrue);
     final fitness = context.read<FitnessProvider>();
     expect(fitness.macroTargets['calories'], 2260);
     expect(fitness.macroTargets['protein'], 112);
     expect(fitness.latestWeight?.weight, 70);
     expect([
       for (final h in context.read<HabitProvider>().habits) h.name,
-    ], unorderedEquals(['Read', 'Gym', 'Sleep early']));
+    ], unorderedEquals(['Read', 'Sleep early']));
     final you = await tester.runAsync(DatabaseService().fetchUserProfile);
     expect((you!.name, you.gender, you.age), ('Sam', Gender.male, 25));
     expect((you.heightCm, you.weightKg), (170, 70));
@@ -469,7 +478,7 @@ void main() {
     await show(tester, const OnboardingScreen());
     await press(tester, find.text('English'));
     await press(tester, find.text('I’d rather not say'));
-    await press(tester, find.text('Water'));
+    await press(tester, find.text('Food'));
     await press(tester, find.text('Next'));
     await press(tester, find.text('Connect Apple Health'));
     expect(
@@ -499,7 +508,7 @@ void main() {
     await press(tester, find.text('I’d rather not say'));
     await press(tester, find.text('Food'));
     await press(tester, find.text('Next'));
-    for (var i = 0; i < 6; i++) {
+    for (var i = 0; i < 4; i++) {
       await press(tester, find.text('I’d rather not say'));
     }
     expect(find.text('This is your day.'), findsOneWidget);
@@ -508,8 +517,8 @@ void main() {
     await tester.binding.handlePopRoute();
     await settle(tester);
     await press(tester, find.text('Gain'));
+    await press(tester, find.text('Next'));
     await press(tester, find.text('That’s my day'));
-    await press(tester, find.text('Skip'));
     // Without a store there is no Plus to show.
     await arrive(tester, find.byType(MainShell));
     expect(context.read<FitnessProvider>().macroTargets['calories'], 2200);
@@ -524,7 +533,7 @@ void main() {
     await press(tester, find.text('English'));
     await press(tester, find.text('I’d rather not say'));
     await press(tester, find.text('Water'));
-    await press(tester, find.text('Gym'));
+    await press(tester, find.text('Workout'));
     await press(tester, find.text('Skip'));
     await arrive(tester, find.byType(MainShell));
     // Goals they never saw are not made up for them.
@@ -562,8 +571,8 @@ void main() {
 
       await go(language == 'en' ? 'English' : 'العربية');
       await go(l.ratherNot);
-      for (final care in [l.water, l.food, l.habits, l.gym, l.fasting]) {
-        await go(care);
+      for (final part in [l.water, l.food, l.habits, l.workout, l.fasting]) {
+        await go(part);
       }
       await go(l.next);
       await go(l.connectHealth);
@@ -573,13 +582,8 @@ void main() {
       }
       await go(l.activityLabels.last);
       await go(l.aimLabels.first);
+      await go(l.next);
       await go(l.thatsMyDay);
-      await go(l.yes(l.mlAmount(200)));
-      await settle(tester);
-      for (var i = 0; i < 3; i++) {
-        await go(l.next);
-      }
-      await go(l.openMyDay);
       await arrive(tester, find.text(l.freeThen(7, r'$20')));
       await go(l.notNow);
       await arrive(tester, find.byType(MainShell));

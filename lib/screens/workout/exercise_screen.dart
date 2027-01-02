@@ -297,10 +297,7 @@ class Moving extends StatelessWidget {
   final LiftPlayer player;
   final String exercise;
 
-  /// A lower figure, without the buttons.
-  final bool short;
-
-  const Moving(this.player, this.exercise, {super.key, this.short = false});
+  const Moving(this.player, this.exercise, {super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -321,10 +318,7 @@ class Moving extends StatelessWidget {
               onTap: () => player.playing = !player.playing,
               onHorizontalDragUpdate: drag,
               excludeFromSemantics: true,
-              child: SizedBox(
-                height: short ? 264 : 320,
-                child: LiftView(player),
-              ),
+              child: SizedBox(height: 320, child: LiftView(player)),
             ),
             if (cues.isNotEmpty)
               ConstrainedBox(
@@ -419,40 +413,38 @@ class Moving extends StatelessWidget {
                 ),
               ),
             ),
-            if (!short) ...[
-              const SizedBox(height: 6),
-              ListenableBuilder(
-                listenable: player,
-                builder: (context, _) => Row(
-                  children: [
-                    Expanded(
+            const SizedBox(height: 6),
+            ListenableBuilder(
+              listenable: player,
+              builder: (context, _) => Row(
+                children: [
+                  Expanded(
+                    child: BigButton(
+                      player.playing ? l.hold : l.play,
+                      quiet: true,
+                      small: true,
+                      onPressed: () => player.playing = !player.playing,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Semantics(
+                      toggled: player.speed < 1,
                       child: BigButton(
-                        player.playing ? l.hold : l.play,
+                        l.slow,
                         quiet: true,
                         small: true,
-                        onPressed: () => player.playing = !player.playing,
+                        color: player.speed < 1 ? world.light : null,
+                        onPressed: () => player
+                          ..speed = player.speed < 1 ? 1 : 0.4
+                          ..playing = true
+                          ..step(0),
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Semantics(
-                        toggled: player.speed < 1,
-                        child: BigButton(
-                          l.slow,
-                          quiet: true,
-                          small: true,
-                          color: player.speed < 1 ? world.light : null,
-                          onPressed: () => player
-                            ..speed = player.speed < 1 ? 1 : 0.4
-                            ..playing = true
-                            ..step(0),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ],
         );
       },

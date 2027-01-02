@@ -7,6 +7,7 @@ import '../../providers/fitness_provider.dart';
 import '../../providers/food_provider.dart';
 import '../../providers/habit_provider.dart';
 import '../../providers/water_provider.dart';
+import '../../services/parts.dart';
 import '../../services/plus_service.dart';
 import '../../utils/dates.dart';
 import '../../utils/number_input.dart';
@@ -167,69 +168,77 @@ class _WeekScreenState extends State<WeekScreen> {
     final habits = context.watch<HabitProvider>();
     final fitness = context.watch<FitnessProvider>();
     final water = context.watch<WaterProvider>();
+    final shows = context.watch<Parts>().shows;
     final calories = fitness.macroTargets['calories'] ?? 0;
     return [
-      (
-        world: World.done,
-        art: 'plant',
-        name: l.habits,
-        days: {
-          for (var i = -7; i < 7; i++)
-            dateKey(addDays(_sunday, i)): ?habits.shareOf(addDays(_sunday, i)),
-        },
-        show: (v) => '${(v * 100).round()}%',
-        goal: null,
-        open: (
-          l.allHabits,
-          (_) => open(context, const HabitGridScreen(month: true)),
-        ),
-      ),
-      (
-        world: World.calm,
-        art: 'moon',
-        name: l.sleep,
-        days: _sleep(habits),
-        show: (v) => _hours(l, v),
-        goal: null,
-        open: (
-          l.moodAndSleep,
-          (day) => open(context, MoodSleepScreen(selectedDate: day)),
-        ),
-      ),
-      (
-        world: World.wine,
-        art: 'shoes',
-        name: l.steps,
-        days: days.steps,
-        show: (v) => formatNumber(v),
-        goal: fitness.stepGoal.toDouble(),
-        open: (
-          l.enterSteps,
-          (day) => enterSteps(
-            context,
-            day,
-            (_days?.steps[dateKey(day)] ?? 0).round(),
+      if (shows(AppPart.habits))
+        (
+          world: World.done,
+          art: 'plant',
+          name: l.habits,
+          days: {
+            for (var i = -7; i < 7; i++)
+              dateKey(addDays(_sunday, i)): ?habits.shareOf(
+                addDays(_sunday, i),
+              ),
+          },
+          show: (v) => '${(v * 100).round()}%',
+          goal: null,
+          open: (
+            l.allHabits,
+            (_) => open(context, const HabitGridScreen(month: true)),
           ),
         ),
-      ),
-      (
-        world: World.water,
-        art: 'glass',
-        name: l.water,
-        days: days.water,
-        show: (v) => '${formatNumber(v)} ${l.ml}',
-        goal: water.dailyGoalMl.toDouble(),
-        open: null,
-      ),
-      (
-        world: World.food,
-        art: 'kabsa',
-        name: l.calories,
-        days: days.calories,
-        show: (v) => '${formatNumber(v)} ${l.kcal}',
-        goal: calories > 0 ? calories : null,
-        open: (l.foodDiary, _openFood),
-      ),
+      if (shows(AppPart.sleep))
+        (
+          world: World.calm,
+          art: 'moon',
+          name: l.sleep,
+          days: _sleep(habits),
+          show: (v) => _hours(l, v),
+          goal: null,
+          open: (
+            l.moodAndSleep,
+            (day) => open(context, MoodSleepScreen(selectedDate: day)),
+          ),
+        ),
+      if (shows(AppPart.body))
+        (
+          world: World.wine,
+          art: 'shoes',
+          name: l.steps,
+          days: days.steps,
+          show: (v) => formatNumber(v),
+          goal: fitness.stepGoal.toDouble(),
+          open: (
+            l.enterSteps,
+            (day) => enterSteps(
+              context,
+              day,
+              (_days?.steps[dateKey(day)] ?? 0).round(),
+            ),
+          ),
+        ),
+      if (shows(AppPart.water))
+        (
+          world: World.water,
+          art: 'glass',
+          name: l.water,
+          days: days.water,
+          show: (v) => '${formatNumber(v)} ${l.ml}',
+          goal: water.dailyGoalMl.toDouble(),
+          open: null,
+        ),
+      if (shows(AppPart.food))
+        (
+          world: World.food,
+          art: 'kabsa',
+          name: l.calories,
+          days: days.calories,
+          show: (v) => '${formatNumber(v)} ${l.kcal}',
+          goal: calories > 0 ? calories : null,
+          open: (l.foodDiary, _openFood),
+        ),
     ];
   }
 
@@ -345,6 +354,7 @@ class _WeekScreenState extends State<WeekScreen> {
 
   List<Widget> _numbers(AppLocalizations l, Days days) {
     final metrics = _metrics(l, days);
+    final shows = context.watch<Parts>().shows;
     return [
       const SizedBox(height: 8),
       for (final (i, metric) in metrics.indexed) ...[
@@ -388,7 +398,7 @@ class _WeekScreenState extends State<WeekScreen> {
           },
         ),
       ],
-      if (_back == 0) ...[
+      if (_back == 0 && shows(AppPart.sleep) && shows(AppPart.body)) ...[
         SectionLabel(l.whatWeNoticed),
         Panel(
           child: Text(
@@ -574,25 +584,29 @@ class _WeekScreenState extends State<WeekScreen> {
       ],
     );
     final kept = said?.kept ?? const <String>{};
+    final shows = context.watch<Parts>().shows;
+    final asked = [
+      if (shows(AppPart.sleep)) ('sleep', l.sleep),
+      if (shows(AppPart.food)) ('calories', l.food),
+      if (shows(AppPart.water)) ('fluids', l.water),
+      if (shows(AppPart.body)) ('steps', l.steps),
+    ];
     return [
-      SectionLabel(l.whatYouKept),
-      choices([
-        for (final (key, label) in [
-          ('sleep', l.sleep),
-          ('calories', l.food),
-          ('fluids', l.water),
-          ('steps', l.steps),
-        ])
-          (
-            label,
-            kept.contains(key),
-            () => _say(
-              kept: kept.contains(key)
-                  ? ({...kept}..remove(key))
-                  : {...kept, key},
+      if (asked.isNotEmpty) ...[
+        SectionLabel(l.whatYouKept),
+        choices([
+          for (final (key, label) in asked)
+            (
+              label,
+              kept.contains(key),
+              () => _say(
+                kept: kept.contains(key)
+                    ? ({...kept}..remove(key))
+                    : {...kept, key},
+              ),
             ),
-          ),
-      ]),
+        ]),
+      ],
       SectionLabel(l.howStrong),
       choices([
         for (final (key, label) in [
@@ -612,18 +626,20 @@ class _WeekScreenState extends State<WeekScreen> {
         ])
           (label, said?.fatigue == key, () => _say(fatigue: key)),
       ]),
-      const SizedBox(height: 24),
-      Panel.rows(
-        children: [
-          ItemRow(
-            art: 'tape',
-            title: l.body,
-            subtitle: l.listed([l.measures, l.photos]),
-            onTap: () =>
-                open(context, BodyScreen(week: _back == 0 ? null : _sunday)),
-          ),
-        ],
-      ),
+      if (shows(AppPart.body)) ...[
+        const SizedBox(height: 24),
+        Panel.rows(
+          children: [
+            ItemRow(
+              art: 'tape',
+              title: l.body,
+              subtitle: l.listed([l.measures, l.photos]),
+              onTap: () =>
+                  open(context, BodyScreen(week: _back == 0 ? null : _sunday)),
+            ),
+          ],
+        ),
+      ],
     ];
   }
 }

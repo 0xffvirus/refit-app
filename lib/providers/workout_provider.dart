@@ -29,6 +29,7 @@ class WorkoutProvider extends ChangeNotifier {
   List<Workout> _workouts = [];
   List<WorkoutSet> _sets = [];
   Program? _program;
+  bool loaded = false;
 
   /// Null until someone makes one.
   Program? get program => _program;
@@ -55,6 +56,7 @@ class WorkoutProvider extends ChangeNotifier {
     _workouts = await _db.fetchWorkouts();
     _sets = await _db.fetchWorkoutSets();
     _program = await _db.fetchProgram();
+    loaded = true;
     notifyListeners();
   }
 

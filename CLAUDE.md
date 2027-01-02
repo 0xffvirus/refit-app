@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Bilingual (Arabic RTL / English LTR) habit tracking, fitness, and water app built with Flutter. Flat colour worlds (water, food, move, calm, done, wine) on a dark base, and a pet, Dibs the jerboa. The app has four tabs: Today, Food, Workout and Progress, with a + between them that logs anything. Settings opens from Progress and from the day sheet. Read `docs/design.md` before changing any screen.
+Bilingual (Arabic RTL / English LTR) habit tracking, fitness, and water app built with Flutter. Flat colour worlds (water, food, move, calm, done, wine) on a dark base, and a pet, Dibs the jerboa. The app has up to four tabs, Today, Food, Workout and Progress, and a + at the end of them that logs anything. People choose which parts they see. Settings opens from Today, Progress and the day sheet. Read `docs/design.md` before changing any screen.
 
 ## Commands
 
@@ -30,6 +30,7 @@ flutter test test/services/backup_codec_test.dart  # Run a single test file
 - `WorkoutProvider` — workouts, sets, records, the program, rest and pause
 - `FastingService.instance` — fasting mode, times and days to make up
 - `PlusService.instance` — RevenueCat; does nothing without `--dart-define` keys
+- `Parts.instance` — which parts of the app are shown
 - `PetService.instance` — how much of the pet shows: full, small or off
 - `People.instance` — coach and shared recipes (not in the tree: listen with `WithPeople`); does nothing without `PEOPLE_ENDPOINT`; the recipes also need `SHARED_RECIPES`
 - `LocaleProvider` — Arabic/English and text direction, and pounds and feet
@@ -44,7 +45,9 @@ Async loads that can race (month/week/date switching) use `RequestSequencer` (`l
 
 **UI:** Direction set via a `Directionality` wrapper in `MaterialApp.builder`, driven by `LocaleProvider`. `MainShell` uses `IndexedStack` for tab persistence, with `Dock` (`lib/widgets/dock.dart`) over it: leave `Dock.spaceOf(context)` free at the bottom of a tab. Theme defined in `utils/app_theme.dart` with `AppColors` constants and `AppTheme.dark`; a coloured screen or sheet is wrapped in `InWorld` (`utils/world.dart`) and takes its colours from `World.of(context)`.
 
-**Home** (`lib/screens/today`): `planDay` in `ask.dart` decides what to ask and when, without any Flutter in it. Cards, resting screen and day sheet only show its plan.
+**Parts** (`lib/services/parts.dart`, `parts_screen.dart`, `PartTiles`): what is off is left out of Home, the tabs, the +, Progress, Settings and the reminders, and nothing of it is deleted. Only the hidden names are stored, so a new part is seen by everybody, and somebody who never chose sees everything. Names are stored: add, never rename. Anything new asks `Parts.instance.shows`. Fasting that is hidden is off for the whole app, and the coach can't be hidden while days are shared. Tab numbers stay the same when tabs are hidden.
+
+**Home** (`lib/screens/today`): `planDay` in `ask.dart` decides what to ask and when, without any Flutter in it. Cards, resting screen and day sheet only show its plan. The workout of the day is a question too, and somebody who picked Workout in the first run is asked to make a week. The bars on top are the first three of the shown parts.
 
 **The day is done** (`party_screen.dart`): Home opens it once a day, when `isDayDone` turns true and Home is what is looked at. The cards are what was really done; prayer is never one of his, and it closes when the day is undone.
 
@@ -56,7 +59,7 @@ Async loads that can race (month/week/date switching) use `RequestSequencer` (`l
 
 **Workout** (`lib/screens/workout`): start or carry on a workout only through `openWorkout`. `nextSet` in `lib/models/program.dart` decides what comes next. `LiveScreen` shows one set; leaving it with no sets throws the workout away, and the last planned set finishes it. `lib/figure` draws the athlete: one pose function per exercise in `lifts.dart` and its parts (`lifts_legs`, `lifts_push`, `lifts_pull`, `lifts_core`), driven by a 0–1 position, so a finger can move it. Every exercise in `lib/utils/exercises.dart` (and `exercises_more.dart`) has a lift, three cues and both names; a test checks it, and `flutter test tool/lifts.dart --dart-define=ONLY=squat` draws them into `build/lifts` to look at. Exercise keys are stored in the database: add, never rename. Cardio is `Load.minutes`: shown in minutes, stored as seconds in `reps`. `share_screen.dart` makes the picture of a finished workout; its choices are `CardLook` (`lib/models/card_look.dart`), whose names are stored too. Hiding the weight has to hide it everywhere on the card.
 
-**Progress** (`lib/screens/progress`): `progress_screen.dart` turns between four stories (lifts, weight, habits, steps), each a `Story` with its words, drawing and buttons. `hill.dart` draws weight, `week_columns.dart` seven days. Weight is always logged through `logWeight` in `weight_sheet.dart`. `week_screen.dart` has averages and the weekly answers, `letter_screen.dart` the AI's letter about them, `body_screen.dart` measures and photos. Say that a number went up or down, never that it is good or bad.
+**Progress** (`lib/screens/progress`): `progress_screen.dart` turns between four stories at most (lifts, weight, habits, steps, and water or food when there is room), each a `Story` with its words, drawing and buttons. `hill.dart` draws weight, `week_columns.dart` seven days. Weight is always logged through `logWeight` in `weight_sheet.dart`. `week_screen.dart` has averages and the weekly answers, `letter_screen.dart` the AI's letter about them, `body_screen.dart` measures and photos. Say that a number went up or down, never that it is good or bad.
 
 **The plan** (`plan_screen.dart`, `lib/utils/steer.dart`): `steer` works out what a body uses from four weeks of food and weight, and moves the calorie goal by 150 at most, once a week, only after a yes. Never under 1,200, never for under 18, and never helps somebody light to lose. `nextLift` in `program.dart` says what to lift next.
 
@@ -96,7 +99,7 @@ Async loads that can race (month/week/date switching) use `RequestSequencer` (`l
 
 **The brand:** the app is called Dibs (دبس). The package, bundle ids, database, store products and server names still say `habit_game` or `refit`, and must not change. `lib/art/brand.dart` has his symbol (the Ears) and the wordmarks; `flutter test tool/brand.dart` draws every icon, launch picture and App Store picture (`store/`) from it. `Opening` starts as the launch picture, so change both together, and is skipped with reduced motion. iOS keeps an old launch picture under its file name, so a new one needs a new name (`DibsLaunch`).
 
-**First run** (`lib/screens/onboarding`): one question a page, and every one can be skipped (Apple asks for that). `_steps` leaves out what the earlier answers make needless. `About` in `first_plan.dart` turns the answers into the first goals: no calorie number under 18, and none for losing weight when it is already low. `first_looks.dart` has the samples of features. Answers and goals are only saved in `_finish`, which then shows Plus once, when `plusIsForSale()`.
+**First run** (`lib/screens/onboarding`): one question a page, and every one can be skipped (Apple asks for that). Its `PartTiles` choose the parts (none picked shows everything), and `_steps` leaves out what the other answers make needless: five pages to nine. `About` in `first_plan.dart` turns the answers into the first goals: no calorie number under 18, and none for losing weight when it is already low. `first_looks.dart` has the answers and the bands of the day. Answers and goals are only saved in `_finish`, which then shows Plus once, when `plusIsForSale()`.
 
 **Sounds** (`lib/services/sounds.dart`): `Sounds.play(Sound.x)` beside the haptic, played by the phone itself (`AppDelegate.swift`, `MainActivity.kt`), so they follow the silent switch and never stop music. The files in `assets/sounds` are made by `tool/sounds.py`: change them there. Prayer and Quran make no sound.
 

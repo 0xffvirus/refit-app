@@ -11,6 +11,7 @@ import '../../providers/habit_provider.dart';
 import '../../services/app_lock_service.dart';
 import '../../services/fasting_service.dart';
 import '../../services/health_service.dart';
+import '../../services/parts.dart';
 import '../../services/people.dart';
 import '../../services/pet_service.dart';
 import '../../services/plus_service.dart';
@@ -28,6 +29,7 @@ import '../recipes/recipe_bits.dart';
 import '../workout/workout_bits.dart';
 import 'backup_screen.dart';
 import 'calculators.dart';
+import 'parts_screen.dart';
 import 'pet_screen.dart';
 import 'profile_screen.dart';
 import 'reminders_screen.dart';
@@ -44,11 +46,11 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   final _scroll = ScrollController();
-  final _pet = Pet(x: 286, y: 232, scale: 0.82, flip: true);
+  final _pet = Pet(x: 286, y: 232, scale: 0.76, flip: true);
 
   /// The bands from top to bottom, to know which is under the clock.
   final _bands = <World, GlobalKey>{};
-  World _top = World.done;
+  World _top = World.water;
 
   bool _health = false, _counted = false, _mayCount = false;
   DateTime? _lastCopy;
@@ -84,7 +86,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// The strip behind the clock takes the colour of the band under it.
   void _follow() {
     final edge = MediaQuery.viewPaddingOf(context).top + 1;
-    var world = World.done;
+    var world = World.water;
     for (final MapEntry(key: band, value: key) in _bands.entries) {
       if (key.currentContext?.findRenderObject() case final RenderBox box
           when box.localToGlobal(Offset.zero).dy <= edge) {
@@ -113,6 +115,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final l = AppLocalizations.of(context);
     final fasting = context.watch<FastingService>();
     final plus = context.watch<PlusService>();
+    final parts = context.watch<Parts>();
     final ringing = reminderCountOf(context.watch<HabitProvider>(), fasting);
     final quiet = quietNow;
     final now = DateTime.now();
@@ -129,6 +132,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                InWorld(
+                  World.water,
+                  key: _bands[World.water] ??= GlobalKey(),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 0, 8, 2),
+                    child: Row(
+                      children: [
+                        TopIcon(
+                          'back',
+                          MaterialLocalizations.of(context).backButtonTooltip,
+                          () => Navigator.pop(context),
+                        ),
+                        const SizedBox(width: 4),
+                        TopTitle(l.settings),
+                      ],
+                    ),
+                  ),
+                ),
+                _Band(
+                  world: World.water,
+                  title: l.yourParts,
+                  note: l.partsShown(
+                    Parts.all.where(parts.shows).length,
+                    Parts.all.length,
+                  ),
+                  art: 'phone',
+                  onTap: () => _go(const PartsScreen()),
+                ),
                 _petBand(l),
                 _Band(
                   key: _bands[World.calm] ??= GlobalKey(),
@@ -142,16 +173,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   art: 'lamp',
                   onTap: () => _go(const RemindersScreen()),
                 ),
-                _Band(
-                  key: _bands[World.wine] ??= GlobalKey(),
-                  world: World.wine,
-                  title: l.fasting,
-                  note: fasting.isFastDay(addDays(now, 0))
-                      ? l.fastingToday
-                      : l.fastingDesc,
-                  art: 'lantern',
-                  onTap: () => _go(const FastingSettingsScreen()),
-                ),
+                if (parts.shows(AppPart.fasting))
+                  _Band(
+                    key: _bands[World.wine] ??= GlobalKey(),
+                    world: World.wine,
+                    title: l.fasting,
+                    note: fasting.isFastDay(addDays(now, 0))
+                        ? l.fastingToday
+                        : l.fastingDesc,
+                    art: 'lantern',
+                    onTap: () => _go(const FastingSettingsScreen()),
+                  ),
                 if (Platform.isIOS)
                   _Band(
                     key: _bands[World.move] ??= GlobalKey(),
@@ -200,7 +232,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             final day when isSameDay(day, now) => l.today,
                             final day => l.shortMonthDay(day),
                           }, () => _go(const BackupScreen())),
-                          if (People.instance.available)
+                          if (People.instance.available &&
+                              parts.shows(AppPart.coach))
                             _Line(
                               l.coach,
                               People.instance.mine?.coach?.name ?? '',
@@ -242,18 +275,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  /// He is the setting people open most, so he comes first.
   Widget _petBand(AppLocalizations l) {
     final pet = context.watch<PetService>();
     return InWorld(
       World.done,
       key: _bands[World.done] ??= GlobalKey(),
       child: SizedBox(
-        height: 264,
+        height: 250,
         child: Stack(
           children: [
             Positioned.fill(
-              top: 14,
               child: Pressable(
                 scale: 1,
                 onTap: () {
@@ -278,7 +309,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       PositionedDirectional(
                         start: 24,
-                        top: 42,
+                        top: 30,
                         width: box.maxWidth - 218,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -309,20 +340,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ],
                   ),
                 ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Row(
-                children: [
-                  TopIcon(
-                    'back',
-                    MaterialLocalizations.of(context).backButtonTooltip,
-                    () => Navigator.pop(context),
-                  ),
-                  const SizedBox(width: 4),
-                  TopTitle(l.settings),
-                ],
               ),
             ),
           ],

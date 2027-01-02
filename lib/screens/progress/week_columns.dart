@@ -60,6 +60,8 @@ class WeekColumns extends StatelessWidget {
       builder: (context, box) {
         final room = box.maxHeight - names;
         return Stack(
+          // The label of a goal near the top stands above it.
+          clipBehavior: Clip.none,
           children: [
             Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,

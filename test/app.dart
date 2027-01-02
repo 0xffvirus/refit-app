@@ -13,6 +13,7 @@ import 'package:habit_game/providers/recipe_provider.dart';
 import 'package:habit_game/providers/water_provider.dart';
 import 'package:habit_game/providers/workout_provider.dart';
 import 'package:habit_game/services/fasting_service.dart';
+import 'package:habit_game/services/parts.dart';
 import 'package:habit_game/services/pet_service.dart';
 import 'package:habit_game/services/plus_service.dart';
 import 'package:habit_game/utils/app_theme.dart';
@@ -30,6 +31,7 @@ Widget refit(Widget home, {String language = 'en'}) => MultiProvider(
     ChangeNotifierProvider(create: (_) => LocaleProvider(Locale(language))),
     ChangeNotifierProvider.value(value: FastingService.instance),
     ChangeNotifierProvider.value(value: PetService.instance),
+    ChangeNotifierProvider.value(value: Parts.instance),
     ChangeNotifierProvider.value(value: PlusService.instance),
   ],
   // Like the real app, it is built again when the units change.

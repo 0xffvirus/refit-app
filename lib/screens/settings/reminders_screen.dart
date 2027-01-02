@@ -10,6 +10,7 @@ import '../../pet/pet_view.dart';
 import '../../providers/habit_provider.dart';
 import '../../services/fasting_service.dart';
 import '../../services/notification_service.dart';
+import '../../services/parts.dart';
 import '../../services/reminder_schedule.dart';
 import '../../utils/dates.dart';
 import '../../utils/habit_icons.dart';
@@ -25,10 +26,19 @@ Quiet? get quietNow => NotificationService.instance.quiet;
 
 String clockOf(int minutes) => clockTime(DateTime(2000, 1, 1, 0, minutes));
 
+bool _shows(AppPart part) => Parts.instance.shows(part);
+
+bool get _waterRings =>
+    NotificationService.instance.isEnabled && _shows(AppPart.water);
+
+List<Habit> _habitsOf(HabitProvider habits) =>
+    _shows(AppPart.habits) ? habits.habits : const [];
+
 /// How many things ring: water, each habit with a time, and the two of a fast.
+/// Nothing does in a part that is hidden.
 int reminderCountOf(HabitProvider habits, FastingService fasting) =>
-    (NotificationService.instance.isEnabled ? 1 : 0) +
-    habits.habits.where((h) => h.reminderMinutes != null).length +
+    (_waterRings ? 1 : 0) +
+    _habitsOf(habits).where((h) => h.reminderMinutes != null).length +
     (fasting.enabled && fasting.warnBefore != null ? 1 : 0) +
     (fasting.enabled && fasting.iftarReminder ? 1 : 0);
 
@@ -207,7 +217,8 @@ class _RemindersScreenState extends State<RemindersScreen> {
           );
           return Panel.rows(
             children: [
-              if (!NotificationService.instance.isEnabled)
+              if (!NotificationService.instance.isEnabled &&
+                  _shows(AppPart.water))
                 row('glass', l.water, () => _setWater(true)),
               for (final habit in silent)
                 row(
@@ -244,7 +255,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
     int minutes(DateTime t) => t.hour * 60 + t.minute;
     void toFasting() => open(context, const FastingSettingsScreen());
     return [
-      if (NotificationService.instance.isEnabled && drinks.isNotEmpty)
+      if (_waterRings && drinks.isNotEmpty)
         (
           at: minutes(drinks.first),
           time: l.timesADay(drinks.length),
@@ -295,14 +306,16 @@ class _RemindersScreenState extends State<RemindersScreen> {
     final l = AppLocalizations.of(context);
     final provider = context.watch<HabitProvider>();
     final fasting = context.watch<FastingService>();
-    final rings = _rings(l, provider.habits, fasting);
+    context.watch<Parts>();
+    final rings = _rings(l, _habitsOf(provider), fasting);
     final silent = [
-      for (final h in provider.habits)
+      for (final h in _habitsOf(provider))
         if (h.reminderMinutes == null) h,
     ];
     final fastSilent =
-        !fasting.enabled ||
-        (fasting.warnBefore == null && !fasting.iftarReminder);
+        _shows(AppPart.fasting) &&
+        (!fasting.enabled ||
+            (fasting.warnBefore == null && !fasting.iftarReminder));
     final inset = MediaQuery.viewPaddingOf(context).bottom;
     final night = 284 - _step * _gap + inset;
     return AnnotatedRegion<SystemUiOverlayStyle>(

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../art/drawing.dart';
 import '../l10n/app_localizations.dart';
+import '../services/parts.dart';
 import '../services/pet_service.dart';
 import '../pet/pet_view.dart';
 import '../services/sounds.dart';
@@ -25,8 +26,9 @@ enum Drop {
   const Drop(this.icon, this.world);
 }
 
-/// The bar at the bottom. The + is a drop that splits into what can be logged:
-/// tap it and choose, or slide to one and let go.
+/// The bar at the bottom, with a tab for each part that is shown. The + at its
+/// end is a drop that splits into what can be logged: tap it and choose, or
+/// slide to one and let go.
 class Dock extends StatefulWidget {
   static const _height = 72.0;
 
@@ -36,6 +38,7 @@ class Dock extends StatefulWidget {
   static double _bottomOf(BuildContext context) =>
       max(14, MediaQuery.viewPaddingOf(context).bottom - 14);
 
+  /// Today, food, workout and progress. The same whether they are shown or not.
   final int index;
   final ValueChanged<int> onTab;
   final ValueChanged<Drop> onDrop;
@@ -87,6 +90,7 @@ class _DockState extends State<Dock> with SingleTickerProviderStateMixin {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    context.watch<Parts>();
     _place();
   }
 
@@ -97,20 +101,64 @@ class _DockState extends State<Dock> with SingleTickerProviderStateMixin {
   }
 
   void _place() {
+    final parts = context.read<Parts>();
     final side = Directionality.of(context) == TextDirection.rtl ? -1.0 : 1.0;
-    final tell = widget.canTell;
+    final beside = [
+      for (final (drop, part) in const [
+        (Drop.water, AppPart.water),
+        (Drop.food, AppPart.food),
+        (Drop.habit, AppPart.habits),
+        (Drop.workout, AppPart.workout),
+      ])
+        if (parts.shows(part)) drop,
+    ];
+    // Around the corner, for the thumb. They fit 320 wide.
+    final spots = widget.canTell
+        ? const [
+            [(-6.0, -112.0)],
+            [(-152.0, -30.0), (-6.0, -112.0)],
+            [(-200.0, -62.0), (-108.0, -24.0), (-6.0, -112.0)],
+            [(-200.0, -62.0), (-108.0, -24.0), (-4.0, -96.0), (-8.0, -186.0)],
+          ]
+        : const [
+            [(-82.0, -92.0)],
+            [(-118.0, -26.0), (-6.0, -112.0)],
+            [(-122.0, -20.0), (-98.0, -114.0), (-4.0, -112.0)],
+            [(-122.0, -20.0), (-190.0, -84.0), (-98.0, -124.0), (-4.0, -112.0)],
+          ];
+    final r = beside.length > 2 ? 39.0 : 44.0;
     _aim = null;
     _balls = [
-      for (final (drop, x, y, r) in [
-        (Drop.water, -133.0, -44.0, 39.0),
-        (Drop.food, tell ? -103.0 : -62.0, tell ? -130.0 : -146.0, 39.0),
-        if (tell) (Drop.tell, 0.0, -176.0, 55.0),
-        (Drop.habit, tell ? 103.0 : 62.0, tell ? -130.0 : -146.0, 39.0),
-        (Drop.workout, 133.0, -44.0, 39.0),
-      ])
-        _Ball(drop, Offset(x * side, y), r),
+      if (widget.canTell)
+        _Ball(
+          Drop.tell,
+          beside.isEmpty
+              ? Offset(-82 * side, -100)
+              : Offset((beside.length > 2 ? -112 : -120) * side, -142),
+          55,
+        ),
+      for (final (i, drop) in beside.indexed)
+        if (spots[beside.length - 1][i] case final spot)
+          _Ball(drop, Offset(spot.$1 * side, spot.$2), r),
     ];
     if (_open) _jump();
+  }
+
+  /// Where [drop] lands on the screen, and its size.
+  @visibleForTesting
+  (Offset, double) spotOf(Drop drop) {
+    final ball = _balls.firstWhere((b) => b.drop == drop);
+    final box = context.findRenderObject()! as RenderBox;
+    return (
+      box.localToGlobal(
+        Offset(
+              _originX(box.size.width),
+              box.size.height - Dock._bottomOf(context) - _rise,
+            ) +
+            ball.home,
+      ),
+      ball.size,
+    );
   }
 
   @override
@@ -119,6 +167,13 @@ class _DockState extends State<Dock> with SingleTickerProviderStateMixin {
     _moved.dispose();
     super.dispose();
   }
+
+  /// The middle of the +: how far above the bottom of the bar, and from the
+  /// start of the screen.
+  static const _rise = Dock._height - 28;
+
+  double _originX(double width) =>
+      Directionality.of(context) == TextDirection.rtl ? 58 : width - 58;
 
   // ── Motion ──
 
@@ -330,16 +385,17 @@ class _DockState extends State<Dock> with SingleTickerProviderStateMixin {
               ),
             ),
             // Sized so that the drops can be touched where they land.
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: bottom + Dock._height - 28 - 60,
-              height: 320,
-              child: ListenableBuilder(
-                listenable: _moved,
-                builder: (context, _) => _goo(l, hasPet),
+            if (_balls.isNotEmpty)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: bottom + _rise - 60,
+                height: 320,
+                child: ListenableBuilder(
+                  listenable: _moved,
+                  builder: (context, _) => _goo(l, hasPet),
+                ),
               ),
-            ),
           ],
         ),
       ),
@@ -347,6 +403,7 @@ class _DockState extends State<Dock> with SingleTickerProviderStateMixin {
   }
 
   Widget _bar(AppLocalizations l, bool hasPet) {
+    final parts = context.read<Parts>();
     final world = widget.world;
     final color = switch (world) {
       World.night => const Color(0xD1323728),
@@ -390,10 +447,11 @@ class _DockState extends State<Dock> with SingleTickerProviderStateMixin {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               tab(0, 'today', l.today),
-              tab(1, 'food', l.food),
-              const SizedBox(width: 74),
-              tab(2, 'train', l.workout),
-              tab(3, 'progress', l.progressTab),
+              if (parts.shows(AppPart.food)) tab(1, 'food', l.food),
+              if (parts.shows(AppPart.workout)) tab(2, 'train', l.workout),
+              if (parts.hasProgress) tab(3, 'progress', l.progressTab),
+              // For the +, which is drawn over the bar.
+              if (_balls.isNotEmpty) const SizedBox(width: 82),
             ],
           ),
         ),
@@ -404,7 +462,7 @@ class _DockState extends State<Dock> with SingleTickerProviderStateMixin {
   Widget _goo(AppLocalizations l, bool hasPet) {
     return LayoutBuilder(
       builder: (context, box) {
-        final origin = Offset(box.maxWidth / 2, box.maxHeight - 60);
+        final origin = Offset(_originX(box.maxWidth), box.maxHeight - 60);
         return Stack(
           clipBehavior: Clip.none,
           children: [

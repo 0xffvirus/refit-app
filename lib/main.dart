@@ -34,6 +34,7 @@ import 'services/widget_service.dart';
 import 'services/health_service.dart';
 import 'services/live_activity.dart';
 import 'services/notification_service.dart';
+import 'services/parts.dart';
 import 'services/people.dart';
 import 'services/pet_service.dart';
 import 'services/plus_service.dart';
@@ -53,7 +54,8 @@ void main() async {
   await initializeDateFormatting('ar');
   await initializeDateFormatting('en');
   await WidgetService.initialize();
-  // Reminders depend on the fasting times.
+  // Reminders depend on the fasting times, and both on what is hidden.
+  await Parts.instance.load();
   await FastingService.instance.load();
   await NotificationService.instance.initialize();
   await AppLockService.instance.initialize();
@@ -97,6 +99,7 @@ class HabitGameApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => WorkoutProvider()),
         ChangeNotifierProvider.value(value: FastingService.instance),
         ChangeNotifierProvider.value(value: PetService.instance),
+        ChangeNotifierProvider.value(value: Parts.instance),
         ChangeNotifierProvider.value(value: PlusService.instance),
         ChangeNotifierProvider(create: (_) => LocaleProvider(initialLocale)),
       ],
@@ -243,6 +246,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   late final _water = context.read<WaterProvider>();
   late final _food = context.read<FoodProvider>();
 
+  /// Which of [_screens] is open.
   int _index = 0;
   late DateTime _day = _food.today;
 
@@ -421,36 +425,47 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    extendBody: true,
-    // Keeps lists and messages clear of the dock, which is drawn over them.
-    bottomNavigationBar: IgnorePointer(
-      child: SizedBox(height: Dock.spaceOf(context)),
-    ),
-    body: Stack(
-      children: [
-        IndexedStack(
-          index: _index,
-          children: [
-            for (final (i, screen) in _screens.indexed)
-              TickerMode(enabled: i == _index, child: screen),
-          ],
-        ),
-        ListenableBuilder(
-          listenable: Listenable.merge([_under, _underProgress]),
-          builder: (context, _) => Dock(
+  Widget build(BuildContext context) {
+    final parts = context.watch<Parts>();
+    // The tab that was open may have been hidden in the settings.
+    final open = switch (_index) {
+      1 => parts.shows(AppPart.food),
+      2 => parts.shows(AppPart.workout),
+      3 => parts.hasProgress,
+      _ => true,
+    };
+    if (!open) _index = 0;
+    return Scaffold(
+      extendBody: true,
+      // Keeps lists and messages clear of the dock, which is drawn over them.
+      bottomNavigationBar: IgnorePointer(
+        child: SizedBox(height: Dock.spaceOf(context)),
+      ),
+      body: Stack(
+        children: [
+          IndexedStack(
             index: _index,
-            onTab: _select,
-            onDrop: _drop,
-            world: switch (_index) {
-              0 => _under.value,
-              3 => _underProgress.value,
-              _ => World.night,
-            },
-            canTell: context.watch<PlusService>().hasAi,
+            children: [
+              for (final (i, screen) in _screens.indexed)
+                TickerMode(enabled: i == _index, child: screen),
+            ],
           ),
-        ),
-      ],
-    ),
-  );
+          ListenableBuilder(
+            listenable: Listenable.merge([_under, _underProgress]),
+            builder: (context, _) => Dock(
+              index: _index,
+              onTab: _select,
+              onDrop: _drop,
+              world: switch (_index) {
+                0 => _under.value,
+                3 => _underProgress.value,
+                _ => World.night,
+              },
+              canTell: context.watch<PlusService>().hasAi,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

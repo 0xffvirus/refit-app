@@ -71,6 +71,22 @@ void main() {
     expect(later(p), [('lunch', at(13)), ('walk', at(18)), ('dinner', at(19))]);
   });
 
+  test('the workout comes after the habits, and making a week comes first', () {
+    DayPlan training({bool week = false, bool workout = false}) => planDay(
+      now: at(9),
+      today: day,
+      iftar: null,
+      hasHabits: true,
+      undone: [habit('read')],
+      needsWater: false,
+      mealsLogged: const {},
+      week: week,
+      workout: workout,
+    );
+    expect(now(training(workout: true)), ['read', 'workout', 'breakfast']);
+    expect(now(training(week: true)), ['week', 'read', 'breakfast']);
+  });
+
   test('a meal is not asked about once logged or once its time is over', () {
     expect(now(plan(at(14), needsWater: false, meals: {'lunch'})), isEmpty);
     expect(now(plan(at(17), needsWater: false)), isEmpty);

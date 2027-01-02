@@ -16,7 +16,6 @@ const goals = <String, Goal>{
   'water': (min: 1000, max: 5000, step: 50, every: 10, easy: 2000),
   'food': (min: 1200, max: 4500, step: 10, every: 10, easy: 2200),
   'habits': (min: 5, max: 90, step: 5, every: 2, easy: 15),
-  'gym': (min: 1, max: 7, step: 1, every: 1, easy: 3),
 };
 
 /// What was said about oneself. All of it may be left out.

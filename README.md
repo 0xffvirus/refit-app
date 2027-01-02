@@ -64,7 +64,8 @@ Dibs (دبس) is a habit tracking and fitness app built with Flutter. Dibs the j
 - Backup to one file, progress photos included. Restoring compares both sides first and can be undone
 - Optional app lock (face, fingerprint or device passcode)
 - A pet, Dibs, who can be renamed, made small or turned off
-- A first run with no account that asks about you and makes your first goals. Every question can be skipped
+- Your parts: see only what you use. The rest leaves the tabs, the day and the reminders, and keeps what you logged
+- A short first run with no account that asks which parts you want and makes your first goals. Every question can be skipped
 - Sounds that follow the silent switch, and can be turned off
 - Kilos or pounds, centimetres or feet, and "Delete everything" when you want to start over
 - Dibs Plus, optional: the AI (say your day, snap a meal, a letter about your week), calories that follow your real weight, what to lift next, every gym program, the whole lift history, coaching several people, and outfits for Dibs
@@ -98,7 +99,7 @@ Dibs (دبس) is a habit tracking and fitness app built with Flutter. Dibs the j
 ## Architecture
 
 - **State:** Global `ChangeNotifier` providers in `lib/providers/` for habits, fitness, food, workouts, water and language, plus `FastingService` and `PlusService`.
-- **Data:** A single `DatabaseService` singleton backed by sqflite. All tables use UUID primary keys, dates are stored as ISO 8601 strings, and inserts use `ConflictAlgorithm.replace`. The database is currently at schema version 12.
+- **Data:** A single `DatabaseService` singleton backed by sqflite. All tables use UUID primary keys, dates are stored as ISO 8601 strings, and inserts use `ConflictAlgorithm.replace`. The database is currently at schema version 13.
 - **Backup:** a zip holding `backup.json` and the progress photos. Plain JSON backups from older versions still import. Backups are validated in full (`lib/services/backup_codec.dart`) before anything is replaced, and restored in a single transaction, so an invalid file never touches existing data. Backups from older app versions are accepted.
 - **UI:** RTL/LTR is driven by `LocaleProvider` via a `Directionality` wrapper. The theme lives in `lib/utils/app_theme.dart`.
 
@@ -121,12 +122,12 @@ lib/
 │   ├── recipes/           # Browse, cook and write recipes
 │   ├── workout/           # Program, one set at a time, exercises, past workouts
 │   ├── fasting/           # Fasting mode
-│   ├── progress/          # Lifts, weight, habits, steps, the week, body
+│   ├── progress/          # Lifts, weight, habits, steps, water, food, the week, body
 │   ├── plus/              # Dibs Plus and consent
 │   ├── coach/             # A coach, what they see, and the people one coaches
 │   ├── tell/              # Say or type what you did
 │   ├── water_tracker/     # Water intake
-│   ├── settings/          # Settings, pet, reminders, backup, calculators, profile
+│   ├── settings/          # Settings, your parts, pet, reminders, backup, calculators, profile
 │   └── onboarding/        # First-run onboarding
 ├── services/              # Database, health, notifications, widgets
 ├── utils/                 # Theme and colors

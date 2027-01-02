@@ -5,6 +5,7 @@ import '../../l10n/app_localizations.dart';
 import '../../pet/pet.dart';
 import '../../pet/pet_view.dart';
 import '../../providers/fitness_provider.dart';
+import '../../services/parts.dart';
 import '../../utils/dates.dart';
 import '../../utils/number_input.dart';
 import '../../utils/progress.dart';
@@ -13,6 +14,7 @@ import '../../widgets/ui.dart';
 import '../../widgets/wheel.dart';
 import 'progress_screen.dart';
 import 'week_columns.dart';
+import 'week_screen.dart';
 
 /// Asks for the steps of [date], with the way back.
 Future<void> enterSteps(BuildContext context, DateTime date, int now) async {
@@ -128,6 +130,9 @@ class _StepsStoryState extends State<StepsStory> {
       buttons: [
         (l.changeGoal, () => _changeGoal(l, fitness)),
         (l.enterSteps, () => enterSteps(context, date, steps)),
+        // Its way in is the story of habits.
+        if (!context.watch<Parts>().shows(AppPart.habits))
+          (l.yourWeek, () => open(context, const WeekScreen())),
       ],
       drawing: (_) => Column(
         children: [

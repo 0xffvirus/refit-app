@@ -17,6 +17,8 @@ One question at a time, asked by a friend. Dibs, a lime jerboa, asks, does it wi
 - **His place:** a home under the dune that fills with what you did. Things are only added, never lost after a day off.
 - **Telling him:** the sentence fills the screen. The words that count turn into the colour of their part of the day and drop under his feet as the real thing, each with its own Undo. What was not understood is said, not guessed. What AI wrote says so.
 - **Coach:** a visit. Their pet, in saffron, brings the letter to yours, and it goes over once answered. Nothing they suggest changes before it is accepted. What they see is the top of the screen that sets it. No scores, and no order of best to worst.
+- **Your parts:** tiles in the colour of their part, lit when shown. What is off is gone from every screen, never greyed out, and comes back as it was.
+- **Tabs:** only those of the shown parts, with the + at the end, under the thumb.
 - **Widgets and lock screen:** the same flat worlds, one question and one tap. He is there when there is room.
 - **Sound:** short, soft and low, on what was logged or finished, never on moving around alone except the quiet tap of a tab. None with prayer or Quran.
 - **Settings:** each says in one line how it is set now. A change that replaces data shows both sides first.
