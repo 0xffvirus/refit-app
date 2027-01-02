@@ -9,6 +9,7 @@ import '../../utils/number_input.dart';
 import '../../utils/world.dart';
 import '../../widgets/ui.dart';
 import '../../widgets/wheel.dart';
+import '../plus/plus_lock.dart';
 import '../workout/workout_bits.dart';
 import 'coach_bits.dart';
 
@@ -31,6 +32,8 @@ class _HelpingScreenState extends State<HelpingScreen> {
   }
 
   Future<void> _give() async {
+    final helped = People.instance.mine?.people ?? const [];
+    if (helped.isNotEmpty && needsPlus(context)) return;
     setState(() => _busy = true);
     try {
       if (!await haveName(context) || !mounted) return;
@@ -73,7 +76,7 @@ class _HelpingScreenState extends State<HelpingScreen> {
       children: [
         if (helped.isEmpty)
           Headline(l.nobodyYet, note: l.nobodyYetNote)
-        else
+        else ...[
           Panel.rows(
             children: [
               for (final p in helped)
@@ -91,6 +94,11 @@ class _HelpingScreenState extends State<HelpingScreen> {
                 ),
             ],
           ),
+          if (PlusRow.shownIn(context)) ...[
+            const SizedBox(height: 12),
+            PlusRow(l.morePeople, l.morePeopleNote, art: 'whistle'),
+          ],
+        ],
       ],
     );
   });

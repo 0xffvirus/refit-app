@@ -22,6 +22,7 @@ import flutter_local_notifications
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     Sounds.listen(engineBridge.applicationRegistrar.messenger())
+    Icons.listen(engineBridge.applicationRegistrar.messenger())
     if #available(iOS 17.0, *) {
       LiveActivities.listen(engineBridge.applicationRegistrar.messenger())
     }
@@ -56,6 +57,28 @@ enum Sounds {
         loaded[name] = id
       }
     }
+  }
+}
+
+/// The icon on the home screen. The other side is `lib/services/home_icon.dart`.
+@MainActor
+enum Icons {
+  static func listen(_ messenger: FlutterBinaryMessenger) {
+    FlutterMethodChannel(name: "dibs/icon", binaryMessenger: messenger)
+      .setMethodCallHandler { call, result in
+        switch call.method {
+        case "now": result(UIApplication.shared.alternateIconName)
+        case "set":
+          // iOS says itself that it has changed.
+          UIApplication.shared.setAlternateIconName(call.arguments as? String) { error in
+            let failed = error != nil
+            Task { @MainActor in
+              result(failed ? FlutterError(code: "icon", message: nil, details: nil) : nil)
+            }
+          }
+        default: result(FlutterMethodNotImplemented)
+        }
+      }
   }
 }
 

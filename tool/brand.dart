@@ -352,6 +352,16 @@ void main() {
         field: const Color(0xFF000000),
         ink: const Color(0xFFFFFFFF),
       );
+      for (final style in AppIconStyle.values) {
+        if (style.asset case final asset?) {
+          await _symbol(
+            '$ios/$asset.appiconset/icon.png',
+            1024,
+            field: style.field,
+            ink: style.ink,
+          );
+        }
+      }
       for (final (i, scale) in const ['', '@2x', '@3x'].indexed) {
         await _symbol(
           '$ios/DibsLaunch.imageset/DibsLaunch$scale.png',

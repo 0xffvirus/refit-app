@@ -15,6 +15,7 @@ import '../../pet/pet_view.dart';
 import '../../providers/workout_provider.dart';
 import '../../services/live_activity.dart';
 import '../../services/notification_service.dart';
+import '../../services/plus_service.dart';
 import '../../services/sounds.dart';
 import '../../utils/app_theme.dart';
 import '../../utils/exercises.dart';
@@ -23,6 +24,7 @@ import '../../utils/units.dart';
 import '../../utils/world.dart';
 import '../../widgets/ui.dart';
 import '../../widgets/wheel.dart';
+import '../plus/plus_lock.dart';
 import '../recipes/recipe_bits.dart';
 import 'done_screen.dart';
 import 'exercise_screen.dart';
@@ -216,10 +218,13 @@ class _LiveScreenState extends State<LiveScreen> {
     final workout = _provider.active;
     if (at == null || workout == null) return;
     final item = _provider.itemsOf(workout)[at];
-    final offer = _provider.offer(workout, item);
+    final offer = _provider.offer(workout, item, next: _suggests);
     _weight = offer.weight;
     _setReps(offer.reps);
   }
+
+  /// Whether he says what to lift, or only what it was last time.
+  bool get _suggests => !PlusService.instance.locked;
 
   void _setReps(int reps) {
     _reps = reps;
@@ -777,7 +782,14 @@ class _LiveScreenState extends State<LiveScreen> {
     final done = _provider.doneIn(workout, item.exercise);
     final then = before.isEmpty ? null : before[min(done, before.length - 1)];
     final plates = platesFor(_weight, _bar);
-    final text = _provider.wouldBeat(item.exercise, _weight, _reps)
+    final locked = context.watch<PlusService>().locked;
+    final to = locked || then == null ? null : nextLift(item, before);
+    final text =
+        to != null &&
+            to == (weight: _weight, reps: _reps) &&
+            (then!.weight != _weight || then.reps != _reps)
+        ? l.tryThis(wordsOf(l, then))
+        : _provider.wouldBeat(item.exercise, _weight, _reps)
         ? l.aNewBest
         : then == null
         ? _provider.bestOf(item.exercise) == null
@@ -808,10 +820,13 @@ class _LiveScreenState extends State<LiveScreen> {
             ),
             child: switch (load) {
               Load.bar => _side(
-                plates.isEmpty
+                locked
+                    ? l.whatToLoad
+                    : plates.isEmpty
                     ? l.justTheBar
                     : '\u2066${plates.map(kilos).join(' + ')}\u2069 ${l.aSide}',
                 () async {
+                  if (needsPlus(context)) return;
                   final chosen = await showPlates(context, _weight, _bar);
                   if (chosen == null || !mounted) return;
                   setState(() {
@@ -1048,7 +1063,7 @@ class _LiveScreenState extends State<LiveScreen> {
     final item = items[_at!];
     final left = _provider.restLeft;
     final no = _provider.doneIn(workout, item.exercise) + 1;
-    final offer = _provider.offer(workout, item);
+    final offer = _provider.offer(workout, item, next: _suggests);
     final body = Stack(
       children: [
         Padding(

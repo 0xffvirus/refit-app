@@ -1174,13 +1174,119 @@ class AppLocalizations {
   // ── Dibs Plus ──
   String get appName => _t('دبس', 'Dibs');
   String get plus => _t('دبس بلس', 'Dibs Plus');
-  String get plusTitle => _t('قلها، ودبس يسجّلها.', 'Say it. Dibs logs it.');
-  String plusFor(String name) =>
-      _t('\u2068$name\u2069، قلها وأنا أسجّلها.', '$name, say it. I log it.');
-  String plusForDay(String day) => _t(
-    'يومك كله في جملة واحدة: $day.',
-    'Your whole day in one sentence: $day.',
+  String get plusTitle => _t('خطة تتبعك.', 'A plan that follows you.');
+  String plusFor(String name) => _t(
+    '\u2068$name\u2069، هذه خطة تتبعك.',
+    '$name, a plan that follows you.',
   );
+  String plusForDay(String day) => _t(
+    'تبدأ من $day، ويعدّلها دبس كلما تغيّر وزنك.',
+    'You start at $day, and Dibs moves it as your weight moves.',
+  );
+
+  /// On what belongs to Plus.
+  String get plusWord => _t('بلس', 'Plus');
+  String get withPlus => _t('شاهده مع بلس', 'See it with Plus');
+  String get changeDayNote => _t(
+    'أضف تمارين وبدّلها ورتّبها',
+    'Add exercises, swap them, change the sets',
+  );
+  String tryThis(String last) =>
+      _t('جرّب هذا. آخر مرة $last', 'Try this. Last time $last');
+  String get nextTime => _t('في المرة القادمة', 'Next time');
+  String get nextTimeNote => _t(
+    'الوزن والتكرار التاليان لكل تمرين',
+    'The next weight and reps for each exercise',
+  );
+  String get olderLifts => _t('ما قبل 30 يوماً', 'Before the last 30 days');
+  String get olderWorkouts =>
+      _t('التمارين قبل 30 يوماً', 'Workouts over 30 days ago');
+  String timesMore(int n) => isArabic
+      ? switch (n) {
+          1 => 'تمرين واحد محفوظ',
+          2 => 'تمرينان محفوظان',
+          < 11 => '$n تمارين محفوظة',
+          _ => '$n تمريناً محفوظاً',
+        }
+      : n == 1
+      ? '1 workout, kept for you'
+      : '$n workouts, kept for you';
+  String get bestOfEach =>
+      _t('أفضل رقم لكل تمرين', 'The best of every exercise');
+  String get besideWeekBefore =>
+      _t('بجانب الأسبوع السابق', 'Next to the week before');
+  String get besideWeekBeforeNote => _t(
+    'كل رقم ومعه رقم الأسبوع الذي قبله',
+    'Every number with the one from a week earlier',
+  );
+
+  String get morePeople => _t('درّب أكثر من شخص', 'Coach more people');
+  String get morePeopleNote => _t(
+    'الأول مجاني، والبقية مع بلس',
+    'The first is free, the others come with Plus',
+  );
+  String get peoplePlus => _t(
+    'تدريب أكثر من شخص يحتاج بلس. إن كنت مشتركاً فحاول بعد قليل.',
+    'Coaching more than one person needs Plus. If you have it, try again in a moment.',
+  );
+
+  // ── The plan that follows the weight ──
+  String get livePlan => _t('خطتك', 'Your plan');
+  String get livePlanNote =>
+      _t('سعرات تتبع وزنك الحقيقي', 'Calories that follow your real weight');
+  String get kcalADay => _t('سعرة في اليوم', 'kcal a day');
+  String get planAim => _t('ما هدفك؟', 'What is it for?');
+  String get planHow => _t(
+    'دبس يقارن ما سجّلته من أكل بما فعله وزنك في آخر أربعة أسابيع، فيعرف كم يستهلك جسمك في اليوم. ينظر مرة في الأسبوع، ويغيّر 150 سعرة على الأكثر، ولا يتغيّر شيء قبل أن توافق. هذا تقدير وليس نصيحة طبية.',
+    'Dibs puts what you logged eating next to what your weight did in the last four weeks, and that gives what your body uses a day. It looks once a week, moves by 150 kcal at most, and nothing changes until you say yes. It is an estimate, not medical advice.',
+  );
+  String get planAdults => _t(
+    'هذه الأرقام للبالغين. جسمك ما زال ينمو، فكُل حتى تشبع.',
+    'These numbers are for adults. You are still growing, so eat until you are full.',
+  );
+  String get planLearning =>
+      _t('دبس يتعرّف عليك', 'Dibs is getting to know you');
+  String get planLearningNote => _t(
+    'سجّل أكلك ووزنك، ويأتي الرقم مما يحدث فعلاً وليس من معادلة.',
+    'Log your food and your weight. The number comes from what really happens, not from a formula.',
+  );
+  String get daysWithFood => _t('أيام سُجّل أكلها', 'Days with food');
+  String get weightsOverDays =>
+      _t('أوزان على مدى 10 أيام', 'Weights, over 10 days');
+  String get planReady => _t('رقمك جاهز', 'Your number is ready');
+  String planReadyNote(int days, int weights) => _t(
+    'عرف دبس كم يستهلك جسمك في اليوم، من أكل مسجّل في $days يوماً ووزن مسجّل $weights مرات.',
+    'From $days days of food and $weights weights, Dibs knows what your body uses a day.',
+  );
+  String get planFirst => _t('هدف يناسب جسمك.', 'A goal that fits your body.');
+  String get planStays =>
+      _t('كما هو الآن. لا حاجة لتغيير.', 'The same as now. Nothing to change.');
+  String planMoves(String by, bool up) => _t(
+    '${up ? 'أكثر' : 'أقل'} من الآن بـ $by سعرة.',
+    '$by kcal ${up ? 'more' : 'less'} than now.',
+  );
+  String planWaits(String day) => _t(
+    'هذا هدفك الآن. ينظر دبس مرة أخرى في $day، بعد أن يظهر التغيير على وزنك.',
+    'This is your goal now. Dibs looks again on $day, once your weight has had time to answer.',
+  );
+  String planWhy(String ate, String? change, bool up, String burns) => _t(
+    'أكلت نحو $ate سعرة في اليوم، و${change == null
+        ? 'بقي وزنك كما هو'
+        : up
+        ? 'زاد وزنك $change في الأسبوع'
+        : 'نقص وزنك $change في الأسبوع'}. إذن يستهلك جسمك نحو $burns.',
+    'You ate about $ate kcal a day, and your weight ${change == null
+        ? 'stayed where it was'
+        : up
+        ? 'went up $change a week'
+        : 'went down $change a week'}. So your body uses about $burns.',
+  );
+  String get askPlan => _t('رقم جديد لخطتك', 'A new number for your plan');
+  String get askPlanBody => _t(
+    'من أكلك ووزنك في الأسابيع الماضية',
+    'From your food and weight these past weeks',
+  );
+
   String get aYear => _t('سنة', 'A year');
   String get aMonth => _t('شهر', 'A month');
   String freeFirst(int days) => _t(
@@ -1199,24 +1305,35 @@ class AppLocalizations {
   };
   String get plusMine =>
       _t('شكراً. أنت تبقيه يعمل.', 'Thank you. You keep it running.');
-  String get plusSay => _t('قل يومك', 'Say your day');
+  String get plusSay =>
+      _t('قل يومك وصوّر وجبتك', 'Say your day, snap your meal');
   String get plusSayNote => _t(
-    'جملة واحدة تسجّل الأكل والماء والعادات والتمرين',
-    'One sentence logs food, water, habits and sets',
+    'الذكاء الاصطناعي يسجّلها، ويكتب رسالة عن أسبوعك',
+    'The AI logs it, and writes a letter about your week',
   );
-  String get plusSnap => _t('صوّر وجبتك', 'Snap your meal');
-  String get plusSnapNote => _t(
-    'تقدير السعرات والبروتين من صورة',
-    'Calories and protein, estimated from a photo',
+  String get plusPlan => _t('خطة تعدّل نفسها', 'A plan that adjusts itself');
+  String get plusPlanNote => _t(
+    'سعرات تتبع وزنك الحقيقي، وما ترفعه في المرة القادمة',
+    'Calories that follow your real weight, and what to lift next',
   );
-  String get plusLetter => _t('رسالة عن أسبوعك', 'A letter about your week');
-  String get plusLetterNote => _t(
-    'ما الذي تغيّر، وما تجربه بعد ذلك',
-    'What changed, and what to try next',
+  String get plusPrograms => _t('كل برامج التمرين', 'Every gym program');
+  String get plusProgramsNote => _t(
+    'كوّن برنامجك وعدّله، واعرف ما تضعه على البار',
+    'Make and change your own, and see what to load on the bar',
+  );
+  String get plusHistory => _t('تاريخك كله', 'Your whole history');
+  String get plusHistoryNote => _t(
+    'كل تمارينك وأرقامك، وكل أسبوع بجانب الذي قبله',
+    'Every lift and record, and each week next to the last',
+  );
+  String get plusLooks => _t('ملابس لدبس', 'Outfits for Dibs');
+  String get plusLooksNote => _t(
+    'وألوان لبيته، وأيقونات للتطبيق',
+    'Styles for his place, and icons for the app',
   );
   String plusLimits(int free, int most) => _t(
-    'مجاناً: $free مرات في الشهر. مع بلس: بلا حدّ شهري، وحتى $most في اليوم كي لا يسيء أحد استخدامها.',
-    'Free: $free uses a month. Plus: no monthly limit, and up to $most a day so nobody can misuse it.',
+    'الذكاء الاصطناعي: $free مرات مجانية للتجربة. مع بلس حتى $most في اليوم، كي لا يسيء أحد استخدامه.',
+    'The AI: $free free tries. With Plus up to $most a day, so that nobody can misuse it.',
   );
   String yearSaves(String perMonth, int percent) => _t(
     'أي \u2068$perMonth\u2069 في الشهر. توفّر \u2068$percent%\u2069.',
@@ -1233,8 +1350,8 @@ class AppLocalizations {
   );
   String giveOnce(String price) => _t('ادفع \u2068$price\u2069', 'Give $price');
   String get plusFree => _t(
-    'كل ما هو مجاني اليوم يبقى مجانياً، وبلا إعلانات.',
-    'Everything that is free today stays free, with no ads.',
+    'مجاناً للجميع وبلا إعلانات: العادات والماء والأكل والوزن والصيام وتسجيل التمارين والنسخ الاحتياطي.',
+    'Free for everyone, with no ads: habits, water, food, weight, fasting, logging workouts and your backup.',
   );
   String get renewNote => _t(
     'يتجدد تلقائياً. ألغه متى شئت من إعدادات حسابك في المتجر.',
@@ -1284,7 +1401,7 @@ class AppLocalizations {
           'يكفي لهذا اليوم. جرّب غداً.',
           'That is all for today. Try tomorrow.',
         )
-      : _t('وصلت إلى حدّ هذا الشهر', "You've reached this month's limit");
+      : _t('انتهت مراتك المجانية', "You've used your free tries");
   String get aiBusy => _t(
     'الخدمة مشغولة اليوم. جرّب غداً أو أدخل القيم بنفسك.',
     'The service is full today. Try tomorrow or enter the values yourself.',
@@ -1389,7 +1506,7 @@ class AppLocalizations {
   String get byHand => _t('سجّل باليد', 'Log by hand');
   String allUsed(bool plus) => plus
       ? _t('انتهت مرات اليوم.', 'All used today.')
-      : _t('انتهت مرات هذا الشهر.', 'All used this month.');
+      : _t('انتهت مراتك المجانية.', 'Your free tries are used.');
   String get busyToday => _t('مشغول اليوم.', 'Full for today.');
   String get byHandIsFree =>
       _t('التسجيل باليد مجاني دائماً:', 'By hand is always free:');
@@ -1531,6 +1648,39 @@ class AppLocalizations {
   /// [pet] is null when he is switched off.
   String placeOf(String? pet) =>
       pet == null ? _t('مكانك', 'Your place') : _t('بيت $pet', '$pet’s place');
+  String get looks => _t('ملابس وبيت وأيقونة', 'Outfits and looks');
+  String lookPart(String part) => switch (part) {
+    'outfit' => _t('ملابسه', 'Outfit'),
+    'den' => _t('بيته', 'His place'),
+    _ => _t('الأيقونة', 'App icon'),
+  };
+  String outfitName(String outfit) => switch (outfit) {
+    'none' => _t('بلا شيء', 'Nothing'),
+    'scarf' => _t('وشاح', 'Scarf'),
+    'glasses' => _t('نظارة', 'Glasses'),
+    'headband' => _t('ربطة رأس', 'Headband'),
+    'bowtie' => _t('ربطة عنق', 'Bow tie'),
+    _ => _t('زهرة', 'Flower'),
+  };
+  String denName(String den) => switch (den) {
+    'clay' => _t('طين', 'Clay'),
+    'reeds' => _t('قصب', 'Reeds'),
+    'tiles' => _t('بلاط', 'Tiles'),
+    _ => _t('نجوم', 'Stars'),
+  };
+  String iconName(String icon) => switch (icon) {
+    'lime' => _t('ليموني', 'Lime'),
+    'night' => _t('ليلي', 'Night'),
+    'water' => _t('أزرق', 'Blue'),
+    'food' => _t('برتقالي', 'Orange'),
+    _ => _t('وردي', 'Pink'),
+  };
+  String get keepWithPlus => _t('احتفظ به مع بلس', 'Keep it with Plus');
+  String get lookKept => _t('تم', 'Kept');
+  String get iconFailed => _t(
+    'لم تتغيّر الأيقونة. حاول مرة أخرى.',
+    'The icon did not change. Try again.',
+  );
   String get seeThePlace => _t('شاهد البيت', 'See his place');
   String get wholeHome => _t('البيت كله', 'The whole home');
   String get nextRoom => _t('الغرفة التالية', 'Next room');
@@ -1647,8 +1797,7 @@ class AppLocalizations {
       : _t('يضيء المصباح حين يتم.', 'The lamp is lit when it’s done.');
 
   // ── Settings ──
-  String get comesInFromHealth =>
-      _t(
+  String get comesInFromHealth => _t(
     'النوم والتمارين والخطوات والوزن والأكل',
     'Sleep, workouts, steps, weight and food',
   );
@@ -1660,8 +1809,8 @@ class AppLocalizations {
   String get seeWhatItDoes => _t('شاهد ما يقدّمه', 'See what it does');
   String get aboutApp => _t('عن التطبيق', 'About');
   String get aboutLine => _t(
-    'كل شيء مجاني ما عدا الذكاء الاصطناعي، وسيبقى كذلك.',
-    'Everything except the AI is free, and stays free.',
+    'العادات والماء والأكل والصيام والنسخ الاحتياطي مجانية، وبلا إعلانات.',
+    'Habits, water, food, fasting and your backup are free, with no ads.',
   );
   String get aboutNote => _t(
     'الذكاء الاصطناعي والمدرّب يصلهما فقط ما توافق على إرساله. ولا نعدّ ما تفتحه في التطبيق إلا إذا وافقت.',

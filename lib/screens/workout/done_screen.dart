@@ -7,15 +7,18 @@ import 'package:share_plus/share_plus.dart';
 import '../../art/drawing.dart';
 import '../../figure/figure.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/program.dart';
 import '../../models/workout.dart';
 import '../../pet/pet.dart';
 import '../../pet/pet_view.dart';
 import '../../providers/workout_provider.dart';
+import '../../services/plus_service.dart';
 import '../../utils/number_input.dart';
 import '../../utils/units.dart';
 import '../../utils/world.dart';
 import '../../widgets/ui.dart';
 import '../habit_tracker/habit_scene.dart';
+import '../plus/plus_lock.dart';
 import '../recipes/recipe_bits.dart';
 import 'sets_sheet.dart';
 import 'workout_bits.dart';
@@ -211,6 +214,8 @@ class _DoneScreenState extends State<DoneScreen> {
                               ),
                           ],
                         ),
+                      if (provider.workouts.first.id == workout.id)
+                        ..._next(l, provider, workout, items),
                     ],
                   ),
                 ),
@@ -220,6 +225,41 @@ class _DoneScreenState extends State<DoneScreen> {
         ),
       ),
     );
+  }
+
+  /// What to lift the next time, as long as this was the last.
+  List<Widget> _next(
+    AppLocalizations l,
+    WorkoutProvider provider,
+    Workout workout,
+    List<String> done,
+  ) {
+    final to = [
+      for (final item in provider.itemsOf(workout))
+        if (done.contains(item.exercise))
+          (
+            item.exercise,
+            nextLift(item, [
+              for (final s in provider.setsOf(workout.id))
+                if (s.exercise == item.exercise) s,
+            ])!,
+          ),
+    ];
+    if (to.isEmpty) return const [];
+    return [
+      const SizedBox(height: 16),
+      if (context.watch<PlusService>().locked)
+        PlusRow(l.nextTime, l.nextTimeNote, art: 'plates')
+      else ...[
+        SectionLabel(l.nextTime),
+        Panel.rows(
+          children: [
+            for (final (key, next) in to)
+              ExerciseRow(key, note: setWords(l, key, next.weight, next.reps)),
+          ],
+        ),
+      ],
+    ];
   }
 
   Widget _scene(AppLocalizations l, List<String> items) => SizedBox(

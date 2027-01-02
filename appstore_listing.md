@@ -61,7 +61,7 @@ habit,tracker,water,calories,food,diary,gym,workout,weight,fasting,ramadan,sleep
 ## When Dibs Plus is on sale
 Only add this to the description once the subscription is in the store:
 
-Dibs Plus is optional and pays for the AI: say what you did and watch it land, estimate a meal from a photo, and get a letter about your week. Everything else stays free.
+Dibs Plus is optional. Say what you did or snap your meal and the AI logs it. Your calories follow your real weight, and Dibs tells you what to lift next. You get every gym program, your whole lift history, coaching for more than one person, and outfits for Dibs. Habits, water, food, weight, fasting, logging workouts and your backup stay free.
 
 ## When the coach and shared recipes are switched on
 Add this:

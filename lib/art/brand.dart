@@ -6,6 +6,22 @@ import 'drawing.dart';
 const brandLime = Color(0xFFCDFF00);
 const brandInk = Color(0xFF1B2A05);
 
+/// The icons of the app to choose from, on iPhone only. `tool/brand.dart` draws
+/// them, and Xcode knows them by [asset], so never rename one.
+enum AppIconStyle {
+  lime(null, brandLime, brandInk),
+  night('AppIconNight', Color(0xFF14180C), brandLime),
+  water('AppIconWater', Color(0xFF4FBBFF), Color(0xFF04273F)),
+  food('AppIconFood', Color(0xFFFF8A4C), Color(0xFF431500)),
+  move('AppIconMove', Color(0xFFFF9DBE), Color(0xFF4C0D2A));
+
+  /// Null for the one the app comes with.
+  final String? asset;
+  final Color field, ink;
+
+  const AppIconStyle(this.asset, this.field, this.ink);
+}
+
 /// How his symbol looks: everything at rest when nothing is said. It wakes up
 /// by moving these from [asleep] to [awake].
 class Face {

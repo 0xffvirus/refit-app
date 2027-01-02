@@ -30,8 +30,10 @@ class _PetViewState extends State<PetView> with SingleTickerProviderStateMixin {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final him = context.watch<PetService>();
     widget.pet
-      ..mode = context.watch<PetService>().mode
+      ..mode = him.mode
+      ..outfit = him.outfit
       ..calm = MediaQuery.disableAnimationsOf(context);
     _listen();
   }
@@ -43,6 +45,7 @@ class _PetViewState extends State<PetView> with SingleTickerProviderStateMixin {
     old.pet.removeListener(_run);
     widget.pet
       ..mode = old.pet.mode
+      ..outfit = old.pet.outfit
       ..calm = old.pet.calm;
     _listen();
   }

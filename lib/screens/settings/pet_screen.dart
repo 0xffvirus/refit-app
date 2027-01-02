@@ -6,11 +6,14 @@ import '../../l10n/app_localizations.dart';
 import '../../pet/pet.dart';
 import '../../pet/pet_view.dart';
 import '../../services/pet_service.dart';
+import '../../services/plus_service.dart';
 import '../../utils/world.dart';
 import '../../widgets/ui.dart';
 import '../place/place_screen.dart';
+import '../plus/plus_lock.dart';
 import '../recipes/recipe_bits.dart';
 import '../workout/workout_bits.dart';
+import 'look_screen.dart';
 
 /// His name, and how much of him there is.
 class PetScreen extends StatelessWidget {
@@ -104,44 +107,17 @@ class PetScreen extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: PetModes(value: pet.mode, onChanged: pet.setMode),
                 ),
+                _link(
+                  World.food,
+                  l.looks,
+                  () => open(context, const LookScreen()),
+                  mark: context.watch<PlusService>().locked,
+                ),
                 if (place)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                    child: InWorld(
-                      World.calm,
-                      paint: false,
-                      child: Pressable(
-                        radius: 28,
-                        scale: 0.98,
-                        onTap: () =>
-                            open(context, const PlaceScreen(settings: false)),
-                        child: Container(
-                          constraints: const BoxConstraints(minHeight: 72),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 24,
-                            vertical: 12,
-                          ),
-                          decoration: BoxDecoration(
-                            color: World.calm.field,
-                            borderRadius: BorderRadius.circular(28),
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  off ? l.placeOf(null) : l.seeThePlace,
-                                  style: const TextStyle(
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
-                              const AppIcon('chevron', size: 24),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
+                  _link(
+                    World.calm,
+                    off ? l.placeOf(null) : l.seeThePlace,
+                    () => open(context, const PlaceScreen(settings: false)),
                   ),
               ],
             ),
@@ -150,6 +126,47 @@ class PetScreen extends StatelessWidget {
       ),
     );
   }
+
+  Widget _link(
+    World world,
+    String text,
+    VoidCallback onTap, {
+    bool mark = false,
+  }) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+    child: InWorld(
+      world,
+      paint: false,
+      child: Pressable(
+        radius: 28,
+        scale: 0.98,
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 72),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          decoration: BoxDecoration(
+            color: world.field,
+            borderRadius: BorderRadius.circular(28),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  text,
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              if (mark) ...[const PlusMark(), const SizedBox(width: 10)],
+              const AppIcon('chevron', size: 24),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// How much of him there is: three small scenes that are alive, and a line

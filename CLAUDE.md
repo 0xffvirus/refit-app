@@ -58,11 +58,15 @@ Async loads that can race (month/week/date switching) use `RequestSequencer` (`l
 
 **Progress** (`lib/screens/progress`): `progress_screen.dart` turns between four stories (lifts, weight, habits, steps), each a `Story` with its words, drawing and buttons. `hill.dart` draws weight, `week_columns.dart` seven days. Weight is always logged through `logWeight` in `weight_sheet.dart`. `week_screen.dart` has averages and the weekly answers, `letter_screen.dart` the AI's letter about them, `body_screen.dart` measures and photos. Say that a number went up or down, never that it is good or bad.
 
+**The plan** (`plan_screen.dart`, `lib/utils/steer.dart`): `steer` works out what a body uses from four weeks of food and weight, and moves the calorie goal by 150 at most, once a week, only after a yes. Never under 1,200, never for under 18, and never helps somebody light to lose. `nextLift` in `program.dart` says what to lift next.
+
 **Fasting** (`lib/screens/fasting`): `sky.dart` draws the day from fajr to fajr, and a finger moves it. `FastingService` works out which days are fasted (Ramadan by the calculated lunar month plus `moonShift`, weekdays, the white days, never Eid) and keeps only the days that are not as planned in the database. Change its settings through `change`. After a change call `followFasting`, because water and food follow the fasting day.
 
 **Sleep and mood** (`mood_sleep_screen.dart`): a night is `bed` and `wake` in minutes from midnight of the day it ends on, so `bed` is often negative. Older nights only have `sleepHours`. Log a mood through `logMood`; its faces are in `lib/art/mood_faces.dart`.
 
 **Pet and drawings:** `lib/pet` and `lib/art` are painted from paths, with no image files. Add objects to `lib/art/drawings.dart`. The pet is never sad, never asks for anything for himself, and never appears with Quran or prayer (`isPrayer`).
+
+**His looks** (`look_screen.dart`): `Outfit` and `Den` in `pet_service.dart`, painted in `pet_painter.dart` and `burrow.dart`; the prayer room never changes. Their names are stored: add, never rename. App icons are `AppIconStyle` in `brand.dart`, drawn by `tool/brand.dart`, and need an `AppIcon*.appiconset` and its name in the Xcode project.
 
 **Fitness tracking** is organized around weekly cycles (`FitnessWeek` with start/end dates). Each week can have daily nutrition, weight, and step entries, a weekly assessment, and body measurements with optional photos.
 
@@ -70,7 +74,7 @@ Async loads that can race (month/week/date switching) use `RequestSequencer` (`l
 
 **Health sync** never overwrites entries typed by hand: `nutrition_entries` and `weight_entries` have a `from_health` flag, and so has `daily_logs`: sleep sync leaves mood, and a night set by hand, alone.
 
-**Dibs Plus:** `lib/screens/plus`, `lib/services/plus_service.dart`, `lib/services/refit_ai.dart` and the server in `supabase/`. Setup is in the README. Only features with a running cost may be paid; never move a free feature behind it. Nothing is sent before `agreedToSend`. The app is not trusted: the server checks the entitlement and the quota. The Plus screen comes by itself twice at most: at the end of the first run, and when the first thing the AI did is closed (`offerPlus`); otherwise only when the free uses are gone, or from Settings. A free trial on the yearly plan is set up in the store alone: the screen shows it when this person can have it (`Offers.freeDays`).
+**Dibs Plus:** `lib/screens/plus`, `lib/services/plus_service.dart`, `lib/services/refit_ai.dart` and the server in `supabase/`. Setup is in the README. What is paid is in the README table (decided 2027-01-02): ask `PlusService.locked`, open it with `needsPlus`, and show it with `PlusRow` or `PlusMark` (`plus_lock.dart`). Anything about prayer, Quran or Ramadan, basic habits, water, weight, backup and the barcode scanner are never paid. Nothing that was logged is hidden without saying that it is kept, and what somebody made or chose with Plus stays when it ends. Nothing is sent before `agreedToSend`. The app is not trusted: the server checks the entitlement and the quota. The Plus screen comes by itself twice at most: at the end of the first run, and when the first thing the AI did is closed (`offerPlus`); otherwise only when the free uses are gone, or from Settings. A free trial on the yearly plan is set up in the store alone: the screen shows it when this person can have it (`Offers.freeDays`).
 
 **Tell him** (`lib/screens/tell`): a sentence becomes log entries. `Ears` (`lib/services/ears.dart`) turns speech into words on the phone, `RefitAi.understand` sends them with the names of habits and exercises, `cleanTold` on the server checks what comes back, and `Landing` logs each part for today and gives its Undo. A new kind needs all three: the `Tell` schema, `SaidKind` and `Landing`. The sample sentences only fill the field, because they are not true.
 

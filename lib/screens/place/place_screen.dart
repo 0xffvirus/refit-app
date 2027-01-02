@@ -438,7 +438,7 @@ class _PlaceScreenState extends State<PlaceScreen>
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
         child: Scaffold(
-          backgroundColor: const Color(0xFF4C0D2A),
+          backgroundColor: denColors(pet.den).earth,
           bottomNavigationBar: AnimatedSize(
             duration: Duration(milliseconds: _calm ? 0 : 320),
             curve: Curves.easeOutCubic,
@@ -567,6 +567,7 @@ class _PlaceScreenState extends State<PlaceScreen>
                           fresh: _fresh,
                           fall: _fall,
                           mirror: l.isArabic,
+                          den: context.watch<PetService>().den,
                         ),
                       ),
                     ),

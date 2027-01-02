@@ -164,7 +164,7 @@ void main() {
     await tester.pumpWidget(refit(const PlusScreen()));
     await settle(tester);
     expect(find.text(r'Plus, $20 a year'), findsOneWidget);
-    expect(find.textContaining('Free: 5 uses a month'), findsOneWidget);
+    expect(find.textContaining('The AI: 5 free tries.'), findsOneWidget);
     expect(find.text(r'That is $1.66 a month. You save 58%.'), findsOneWidget);
 
     plus.fails = true;

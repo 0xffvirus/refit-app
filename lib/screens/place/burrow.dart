@@ -3,6 +3,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/material.dart';
 import '../../art/drawing.dart';
 import '../../pet/pet_painter.dart' show tube;
+import '../../services/pet_service.dart' show Den;
 import '../../utils/world.dart';
 
 /// The size of the scene all numbers here belong to. In Arabic it is mirrored.
@@ -85,7 +86,30 @@ class Belongings {
 }
 
 const _wood = Color(0xFF9A5833), _darkWood = Color(0xFF6F3A1E);
-const _earth = Color(0xFF4C0D2A), _hole = Color(0xFF2C0517);
+
+/// The earth around the rooms, the tunnel in it and the stones.
+({Color earth, Color hole, Color stone}) denColors(Den den) => switch (den) {
+  Den.clay => (
+    earth: const Color(0xFF4C0D2A),
+    hole: const Color(0xFF2C0517),
+    stone: World.wine.deep,
+  ),
+  Den.reeds => (
+    earth: const Color(0xFF123F3A),
+    hole: const Color(0xFF08231F),
+    stone: const Color(0xFF0C302C),
+  ),
+  Den.tiles => (
+    earth: const Color(0xFF17305E),
+    hole: const Color(0xFF0B1936),
+    stone: const Color(0xFF10234A),
+  ),
+  Den.stars => (
+    earth: const Color(0xFF3A2160),
+    hole: const Color(0xFF1D0E34),
+    stone: const Color(0xFF2C174C),
+  ),
+};
 const _night = Color(0xFFFBE6B0), _paper = Color(0xFFFFFDF6);
 const _spines = [
   Color(0xFFDB6A94), Color(0xFF2585C9), Color(0xFFDE6429), //
@@ -111,6 +135,7 @@ class BurrowPainter extends CustomPainter {
   final Room? fresh;
   final Animation<double> fall;
   final bool mirror;
+  final Den den;
 
   BurrowPainter(
     this.has, {
@@ -119,6 +144,7 @@ class BurrowPainter extends CustomPainter {
     required this.fresh,
     required this.fall,
     required this.mirror,
+    this.den = Den.clay,
   }) : super(repaint: fall);
 
   late Canvas _canvas;
@@ -179,6 +205,7 @@ class BurrowPainter extends CustomPainter {
     _canvas = canvas;
     _mirrored(canvas, mirror);
     const calm = World.calm;
+    final (:earth, :hole, :stone) = denColors(den);
     _rect(-900, -900, 2190, 2600, calm.field);
     canvas.drawCircle(const Offset(92, 176), 46, Paint()..color = calm.light);
     _fill(
@@ -194,7 +221,7 @@ class BurrowPainter extends CustomPainter {
         'M-900 262H-300C-60 250 90 262 160 244C180 238 212 238 232 244'
         'C300 262 450 250 690 262H1290V1700H-900Z',
       ),
-      _earth,
+      earth,
     );
     for (final (x, y, rx) in const [
       (26.0, 436.0, 13.0), (368.0, 434.0, 15.0), (164.0, 610.0, 12.0), //
@@ -202,7 +229,7 @@ class BurrowPainter extends CustomPainter {
     ]) {
       canvas.drawOval(
         Rect.fromCenter(center: Offset(x, y), width: rx * 2, height: 14),
-        Paint()..color = World.wine.deep,
+        Paint()..color = stone,
       );
     }
     final rooms = [
@@ -216,8 +243,8 @@ class BurrowPainter extends CustomPainter {
         ..moveTo(_shaftX(y), y)
         ..lineTo(r.box.left < 100 ? r.box.right - 14 : r.box.left + 14, y);
     }
-    _line(tunnels, _hole, 26);
-    _fill(svgPath('M180 262V252A15 15 0 0 1 210 252V262Z'), _hole);
+    _line(tunnels, hole, 26);
+    _fill(svgPath('M180 262V252A15 15 0 0 1 210 252V262Z'), hole);
     _stones();
     for (final r in rooms) {
       final far = open != null && open != Room.outside && open != r;
@@ -242,6 +269,8 @@ class BurrowPainter extends CustomPainter {
         b.height,
         dark ? r.world.deeper : r.world.field,
       );
+      // The prayer room stays as it is.
+      if (r != Room.worship) _wall(r, dark ? r.world.deep : r.world.light);
       _inside(r, behind: true);
       _rect(
         b.left,
@@ -252,6 +281,36 @@ class BurrowPainter extends CustomPainter {
       );
       _inside(r, behind: false);
       canvas.restore();
+    }
+  }
+
+  void _wall(Room room, Color color) {
+    final Rect(:left, :top, :right) = room.box;
+    final paint = Paint()..color = color.withValues(alpha: 0.6);
+    final bottom = room.floor - 6;
+    switch (den) {
+      case Den.clay:
+      case Den.reeds:
+        for (var x = left + 6; x < right; x += 20) {
+          _canvas.drawRect(Rect.fromLTRB(x, top, x + 9, bottom), paint);
+        }
+      case Den.tiles:
+        final tiles = Path();
+        for (var (y, row) = (bottom - 9, 0); y > bottom - 54; y -= 9, row++) {
+          for (var x = left + (row.isOdd ? 9 : 0); x < right + 9; x += 18) {
+            tiles.addPolygon([
+              Offset(x, y - 7), Offset(x + 7, y), //
+              Offset(x, y + 7), Offset(x - 7, y),
+            ], true);
+          }
+        }
+        _canvas.drawPath(tiles, paint);
+      case Den.stars:
+        for (var (y, row) = (top + 14, 0); y < bottom - 6; y += 19, row++) {
+          for (var x = left + (row.isOdd ? 24 : 12); x < right; x += 24) {
+            _canvas.drawCircle(Offset(x, y), row % 3 == 0 ? 3.4 : 2.2, paint);
+          }
+        }
     }
   }
 

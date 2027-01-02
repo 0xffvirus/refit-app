@@ -50,6 +50,21 @@ void main() {
     expect(now(p).first, 'letter');
   });
 
+  test('a new number of the plan is said before the day is asked about', () {
+    final p = planDay(
+      now: at(9),
+      today: day,
+      iftar: null,
+      hasHabits: true,
+      undone: const [],
+      needsWater: true,
+      mealsLogged: const {},
+      again: const {},
+      plan: true,
+    );
+    expect(now(p), ['plan', 'water', 'breakfast']);
+  });
+
   test('asks about what is due, and lists the rest by time', () {
     final p = plan(at(9), undone: [habit('walk', 18 * 60), habit('read')]);
     expect(now(p), ['water', 'read', 'breakfast']);

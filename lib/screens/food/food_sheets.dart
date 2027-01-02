@@ -5,12 +5,15 @@ import '../../l10n/app_localizations.dart';
 import '../../models/food_entry.dart';
 import '../../providers/fitness_provider.dart';
 import '../../providers/food_provider.dart';
+import '../../services/plus_service.dart';
 import '../../utils/app_theme.dart';
 import '../../utils/food_art.dart';
 import '../../utils/number_input.dart';
 import '../../utils/world.dart';
 import '../../widgets/ui.dart';
 import '../../widgets/wheel.dart';
+import '../plus/plus_lock.dart';
+import '../progress/plan_screen.dart';
 
 /// `32 g protein · 60 g carbs · 12 g fat`, for whatever is known.
 String macroLine(AppLocalizations l, Food food) => [
@@ -379,6 +382,22 @@ class _TargetsSheetState extends State<TargetsSheet> {
           Text(
             l.macroTargetsNote,
             style: const TextStyle(color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 16),
+          Panel.rows(
+            children: [
+              ItemRow(
+                title: l.livePlan,
+                subtitle: l.livePlanNote,
+                trailing: context.watch<PlusService>().locked
+                    ? const PlusMark()
+                    : null,
+                onTap: () {
+                  Navigator.pop(context);
+                  open(context, const PlanScreen());
+                },
+              ),
+            ],
           ),
           const SizedBox(height: 16),
           for (final (key, label) in [

@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 import '../../art/drawing.dart';
 import '../../figure/figure.dart';
@@ -31,6 +32,7 @@ import '../../widgets/wheel.dart';
 import '../habit_tracker/habit_scene.dart';
 import '../plus/ai_consent.dart';
 import '../plus/plus_screen.dart';
+import '../progress/plan_screen.dart';
 import '../recipes/recipe_bits.dart';
 import '../workout/exercise_screen.dart';
 import '../workout/workout_bits.dart';
@@ -331,10 +333,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
           builder: (_) => PlusScreen(
             first: true,
             name: name,
-            day: l.listed([
-              for (final care in _care)
-                if (care == 'water' || care == 'food') _big(l, care),
-            ]),
+            day: _care.contains('food') && !_you.young ? _big(l, 'food') : '',
           ),
         ),
       );
@@ -363,6 +362,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     );
     if (_you.kg case final kg?) {
       await fitness.logWeight(addDays(DateTime.now(), 0), kg);
+    }
+    if (_you.aim case final aim?) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(planAimKey, aim);
     }
     // Who skips before seeing the plan gets what was worked out, and nothing
     // that was made up.

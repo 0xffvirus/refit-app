@@ -7,9 +7,11 @@ import '../../figure/lifts.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/program.dart';
 import '../../providers/workout_provider.dart';
+import '../../services/plus_service.dart';
 import '../../utils/app_theme.dart';
 import '../../utils/world.dart';
 import '../../widgets/ui.dart';
+import '../plus/plus_lock.dart';
 import '../recipes/recipe_bits.dart';
 import 'workout_bits.dart';
 
@@ -23,8 +25,13 @@ class NewProgramScreen extends StatefulWidget {
 
 class _NewProgramScreenState extends State<NewProgramScreen> {
   int _step = 0;
-  TrainingSplit _split = TrainingSplit.ppl;
-  int _count = TrainingSplit.ppl.days;
+
+  /// The one over the whole body is everyone's.
+  static const _free = TrainingSplit.full;
+  TrainingSplit _split = PlusService.instance.locked
+      ? _free
+      : TrainingSplit.ppl;
+  late int _count = _split.days;
   Kit _kit = Kit.gym;
   late Program _program;
 
@@ -175,6 +182,7 @@ class _NewProgramScreenState extends State<NewProgramScreen> {
     required String note,
     required Widget picture,
     required VoidCallback onTap,
+    bool locked = false,
   }) {
     final world = chosen ? World.move : World.night;
     final radius = BorderRadius.vertical(
@@ -235,6 +243,11 @@ class _NewProgramScreenState extends State<NewProgramScreen> {
                                     height: 1.2,
                                   ),
                                 ),
+                                if (locked)
+                                  const Padding(
+                                    padding: EdgeInsets.only(top: 6),
+                                    child: PlusMark(),
+                                  ),
                               ],
                             ),
                           ),
@@ -255,6 +268,7 @@ class _NewProgramScreenState extends State<NewProgramScreen> {
 
   Widget _splits(AppLocalizations l) {
     final lists = Program.suggested(Kit.gym);
+    final locked = context.watch<PlusService>().locked;
     return Column(
       children: [
         for (final (i, split) in TrainingSplit.values.indexed)
@@ -264,6 +278,7 @@ class _NewProgramScreenState extends State<NewProgramScreen> {
             chosen: _split == split,
             title: l.splitName(split),
             note: l.splitNote(split),
+            locked: locked && split != _free,
             picture: split.turns.isEmpty
                 ? const ObjectArt('pen', size: 64)
                 : Row(
@@ -272,10 +287,13 @@ class _NewProgramScreenState extends State<NewProgramScreen> {
                         _small(lists[day]!, height: 78),
                     ],
                   ),
-            onTap: () => setState(() {
-              _split = split;
-              _count = split.days;
-            }),
+            onTap: () {
+              if (split != _free && needsPlus(context)) return;
+              setState(() {
+                _split = split;
+                _count = split.days;
+              });
+            },
           ),
       ],
     );

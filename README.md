@@ -66,7 +66,7 @@ Dibs (دبس) is a habit tracking and fitness app built with Flutter. Dibs the j
 - A first run with no account that asks about you and makes your first goals. Every question can be skipped
 - Sounds that follow the silent switch, and can be turned off
 - Kilos or pounds, centimetres or feet, and "Delete everything" when you want to start over
-- Dibs Plus, optional: say or type what you did and watch it land in the right places, meal estimates, and a letter about your week, by AI
+- Dibs Plus, optional: the AI (say your day, snap a meal, a letter about your week), calories that follow your real weight, what to lift next, every gym program, the whole lift history, coaching several people, and outfits for Dibs
 
 ## Screenshots
 
@@ -177,7 +177,16 @@ For a local release build you don't intend to distribute (e.g. `flutter run --re
 
 ## Dibs Plus
 
-Everything that runs on the phone is free. Dibs Plus only pays for features with a running cost: turning a sentence you say or type into log entries, estimating a meal from a photo or a sentence, and writing a letter about your week. Builds without the keys below show nothing about payments.
+| | Free | Plus |
+|---|---|---|
+| AI: say your day, snap a meal, a letter about the week | 5 uses in all | Up to 50 a day |
+| Calories | The first goal | They follow the real weight |
+| Workouts | Logging, the full-body program | Every program, changing it, what to lift next, the plate helper |
+| Lifts | The last 30 days | Everything, records, each week next to the last |
+| Coach | One person | Several |
+| Dibs | Him and his place | Outfits, styles for his place, app icons (iPhone) |
+
+Habits, water, food, weight, fasting, prayer, Quran and backup are free. Builds without the keys below show nothing about payments, and nothing is closed in them.
 
 1. **App Store Connect:** one subscription group with the auto-renewing `refit_plus_yearly` and `refit_plus_monthly`, and a non-consumable `refit_supporter`.
 2. **RevenueCat:** an entitlement `plus` attached to both subscriptions only. In the current offering, the annual and monthly packages hold them and a custom package `supporter` holds the other product.
@@ -188,7 +197,7 @@ Everything that runs on the phone is free. Dibs Plus only pays for features with
    supabase secrets set AI_API_KEY=... REVENUECAT_SECRET_KEY=...   # a secret key that works with RevenueCat API v1
    supabase functions deploy refit-ai
    ```
-   `AI_API_KEY` is a DeepInfra key; set a spending limit there too. `PLUS_DAILY` (50, so that no subscriber costs more than they pay), `FREE_MONTHLY` (5) and `FREE_DAILY_TOTAL` (100, for everyone together) can be changed as secrets; the first two are also written in the app (`plus_screen.dart`).
+   `AI_API_KEY` is a DeepInfra key; set a spending limit there too. `PLUS_DAILY` (50, so that no subscriber costs more than they pay), `FREE_MONTHLY` (5, which is in all since `20270102180000_free_tries.sql`; the name is older) and `FREE_DAILY_TOTAL` (100, for everyone together) can be changed as secrets; the first two are also written in the app (`plus_screen.dart`).
 
    `AI_FOOD_MODEL` and `AI_TEXT_MODEL` choose other models, and `AI_BASE_URL` another service that speaks like OpenAI's chat completions and keeps to a JSON schema. A new service has to be named in `privacy_policy.md` and in the three texts that ask for permission (`aiConsent…`).
 4. **App:**

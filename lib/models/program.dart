@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:math';
 import '../utils/exercises.dart';
+import '../utils/units.dart';
+import 'workout.dart';
 
 /// What a day of the week is for. The names are stored.
 enum DayKind { rest, push, pull, legs, upper, lower, full, chest, arms }
@@ -261,6 +263,61 @@ int minutesFor(List<PlanItem> items) => max(
           .round() *
       5,
 );
+
+/// What to lift after [last], the sets of the time before. The weight most of
+/// them had counts, so that warming up and one try at a record don't. When all
+/// of them had what [item] asks for, it is a step more; until then the weight
+/// stays and the repetitions go up. Under half of them it was too heavy, and a
+/// tenth comes off.
+({double weight, int reps})? nextLift(PlanItem item, List<WorkoutSet> last) {
+  if (last.isEmpty) return null;
+  final times = <double, int>{};
+  for (final s in last) {
+    times[s.weight] = (times[s.weight] ?? 0) + 1;
+  }
+  final weight = times.entries
+      .reduce(
+        (a, b) =>
+            b.value > a.value || b.value == a.value && b.key > a.key ? b : a,
+      )
+      .key;
+  final reps = [
+    for (final s in last)
+      if (s.weight == weight) s.reps,
+  ];
+  final load = exerciseOf(item.exercise).load;
+  final held = load == Load.time;
+  final least = reps.reduce(min);
+  // Somebody who does fewer sets than planned has to do more in them.
+  final reached = least >= item.reps + (reps.length >= item.sets - 1 ? 0 : 2);
+  final mean = reps.reduce((a, b) => a + b) ~/ reps.length;
+  final more = held ? 5 : 1;
+  if (weight <= 0 || held) {
+    return (
+      weight: weight,
+      reps: reached
+          ? min(least + more, held ? 600 : 100)
+          : max(mean, min(mean + more, item.reps)),
+    );
+  }
+  // A belt for pull-ups takes the same discs as a bar.
+  final Load(:step, max: heaviest) = load.hasWeight ? load : Load.bar;
+  final shown = massShown(weight);
+  if (reached) {
+    return (
+      weight: shown >= heaviest
+          ? weight
+          : massStored(min(stepped(shown, step), heaviest)),
+      // Nobody who does twelve is sent back to six.
+      reps: max(item.reps, least - 2),
+    );
+  }
+  if (reps.reduce(max) * 2 < item.reps) {
+    final less = (shown * 0.9 / step).floor() * step;
+    return (weight: less > 0 ? massStored(less) : weight, reps: item.reps);
+  }
+  return (weight: weight, reps: max(mean, min(mean + more, item.reps)));
+}
 
 /// Where to go after a set of `items[at]`. In a superset the next exercise
 /// comes at once, and the rest after the round. Null when everything is done.

@@ -44,6 +44,7 @@ void main() {
     testWidgets('$press is asked for once', (tester) async {
       await start(tester);
       expect(find.text(question), findsOneWidget);
+      await settle(tester); // it may still be sliding in
       await tester.ensureVisible(find.text(press));
       await tester.tap(find.text(press));
       await settle(tester);

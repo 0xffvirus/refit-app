@@ -10,6 +10,7 @@ import '../models/recipe.dart';
 import '../utils/dates.dart';
 import '../utils/habit_icons.dart';
 import 'database_service.dart';
+import 'plus_service.dart';
 
 enum PeopleProblem {
   /// The code, the person or the recipe is not there any more.
@@ -17,6 +18,9 @@ enum PeopleProblem {
 
   /// Enough for today, for this person or for everyone.
   limit,
+
+  /// More than one person is helped only with Plus.
+  plus,
   banned,
   failed,
 }
@@ -100,6 +104,7 @@ class People extends ChangeNotifier {
       throw PeopleException(switch (answer['error']) {
         'gone' => PeopleProblem.gone,
         'limit' || 'busy' => PeopleProblem.limit,
+        'plus' => PeopleProblem.plus,
         'banned' => PeopleProblem.banned,
         _ => PeopleProblem.failed,
       });
@@ -188,8 +193,14 @@ class People extends ChangeNotifier {
 
   // ── A coach ──
 
-  Future<String> makeCode() =>
-      _read({'do': 'code'}, (a) => a['code'] as String);
+  /// The server asks RevenueCat about the ID, and does not keep it.
+  Future<String> makeCode() async {
+    final plus = PlusService.instance;
+    return _read({
+      'do': 'code',
+      if (plus.isActive) 'plus': await plus.userId,
+    }, (a) => a['code'] as String);
+  }
 
   /// The name of whoever made [code].
   Future<String> find(String code) =>

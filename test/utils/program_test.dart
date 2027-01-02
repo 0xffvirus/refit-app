@@ -4,6 +4,7 @@ import 'package:habit_game/figure/figure.dart';
 import 'package:habit_game/figure/lifts.dart';
 import 'package:habit_game/figure/muscles.dart';
 import 'package:habit_game/models/program.dart';
+import 'package:habit_game/models/workout.dart';
 import 'package:habit_game/utils/exercises.dart';
 import 'package:habit_game/utils/units.dart';
 
@@ -42,6 +43,81 @@ void main() {
         expect(exerciseOf(key).cues, hasLength(3), reason: key);
       }
     }
+  });
+
+  group('what to lift next', () {
+    PlanItem plan(String key, int sets, int reps) =>
+        PlanItem(exercise: key, sets: sets, reps: reps, rest: 60);
+    List<WorkoutSet> did(String key, List<(double, int)> sets) => [
+      for (final (weight, reps) in sets)
+        WorkoutSet(
+          id: '',
+          workoutId: '',
+          exercise: key,
+          weight: weight,
+          reps: reps,
+          createdAt: DateTime(2027),
+        ),
+    ];
+    ({double weight, int reps})? next(
+      String key,
+      List<(double, int)> sets, {
+      int of = 3,
+      int reps = 8,
+    }) => nextLift(plan(key, of, reps), did(key, sets));
+
+    test('a step more once every set is there', () {
+      expect(next('bench_press', [(60, 8), (60, 8), (60, 9)]), (
+        weight: 62.5,
+        reps: 8,
+      ));
+      // Warming up and a try at a record don't count.
+      expect(next('bench_press', [(40, 10), (60, 8), (60, 8), (80, 1)]), (
+        weight: 62.5,
+        reps: 8,
+      ));
+      expect(next('bench_press', [(60, 12), (60, 12), (60, 12)]), (
+        weight: 62.5,
+        reps: 10,
+      ));
+      expect(next('bench_press', [(300, 8), (300, 8), (300, 8)])!.weight, 300);
+    });
+
+    test('the same weight and more repetitions until then', () {
+      expect(next('bench_press', [(60, 8), (60, 7), (60, 6)]), (
+        weight: 60,
+        reps: 8,
+      ));
+      expect(next('bench_press', [(60, 6), (60, 5), (60, 5)]), (
+        weight: 60,
+        reps: 6,
+      ));
+      // One good set of three is not all of them.
+      expect(next('bench_press', [(60, 8)]), (weight: 60, reps: 8));
+    });
+
+    test('less when it was far too heavy', () {
+      expect(next('bench_press', [(100, 3), (100, 2), (100, 2)]), (
+        weight: 90,
+        reps: 8,
+      ));
+    });
+
+    test('repetitions and seconds without a weight', () {
+      expect(next('push_up', [(0, 12), (0, 12)], of: 2, reps: 12)!.reps, 13);
+      expect(next('push_up', [(0, 9), (0, 8)], of: 2, reps: 12)!.reps, 9);
+      expect(next('plank', [(0, 45), (0, 45)], of: 2, reps: 45)!.reps, 50);
+      expect(next('pull_up', [(5, 8), (5, 8)], of: 2)!.weight, 7.5);
+      expect(next('push_up', []), isNull);
+    });
+
+    test('lands on discs there are in pounds', () {
+      usUnits = true;
+      addTearDown(() => usUnits = false);
+      final to = next('bench_press', [(60, 8), (60, 8), (60, 8)])!;
+      expect(massShown(to.weight) % 2.5, closeTo(0, 0.001));
+      expect(to.weight, greaterThan(60));
+    });
   });
 
   test('sets go round a superset before the rest', () {

@@ -433,7 +433,7 @@ void main() {
     await press(tester, find.text('Open my day'));
 
     // Plus is shown once, with a way past it.
-    await arrive(tester, find.text('Sam, say it. I log it.'));
+    await arrive(tester, find.text('Sam, a plan that follows you.'));
     expect(find.textContaining('2,260 kcal'), findsOneWidget);
     await press(tester, find.text('Not now'));
     await arrive(tester, find.byType(MainShell));

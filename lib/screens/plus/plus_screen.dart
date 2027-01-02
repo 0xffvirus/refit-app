@@ -8,7 +8,10 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../art/drawing.dart';
 import '../../l10n/app_localizations.dart';
 import '../../pet/pet.dart';
+import '../../pet/pet_painter.dart';
 import '../../pet/pet_view.dart';
+import '../../services/people.dart';
+import '../../services/pet_service.dart';
 import '../../services/plus_service.dart';
 import '../../services/sounds.dart';
 import '../../services/usage.dart';
@@ -22,10 +25,14 @@ const privacyUrl =
 const _appleTermsUrl =
     'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 
-/// What the server allows: for free in a month, with Plus in a day.
+/// What the server allows: for free in all, with Plus in a day.
 const _freeUses = 5, _plusUses = 50;
 
-/// What Dibs Plus pays for, its prices, and the one-time supporter purchase.
+/// A picture, or him in a scarf without one, what it is called, a line about it
+/// and its colours.
+typedef _Item = (String? art, String title, String note, World world);
+
+/// What comes with Dibs Plus, its prices, and the one-time supporter purchase.
 class PlusScreen extends StatefulWidget {
   /// At the end of the first run: with a way past it in words, and without the
   /// supporter purchase.
@@ -231,21 +238,7 @@ class _PlusScreenState extends State<PlusScreen> {
           builder: (context, box) => PetView(_pet..x = box.maxWidth / 2),
         ),
       ),
-      Panel.rows(
-        children: [
-          // Short in the first run, so that the prices are in sight.
-          for (final (art, title, note) in [
-            ('phone', l.plusSay, l.plusSayNote),
-            ('camera', l.plusSnap, l.plusSnapNote),
-            ('letter', l.plusLetter, l.plusLetterNote),
-          ])
-            ItemRow(
-              art: art,
-              title: title,
-              subtitle: widget.first ? null : note,
-            ),
-        ],
-      ),
+      if (widget.first) _tiles(_has(l)) else _rows(_has(l)),
       if (!mine) ...[
         const SizedBox(height: 16),
         if (offers.connectionState != ConnectionState.done)
@@ -288,6 +281,98 @@ class _PlusScreenState extends State<PlusScreen> {
       _note(l.plusFree),
       const SizedBox(height: 22),
     ];
+  }
+
+  List<_Item> _has(AppLocalizations l) => [
+    ('phone', l.plusSay, l.plusSayNote, World.water),
+    ('scales', l.plusPlan, l.plusPlanNote, World.food),
+    ('clipboard', l.plusPrograms, l.plusProgramsNote, World.move),
+    ('plates', l.plusHistory, l.plusHistoryNote, World.calm),
+    if (People.instance.available)
+      ('whistle', l.morePeople, l.morePeopleNote, World.done),
+    (null, l.plusLooks, l.plusLooksNote, World.water),
+  ];
+
+  Widget _picture(String? art, double size) => art == null
+      ? CustomPaint(
+          size: Size.square(size),
+          painter: PetPainter(
+            Pet(x: size * .42, y: size * .98, scale: size / 310, shadow: false)
+              ..outfit = Outfit.scarf,
+            World.water,
+            mirror: Directionality.of(context) == TextDirection.rtl,
+          ),
+        )
+      : ObjectArt(art, size: size);
+
+  Widget _rows(List<_Item> items) => Panel.rows(
+    children: [
+      for (final (art, title, note, _) in items)
+        ItemRow(picture: _picture(art, 48), title: title, subtitle: note),
+    ],
+  );
+
+  /// Two beside each other in the first run, so that the prices are in sight.
+  Widget _tiles(List<_Item> items) => Column(
+    children: [
+      for (var i = 0; i < items.length; i += 2) ...[
+        if (i > 0) const SizedBox(height: 3),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var k = i; k < min(i + 2, items.length); k++) ...[
+                if (k > i) const SizedBox(width: 3),
+                Expanded(child: _tile(items[k], k, items.length)),
+              ],
+            ],
+          ),
+        ),
+      ],
+    ],
+  );
+
+  Widget _tile(_Item item, int i, int of) {
+    final (art, title, _, world) = item;
+    Radius corner(bool outside) => Radius.circular(outside ? 26 : 8);
+    final last = i >= of - (of.isOdd ? 1 : 2);
+    final alone = of.isOdd && i == of - 1;
+    return InWorld(
+      world,
+      paint: false,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 66),
+        padding: const EdgeInsetsDirectional.fromSTEB(10, 6, 12, 6),
+        decoration: BoxDecoration(
+          color: world.field,
+          borderRadius: BorderRadiusDirectional.only(
+            topStart: corner(i == 0),
+            topEnd: corner(i == 1),
+            bottomStart: corner(last && i.isEven),
+            bottomEnd: corner(last && (i.isOdd || alone)),
+          ),
+        ),
+        child: Row(
+          children: [
+            _picture(art, 42),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                title,
+                textScaler: MediaQuery.textScalerOf(
+                  context,
+                ).clamp(maxScaleFactor: 1.3),
+                style: const TextStyle(
+                  fontSize: 18,
+                  height: 1.15,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   bool _isMonthly(Offers offers) => _monthly || offers.yearly == null;

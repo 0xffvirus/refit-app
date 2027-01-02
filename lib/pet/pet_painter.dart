@@ -353,6 +353,7 @@ class PetPainter extends CustomPainter {
         _fill(far.arm, _second);
       });
     }
+    inBody(_paintCollar);
     inBody(() => _paintHead(sx));
     _paintLeg(body, near: true);
 
@@ -384,12 +385,13 @@ class PetPainter extends CustomPainter {
     // A hanging arm starts below the shade of his chin, not on it. Its own
     // shade starts lower still, or a hairline of it shows at the cut.
     final hangs = hands.near.dy > -95;
+    final scarf = pet.outfit == Outfit.scarf ? 9 : 0;
     for (final (path, color, top) in [
       (near.under, _second, -92.0),
       (near.arm, _skin, -100.0),
     ]) {
       _group(() {
-        if (hangs) _canvas.clipPath(_beyond(body(-12, top), pi / 2));
+        if (hangs) _canvas.clipPath(_beyond(body(-12, top + scarf), pi / 2));
         _fill(path, color);
       });
     }
@@ -691,8 +693,27 @@ class PetPainter extends CustomPainter {
       _fill(head.shift(const Offset(3.5, -4)), _skin);
     });
 
+    if (pet.outfit == Outfit.headband) {
+      _group(() {
+        _canvas.clipPath(head);
+        for (final (width, color) in const [(8.5, _cloth), (2.2, _red)]) {
+          _fill(
+            tube(
+              const Offset(-52, -186),
+              const Offset(2, -232),
+              const Offset(56, -203),
+              (_) => width,
+              12,
+            ),
+            color,
+          );
+        }
+      });
+    }
+
     _fill(tube(n.$1, n.$2, n.$3, _leaf(13, 20.5, 7), 9), _skin);
     hollow(n, 0.24, 0.86, _second);
+    if (pet.outfit == Outfit.flower) _paintFlower(const Offset(-19, -207));
 
     // His mouth runs from under his snout to his cheek.
     final oh = j(Joint.oh), smirk = j(Joint.smirk);
@@ -818,6 +839,88 @@ class PetPainter extends CustomPainter {
 
     _paintEye(const Offset(37, -188), const Size(25, 30), near: false);
     _paintEye(const Offset(8, -184), const Size(33, 37), near: true);
+    if (pet.outfit == Outfit.glasses) _paintGlasses();
+  }
+
+  static const _cloth = Color(0xFFFFFDF6);
+  static const _red = Color(0xFFE5484D), _darkRed = Color(0xFFB4323C);
+  static const _blue = Color(0xFF2585C9), _darkBlue = Color(0xFF17618F);
+
+  /// What he wears around his neck, under his chin.
+  void _paintCollar() {
+    switch (pet.outfit) {
+      case Outfit.scarf:
+        final end = tube(
+          const Offset(30, -112),
+          const Offset(48, -92),
+          const Offset(41, -62),
+          _taper(8, 11),
+        );
+        _fill(end.shift(const Offset(-3, 2)), _darkRed);
+        _fill(end, _red);
+        _group(() {
+          _canvas.clipPath(end);
+          for (final y in const [-72.0, -62.0]) {
+            _line(
+              Path()
+                ..moveTo(24, y - 2)
+                ..lineTo(60, y + 2),
+              _cloth,
+              4,
+            );
+          }
+        });
+        Path round(double down, double width) => tube(
+          Offset(-50, -128 + down),
+          Offset(2, -92 + down),
+          Offset(55, -126 + down),
+          (_) => width,
+          12,
+        );
+        _fill(round(4, 12), _darkRed);
+        _fill(round(0, 12), _red);
+      case Outfit.bowtie:
+        _group(() {
+          _canvas
+            ..translate(27, -107)
+            ..rotate(-0.12);
+          _fill(_bow, _blue);
+          _canvas.drawRRect(
+            RRect.fromLTRBR(-6, -7, 6, 7, const Radius.circular(4)),
+            Paint()..color = _darkBlue,
+          );
+        });
+      case _:
+    }
+  }
+
+  static final _bow = svgPath(
+    'M0-3C8-12 18-17 25-14C29-12 29 12 25 14C18 17 8 12 0 3'
+    'C-8 12-18 17-25 14C-29 12-29-12-25-14C-18-17-8-12 0-3Z',
+  );
+
+  void _paintGlasses() {
+    void ring(Offset at, double w, double h) {
+      final round = Path()
+        ..addOval(Rect.fromCenter(center: at, width: w, height: h));
+      _fill(round, const Color(0x2EFFFFFF));
+      _line(round, petInk, 4);
+    }
+
+    _line(svgPath('M-13-187L-40-193M27-187'), petInk, 4);
+    ring(const Offset(39.5, -187.5), 27, 36);
+    ring(const Offset(7, -183.5), 40, 43);
+  }
+
+  void _paintFlower(Offset at) {
+    for (var i = 0; i < 5; i++) {
+      _canvas.drawCircle(
+        at + Offset.fromDirection(-pi / 2 + i * 2 * pi / 5, 9),
+        7.2,
+        Paint()..color = _cloth,
+      );
+    }
+    _canvas.drawCircle(at, 5.4, Paint()..color = const Color(0xFFE3A52C));
   }
 
   static const _tongue = Color(0xFFFF8A8A);

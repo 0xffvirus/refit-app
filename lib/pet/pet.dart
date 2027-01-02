@@ -128,6 +128,7 @@ class Pet extends ChangeNotifier {
   final double insteadSize;
 
   PetMode mode = PetMode.full;
+  Outfit outfit = Outfit.none;
 
   /// Reduced motion: he changes pose without moving in between.
   bool _calm = false;

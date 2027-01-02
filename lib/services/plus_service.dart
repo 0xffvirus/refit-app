@@ -32,13 +32,17 @@ class PlusService extends ChangeNotifier {
   /// Whether anything can be bought in this build.
   bool get available => _ready;
 
-  /// Plus only pays for the AI, so it needs the server too.
+  /// Plus is only sold together with the AI, so it needs the server too.
   bool get hasAi => available && _aiEndpoint.isNotEmpty;
 
   Uri get aiEndpoint => Uri.parse(_aiEndpoint);
 
   bool get isActive =>
       _customer?.entitlements.active.containsKey(entitlement) ?? false;
+
+  /// Whether what belongs to Plus is closed for this person. Never in a build
+  /// that sells nothing.
+  bool get locked => hasAi && !isActive;
 
   /// The random ID that RevenueCat gave this install.
   Future<String> get userId => Purchases.appUserID;
