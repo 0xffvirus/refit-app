@@ -230,8 +230,10 @@ export function cleanTold(
     Math.round(Math.min(Math.max(n, 0), max));
   const lost: string[] = [];
   const items = told.items.flatMap(({ kcal, load, ...item }) => {
-    const name = item.which.trim().toLowerCase();
-    const same = (one: string) => one.toLowerCase() === name;
+    // The app names its exercises like bench_press.
+    const plain = (s: string) => s.trim().toLowerCase().replaceAll("_", " ");
+    const name = plain(item.which);
+    const same = (one: string) => plain(one) === name;
     const exercise = exercises.find(same);
     // A lift is sometimes heard as what the person weighs.
     if (item.kind === "weight" && exercise) item.kind = "set";

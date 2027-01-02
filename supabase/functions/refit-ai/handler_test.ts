@@ -265,6 +265,11 @@ Deno.test("weights become kg, and food is its calories", () => {
     ),
     [["squat", 135], ["", 81.6], ["", 82.5], ["squat", 0], ["3 dates", 70]],
   );
+  const bench = cleanTold(
+    told([{ ...set, which: "Bench press", kind: "weight" }]),
+    { ...tell, exercises: ["bench_press"] },
+  ).items[0];
+  assertEquals([bench.kind, bench.which], ["set", "bench_press"]);
   // What only the server needs does not reach the app.
   const [item] = cleanTold(told([{}]), tell).items;
   assertEquals(["kcal" in item, "load" in item], [false, false]);
