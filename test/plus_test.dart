@@ -139,12 +139,17 @@ void main() {
     tester,
   ) async {
     tester.view
-      ..physicalSize = const Size(393, 852)
+      ..physicalSize = const Size(393, 1100)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(refit(const PlusScreen()));
     await settle(tester);
     expect(find.text(r'Plus, $20 a year'), findsOneWidget);
+    expect(find.text('No monthly limit'), findsOneWidget);
+    await tester.tap(find.text('Free'));
+    await settle(tester);
+    expect(find.text('5'), findsOneWidget);
+    expect(find.text('No monthly limit'), findsNothing);
 
     plus.fails = true;
     await tester.tap(find.text(r'Plus, $20 a year'));

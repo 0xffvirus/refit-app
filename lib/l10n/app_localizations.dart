@@ -1185,6 +1185,11 @@ class AppLocalizations {
     'جملة أو صورة أو رسالة كل شهر',
     'sentences, photos or letters a month',
   );
+  String get noMonthlyLimit => _t('بلا حدّ شهري', 'No monthly limit');
+  String usesADay(int most) => _t(
+    'الجمل والصور والرسائل، حتى $most في اليوم كي لا يسيء أحد استخدامها.',
+    'Sentences, photos and letters, up to $most a day so nobody can misuse it.',
+  );
   String plusForYear(String price) =>
       _t('بلس، \u2068$price\u2069 في السنة', 'Plus, $price a year');
   String get justThanks => _t('اشكرنا فقط', 'Just say thanks');
@@ -1231,17 +1236,21 @@ class AppLocalizations {
   );
   String get aiConsentTitle => _t('سيغادر هذا جهازك', 'This leaves your phone');
   String get aiConsentBody => _t(
-    'لتقدير الوجبة نرسل الصورة أو النص إلى خادمنا ثم إلى Anthropic. لا نرسل اسمك ولا بقية بياناتك، ولا نحفظ الصورة، وقد تحتفظ بها Anthropic حتى 30 يوماً.',
-    'To estimate a meal, the photo or text goes to our server and then to Anthropic. Your name and other data are not sent, and we don’t keep the photo. Anthropic may keep it for up to 30 days.',
+    'لتقدير الوجبة نرسل الصورة أو النص إلى خادمنا ثم إلى DeepInfra في أمريكا، حيث يعمل الذكاء الاصطناعي. لا نرسل اسمك ولا بقية بياناتك، ولا نحفظ الصورة. وتقول DeepInfra إنها لا تحفظها ولا تدرّب عليها.',
+    'To estimate a meal, the photo or text goes to our server and then to DeepInfra in the US, where the AI runs. Your name and other data are not sent, and we don’t keep the photo. DeepInfra says it doesn’t either, and doesn’t train on it.',
   );
   String get aiConsentWeekBody => _t(
-    'لكتابة الملخص نرسل متوسطات أسبوعك (العادات والنوم والخطوات والماء والسعرات، ومنها ما يأتي من تطبيق صحة) إلى خادمنا ثم إلى Anthropic، بدون اسمك. وقد تحتفظ بها Anthropic حتى 30 يوماً.',
-    'To write the summary, your weekly averages (habits, sleep, steps, water and calories, including any from Apple Health) go to our server and then to Anthropic, without your name. Anthropic may keep them for up to 30 days.',
+    'لكتابة الملخص نرسل متوسطات أسبوعك (العادات والنوم والخطوات والماء والسعرات، ومنها ما يأتي من تطبيق صحة) إلى خادمنا ثم إلى DeepInfra في أمريكا، حيث يعمل الذكاء الاصطناعي، بدون اسمك. وتقول DeepInfra إنها لا تحفظها ولا تدرّب عليها.',
+    'To write the summary, your weekly averages (habits, sleep, steps, water and calories, including any from Apple Health) go to our server and then to DeepInfra in the US, where the AI runs, without your name. DeepInfra says it doesn’t keep them or train on them.',
   );
   String get agree => _t('موافق', 'Agree');
   String get aiNoFood => _t('لم نتعرّف على طعام', 'No food was recognised');
-  String get aiLimit =>
-      _t('وصلت إلى حدّ هذا الشهر', "You've reached this month's limit");
+  String aiLimit(bool plus) => plus
+      ? _t(
+          'يكفي لهذا اليوم. جرّب غداً.',
+          'That is all for today. Try tomorrow.',
+        )
+      : _t('وصلت إلى حدّ هذا الشهر', "You've reached this month's limit");
   String get aiBusy => _t(
     'الخدمة مشغولة اليوم. جرّب غداً أو أدخل القيم بنفسك.',
     'The service is full today. Try tomorrow or enter the values yourself.',
@@ -1344,15 +1353,17 @@ class AppLocalizations {
     'I kept your words. It may be the connection.',
   );
   String get byHand => _t('سجّل باليد', 'Log by hand');
-  String get allUsed => _t('انتهت مرات هذا الشهر.', 'All used this month.');
+  String allUsed(bool plus) => plus
+      ? _t('انتهت مرات اليوم.', 'All used today.')
+      : _t('انتهت مرات هذا الشهر.', 'All used this month.');
   String get busyToday => _t('مشغول اليوم.', 'Full for today.');
   String get byHandIsFree =>
       _t('التسجيل باليد مجاني دائماً:', 'By hand is always free:');
   String get yourDaySoFar => _t('يومك حتى الآن.', 'Your day so far.');
   String get yourWeekButton => _t('أسبوعك', 'Your week');
   String get aiConsentTellBody => _t(
-    'يحوّل هاتفك كلامك إلى نص، وقد تفعل ذلك Apple أو Google على خوادمهما. ثم نرسل الجملة مع أسماء عاداتك وتمارينك إلى خادمنا، ومنه إلى Anthropic. لا نرسل اسمك ولا بقية بياناتك، وقد تحتفظ بها Anthropic حتى 30 يوماً.',
-    'Your phone turns speech into text, and Apple or Google may do that on their servers. The sentence, with the names of your habits and exercises, then goes to our server and on to Anthropic. Your name and other data are not sent. Anthropic may keep it for up to 30 days.',
+    'يحوّل هاتفك كلامك إلى نص، وقد تفعل ذلك Apple أو Google على خوادمهما. ثم نرسل الجملة مع أسماء عاداتك وتمارينك إلى خادمنا، ومنه إلى DeepInfra في أمريكا، حيث يعمل الذكاء الاصطناعي. لا نرسل اسمك ولا بقية بياناتك. وتقول DeepInfra إنها لا تحفظها ولا تدرّب عليها.',
+    'Your phone turns speech into text, and Apple or Google may do that on their servers. The sentence, with the names of your habits and exercises, then goes to our server and on to DeepInfra in the US, where the AI runs. Your name and other data are not sent. DeepInfra says it doesn’t keep it or train on it.',
   );
 
   // ── Mood & Sleep ──

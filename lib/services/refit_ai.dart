@@ -2,10 +2,11 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import '../models/food_entry.dart';
+import '../utils/units.dart';
 import 'plus_service.dart';
 
 enum AiProblem {
-  /// This month's uses are gone.
+  /// This month's free uses are gone, or today's with Plus.
   limit,
 
   /// Today's free uses are gone for everyone.
@@ -108,7 +109,7 @@ class Told {
 }
 
 /// Talks to the `refit-ai` server function, which checks the subscription and
-/// asks Claude. See supabase/functions/refit-ai.
+/// asks the AI. See supabase/functions/refit-ai.
 class RefitAi {
   RefitAi({http.Client? client}) : _client = client ?? http.Client();
 
@@ -184,6 +185,7 @@ class RefitAi {
       'text': text,
       'habits': habits,
       'exercises': exercises,
+      'pounds': usUnits,
     });
     try {
       return Told.fromJson(answer);

@@ -1,10 +1,12 @@
-import { assertEquals } from "@std/assert";
+import { assertEquals, assertThrows } from "@std/assert";
 import {
   cleanMeal,
   cleanTold,
   type Dependencies,
   handle,
   hasPlus,
+  Meal,
+  readAnswer,
   type Told,
 } from "./handler.ts";
 
@@ -47,8 +49,8 @@ async function send(body: unknown, deps: Partial<Dependencies> = {}) {
         calls.push(plus ? "take plus" : "take free");
         return Promise.resolve("ok");
       },
-      giveBack: () => {
-        calls.push("give back");
+      giveBack: (_, plus) => {
+        calls.push(plus ? "give back plus" : "give back");
         return Promise.resolve();
       },
       ask: () => {
@@ -114,6 +116,42 @@ Deno.test("a failure on our side is not counted", async () => {
     isSubscriber: () => Promise.reject(new Error("down")),
   });
   assertEquals([status, calls], [502, []]);
+});
+
+Deno.test("a subscriber gets back a use of the day", async () => {
+  const { calls } = await send(meal, {
+    isSubscriber: () => Promise.resolve(true),
+    ask: () => Promise.reject(new Error("overloaded")),
+  });
+  assertEquals(calls, ["take plus", "give back plus"]);
+});
+
+Deno.test("reads only a whole answer in the right shape", () => {
+  const answer = {
+    found: true,
+    name: "Kabsa",
+    calories: 700,
+    protein: 30,
+    carbs: 90,
+    fat: 20,
+  };
+  const completion = (content: string, finish_reason = "stop") => ({
+    choices: [{ finish_reason, message: { role: "assistant", content } }],
+  });
+  assertEquals(readAnswer(completion(JSON.stringify(answer)), Meal), answer);
+  for (
+    const bad of [
+      completion(JSON.stringify(answer), "length"),
+      completion('{"found": tr'),
+      completion(JSON.stringify({ ...answer, calories: "a lot" })),
+      completion("null"),
+      { error: "busy" },
+      null,
+    ]
+  ) {
+    const error = assertThrows(() => readAnswer(bad, Meal), Error);
+    assertEquals(error.message.includes("Kabsa"), false);
+  }
 });
 
 Deno.test("reads the entitlement", () => {

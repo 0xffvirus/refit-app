@@ -78,6 +78,7 @@ export const AiRequestSchema = z.discriminatedUnion("kind", [
     text: z.string().trim().min(1).max(300),
     habits: z.array(z.string().max(120)).max(40),
     exercises: z.array(z.string().max(60)).max(80),
+    pounds: z.boolean().default(false),
   }),
 ]);
 export type AiRequest = z.infer<typeof AiRequestSchema>;
@@ -85,8 +86,8 @@ export type AiRequest = z.infer<typeof AiRequestSchema>;
 export type Dependencies = {
   isSubscriber: (user: string) => Promise<boolean>;
   take: (user: string, subscriber: boolean) => Promise<string>;
-  giveBack: (user: string) => Promise<void>;
-  /** Asks Claude. Null when there is no usable answer. */
+  giveBack: (user: string, subscriber: boolean) => Promise<void>;
+  /** Asks the AI. Null when there is no usable answer. */
   ask: (request: AiRequest) => Promise<unknown>;
 };
 
@@ -110,9 +111,9 @@ export async function handle(
     return error("bad_request", 400);
   }
 
-  let taken = false;
+  let taken = false, subscriber = false;
   try {
-    const subscriber = await deps.isSubscriber(request.user);
+    subscriber = await deps.isSubscriber(request.user);
     const allowed = await deps.take(request.user, subscriber);
     if (allowed !== "ok") return error(allowed, 429);
     taken = true;
@@ -121,7 +122,7 @@ export async function handle(
     if (answer) {
       // A sentence nothing came out of is not one of the month's uses.
       if (request.kind === "tell" && isEmpty(answer as Told)) {
-        await deps.giveBack(request.user);
+        await deps.giveBack(request.user, subscriber);
       }
       return Response.json(answer);
     }
@@ -129,8 +130,29 @@ export async function handle(
     // The message only: never what someone ate or weighs.
     console.error(e instanceof Error ? `${e.name}: ${e.message}` : "error");
   }
-  if (taken) await deps.giveBack(request.user).catch(() => {});
+  if (taken) await deps.giveBack(request.user, subscriber).catch(() => {});
   return error("failed", 502);
+}
+
+/** What is in a chat completion, if it is whole and in the right shape. */
+export function readAnswer<T>(completion: unknown, schema: z.ZodType<T>): T {
+  const choice = (completion as {
+    choices?: { finish_reason?: string; message?: { content?: string } }[];
+  })?.choices?.[0];
+  if (choice?.finish_reason !== "stop") {
+    throw new Error(`AI stopped: ${choice?.finish_reason}`);
+  }
+  // What it said is not in the error: it is about a person.
+  const json = choice.message?.content ?? "";
+  let value: unknown;
+  try {
+    value = JSON.parse(json);
+  } catch {
+    throw new Error("AI answer is not JSON");
+  }
+  const answer = schema.safeParse(value);
+  if (!answer.success) throw new Error("AI answer has the wrong shape");
+  return answer.data;
 }
 
 type Entitlement = {

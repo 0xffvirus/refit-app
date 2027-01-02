@@ -332,7 +332,10 @@ class _TellScreenState extends State<TellScreen>
     _pet.be(problem == AiProblem.failed ? Habitually.sit : Habitually.idle);
     final (say, note) = switch (problem) {
       AiProblem.failed => (l.didntWork, l.keptYourWords),
-      AiProblem.limit => (l.allUsed, l.byHandIsFree),
+      AiProblem.limit => (
+        l.allUsed(PlusService.instance.isActive),
+        l.byHandIsFree,
+      ),
       AiProblem.busy => (l.busyToday, l.byHandIsFree),
     };
     setState(() {

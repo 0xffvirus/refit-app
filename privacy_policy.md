@@ -26,9 +26,9 @@ The app does not:
 - When you tell the app what you did, the sentence is sent with the names of your habits and exercises, so that it can be matched to them. If you speak, your phone's own speech recognition turns your voice into text; depending on your phone and its settings, Apple or Google may do that on their servers. We never receive the recording.
 - For a meal estimate, the photo (without its location or date) and the text you typed are sent.
 - For a weekly letter, your daily averages of this week and last week are sent: habits done, sleep, steps, water and calories. If Apple Health sync is on, these can include numbers from Apple Health.
-- They go to our server (hosted by Supabase) and then to Anthropic, whose AI writes the answer. Your name is not sent. They are used only to answer you, not for advertising.
-- Our server does not store the sentence, the names, the photo, the text, the averages or the answer. It keeps the random installation ID and how many times it was used this month, and removes old counts as new months begin.
-- Anthropic may keep requests for up to 30 days.
+- They go to our server (hosted by Supabase) and then to DeepInfra in the United States, which runs the AI that writes the answer. Your name is not sent. They are used only to answer you, not for advertising.
+- Our server does not store the sentence, the names, the photo, the text, the averages or the answer. It keeps the random installation ID and how many times it was used this month, or today with Dibs Plus, and removes old counts as new months and days begin.
+- [DeepInfra says](https://docs.deepinfra.com/account/data-privacy) that it keeps requests and answers only in memory while it works on them, and does not train on them.
 
 ## Data Stored on Your Device
 
@@ -59,7 +59,7 @@ You can revoke HealthKit access at any time through your device's Settings > Hea
 
 ## Camera and Photo Library
 
-Dibs may request access to your device's camera and photo library to scan barcodes, to photograph a meal for an estimate (see above), and to store body measurement progress photos. Progress photos are:
+Dibs may request access to your device's camera and photo library to scan barcodes, to photograph a meal for an estimate (see above), and to take and store body measurement progress photos. While you line up a new progress photo, your last one is shown over the camera picture, on your device only. Progress photos are:
 
 - Stored locally on your device
 - Never uploaded, transmitted, or shared
@@ -81,7 +81,7 @@ Dibs does not knowingly collect any personal information from children. The opti
 
 Since all data is stored locally on your device, you can delete all app data at any time by:
 
-- Using the app's built-in settings
+- Tapping "Delete everything" in the app's settings
 - Deleting the app from your device
 
 The only thing kept on our server is the random installation ID and usage count described above. RevenueCat keeps purchase records under the same random ID. Contact us to have them deleted.

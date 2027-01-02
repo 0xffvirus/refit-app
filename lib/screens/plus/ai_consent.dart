@@ -49,7 +49,7 @@ Future<bool> agreedToSend(
 
 String aiProblemText(AppLocalizations l, AiProblem problem) =>
     switch (problem) {
-      AiProblem.limit => l.aiLimit,
+      AiProblem.limit => l.aiLimit(PlusService.instance.isActive),
       AiProblem.busy => l.aiBusy,
       AiProblem.failed => l.aiFailed,
     };

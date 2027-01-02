@@ -85,7 +85,7 @@ Dibs (دبس) is an offline-first habit tracking and fitness app built with Flut
 | Speech | `speech_to_text` |
 | Barcodes | `mobile_scanner` |
 | Purchases | `purchases_flutter` (RevenueCat), only in builds with keys |
-| AI server | Supabase Edge Function and Claude (`supabase/`) |
+| AI server | Supabase Edge Function and DeepInfra: Qwen for food, DeepSeek for words (`supabase/`) |
 | Font | Zain, bundled |
 
 ## Architecture
@@ -178,10 +178,12 @@ Everything that runs on the phone is free. Dibs Plus only pays for features with
    ```bash
    supabase link
    supabase db push
-   supabase secrets set ANTHROPIC_API_KEY=... REVENUECAT_SECRET_KEY=...   # a secret key that works with RevenueCat API v1
+   supabase secrets set AI_API_KEY=... REVENUECAT_SECRET_KEY=...   # a secret key that works with RevenueCat API v1
    supabase functions deploy refit-ai
    ```
-   Also set a monthly spending limit in the Claude Console. `PLUS_MONTHLY` (50), `FREE_MONTHLY` (5) and `FREE_DAILY_TOTAL` (100, for everyone together) can be changed as secrets; the first two are also written in the app (`plus_screen.dart`).
+   `AI_API_KEY` is a DeepInfra key; set a spending limit there too. `PLUS_DAILY` (200, against misuse), `FREE_MONTHLY` (5) and `FREE_DAILY_TOTAL` (100, for everyone together) can be changed as secrets; the first two are also written in the app (`plus_screen.dart`).
+
+   `AI_FOOD_MODEL` and `AI_TEXT_MODEL` choose other models, and `AI_BASE_URL` another service that speaks like OpenAI's chat completions and keeps to a JSON schema. A new service has to be named in `privacy_policy.md` and in the three texts that ask for permission (`aiConsent…`).
 4. **App:**
    ```bash
    flutter build ipa \

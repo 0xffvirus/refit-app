@@ -17,8 +17,8 @@ const privacyUrl =
 const _appleTermsUrl =
     'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 
-/// Uses a month, as the server counts them.
-const _plusUses = 50, _freeUses = 5;
+/// What the server allows: for free in a month, with Plus in a day.
+const _freeUses = 5, _plusUses = 200;
 
 /// What Dibs Plus pays for, its price, and the one-time supporter purchase.
 class PlusScreen extends StatefulWidget {
@@ -124,7 +124,7 @@ class _PlusScreenState extends State<PlusScreen> {
     AsyncSnapshot<({Package? yearly, Package? supporter})> offers,
   ) {
     final mine = plus.isActive;
-    final uses = mine || _showPlus ? _plusUses : _freeUses;
+    final showPlus = mine || _showPlus;
     final yearly = offers.data?.yearly;
     return [
       Padding(
@@ -164,7 +164,7 @@ class _PlusScreenState extends State<PlusScreen> {
         ),
         const SizedBox(height: 12),
       ],
-      ExcludeSemantics(child: _squares(uses)),
+      ExcludeSemantics(child: _squares(showPlus ? 50 : _freeUses)),
       Padding(
         padding: const EdgeInsets.fromLTRB(4, 10, 4, 18),
         child: MergeSemantics(
@@ -173,7 +173,7 @@ class _PlusScreenState extends State<PlusScreen> {
             spacing: 6,
             children: [
               Text(
-                '$uses',
+                showPlus ? l.noMonthlyLimit : '$_freeUses',
                 style: const TextStyle(
                   fontSize: 38,
                   height: 1.2,
@@ -181,7 +181,7 @@ class _PlusScreenState extends State<PlusScreen> {
                 ),
               ),
               Text(
-                l.usesAMonth,
+                showPlus ? l.usesADay(_plusUses) : l.usesAMonth,
                 style: const TextStyle(fontSize: 18, height: 1.3),
               ),
             ],
@@ -226,7 +226,7 @@ class _PlusScreenState extends State<PlusScreen> {
     ),
   ];
 
-  /// One square for each use.
+  /// One square for each free use, and all of them with Plus.
   Widget _squares(int uses) => Column(
     children: [
       for (var row = 0; row < 5; row++) ...[

@@ -244,6 +244,7 @@ void main() {
     }
     expect(sent.single['kind'], 'tell');
     expect(sent.single['exercises'], contains('bench_press'));
+    expect(sent.single['pounds'], isFalse);
     expect(find.text('Both logged.'), findsOneWidget);
     expect(find.text('I left out “saw my uncle”.'), findsOneWidget);
     expect(
