@@ -127,7 +127,19 @@ void main() {
     final line = File(
       'pubspec.yaml',
     ).readAsLinesSync().firstWhere((l) => l.startsWith('version:'));
-    expect(line.split(' ').last.split('+').first, appVersion);
+    final [version, build] = line.split(' ').last.split('+');
+    expect(version, appVersion);
+    // The widget takes its version from here, and Apple wants it to match.
+    final project = File(
+      'ios/Runner.xcodeproj/project.pbxproj',
+    ).readAsStringSync();
+    for (final (name, value) in [
+      ('MARKETING_VERSION', version),
+      ('CURRENT_PROJECT_VERSION', build),
+    ]) {
+      final found = RegExp('$name = (.*);').allMatches(project);
+      expect({for (final m in found) m[1]}, {value}, reason: name);
+    }
   });
 
   // First, because what waits in the notification queue belongs to the clock

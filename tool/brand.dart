@@ -354,7 +354,7 @@ void main() {
       );
       for (final (i, scale) in const ['', '@2x', '@3x'].indexed) {
         await _symbol(
-          '$ios/LaunchImage.imageset/LaunchImage$scale.png',
+          '$ios/DibsLaunch.imageset/DibsLaunch$scale.png',
           Opening.symbol.round() * (i + 1),
           part: 1,
           face: Face.asleep,

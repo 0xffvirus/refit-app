@@ -86,9 +86,9 @@ Async loads that can race (month/week/date switching) use `RequestSequencer` (`l
 
 **App lock:** `AppLockGate` wraps the whole app in `MaterialApp.builder`; `AppLockService` holds the setting.
 
-**Settings** (`lib/screens/settings`): `settings_screen.dart` is the list, small settings are sheets in `settings_sheets.dart`. `reminders_screen.dart` shows everything that rings and the quiet hours, which `reminder_schedule.dart` applies. `backup_screen.dart` shows both sides before it replaces anything and keeps a copy for Undo. Calculator formulas are in `lib/utils/calculations.dart`. `appVersion` must match `pubspec.yaml` (a test checks it).
+**Settings** (`lib/screens/settings`): `settings_screen.dart` is the list, small settings are sheets in `settings_sheets.dart`. `reminders_screen.dart` shows everything that rings and the quiet hours, which `reminder_schedule.dart` applies. `backup_screen.dart` shows both sides before it replaces anything and keeps a copy for Undo. Calculator formulas are in `lib/utils/calculations.dart`. `appVersion` and the versions in the Xcode project must match `pubspec.yaml` (a test checks it).
 
-**The brand:** the app is called Dibs (دبس). The package, bundle ids, database, store products and server names still say `habit_game` or `refit`, and must not change. `lib/art/brand.dart` has his symbol (the Ears) and the wordmarks; `flutter test tool/brand.dart` draws every icon, launch picture and App Store picture (`store/`) from it. `Opening` starts as the launch picture, so change both together, and is skipped with reduced motion.
+**The brand:** the app is called Dibs (دبس). The package, bundle ids, database, store products and server names still say `habit_game` or `refit`, and must not change. `lib/art/brand.dart` has his symbol (the Ears) and the wordmarks; `flutter test tool/brand.dart` draws every icon, launch picture and App Store picture (`store/`) from it. `Opening` starts as the launch picture, so change both together, and is skipped with reduced motion. iOS keeps an old launch picture under its file name, so a new one needs a new name (`DibsLaunch`).
 
 **First run** (`lib/screens/onboarding`): six steps, and every one can be skipped. Goals are only saved at the end. Show a new feature where it is used, not in a tour.
 
