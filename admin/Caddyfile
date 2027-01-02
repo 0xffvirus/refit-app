@@ -1,0 +1,31 @@
+{
+	admin off
+	auto_https off
+}
+
+:8080 {
+	header {
+		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self' https://tflksecujsbutnhmcpss.supabase.co; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+		Strict-Transport-Security "max-age=31536000"
+		Referrer-Policy no-referrer
+		X-Content-Type-Options nosniff
+		X-Robots-Tag noindex
+		Cache-Control no-cache
+		-Server
+	}
+
+	# Through the page's own address, so that the function needs no CORS.
+	handle /api {
+		rewrite * /functions/v1/dibs-admin?forceFunctionRegion=eu-central-1
+		reverse_proxy https://tflksecujsbutnhmcpss.supabase.co {
+			header_up Host {upstream_hostport}
+		}
+	}
+
+	handle {
+		root * /srv
+		encode zstd gzip
+		try_files {path} {path}.html
+		file_server
+	}
+}

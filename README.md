@@ -240,7 +240,7 @@ supabase db push
 supabase functions deploy dibs-admin --no-verify-jwt
 ```
 
-Setting a new hash locks the old key out. The pages are on Vercel with `admin` as root directory; `admin/vercel.json` has the address of the server. Tests: `cd supabase/functions/dibs-admin && deno test`, and `check.ts` tries everything on a local database.
+Setting a new hash locks the old key out. The pages are the app `dibs-plus` on CranL (https://dibs-plus-xgxys9.cranl.net), a small web server built from `admin/Dockerfile`; upload the folder again to change them. `admin/Caddyfile` has the address of the server. Tests: `cd supabase/functions/dibs-admin && deno test`, and `check.ts` tries everything on a local database.
 
 ## Icons and store pictures
 

@@ -218,7 +218,7 @@ async function answer(ask: Ask): Promise<object> {
 const refuse = (code: string, status: number) =>
   Response.json({ error: code }, { status });
 
-// No CORS: the page asks through its own address, see admin/vercel.json.
+// No CORS: the page asks through its own address, see admin/Caddyfile.
 Deno.serve(async (req) => {
   if (req.method !== "POST") return refuse("method", 405);
   const body = await req.text();
