@@ -14,19 +14,25 @@ class WidgetService {
   static Future<void> updateWidgetData({
     required HabitProvider habitProvider,
     required WaterProvider waterProvider,
+    required String languageCode,
   }) async {
     final now = DateTime.now();
+    final today = habitProvider.today;
 
     // Habits
-    final totalHabits = habitProvider.habits.length;
-    final completedHabits = habitProvider.completedCountForDate(now);
-    final maxStreak = habitProvider.streaks.values.fold<int>(0, (a, b) => a > b ? a : b);
+    final totalHabits = habitProvider.habitsFor(today).length;
+    final completedHabits = habitProvider.completedCountForDate(today);
+    final maxStreak = habitProvider.streaks.values.fold<int>(
+      0,
+      (a, b) => a > b ? a : b,
+    );
 
     // Water
     final waterMl = waterProvider.totalMl;
     final waterGoal = waterProvider.dailyGoalMl;
 
     await Future.wait([
+      HomeWidget.saveWidgetData('language', languageCode),
       HomeWidget.saveWidgetData('completed_habits', completedHabits),
       HomeWidget.saveWidgetData('total_habits', totalHabits),
       HomeWidget.saveWidgetData('max_streak', maxStreak),

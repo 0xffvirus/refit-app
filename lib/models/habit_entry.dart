@@ -4,11 +4,15 @@ class HabitEntry {
   final DateTime date;
   final bool completed;
 
+  /// Progress towards the habit's target. 0 for a plain checkbox.
+  final int amount;
+
   HabitEntry({
     required this.id,
     required this.habitId,
     required this.date,
     required this.completed,
+    this.amount = 0,
   });
 
   Map<String, dynamic> toMap() {
@@ -17,6 +21,7 @@ class HabitEntry {
       'habit_id': habitId,
       'date': _dateOnly(date),
       'completed': completed ? 1 : 0,
+      'amount': amount,
     };
   }
 
@@ -26,6 +31,7 @@ class HabitEntry {
       habitId: map['habit_id'] as String,
       date: DateTime.parse(map['date'] as String),
       completed: (map['completed'] as int) == 1,
+      amount: map['amount'] as int,
     );
   }
 
@@ -35,6 +41,7 @@ class HabitEntry {
       habitId: habitId,
       date: date,
       completed: completed ?? this.completed,
+      amount: amount,
     );
   }
 

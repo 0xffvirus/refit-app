@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/fitness_week.dart';
 import '../../providers/fitness_provider.dart';
-import '../../utils/app_theme.dart';
+import '../../widgets/ui.dart';
 
 class AssessmentTab extends StatefulWidget {
   final FitnessWeek week;
@@ -46,182 +46,73 @@ class _AssessmentTabState extends State<AssessmentTab> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text(
-          l.weekEndAssessment,
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+        Panel.rows(
+          children: [
+            _toggle(l.sleepCommitment, _sleepCommitted, (v) {
+              setState(() => _sleepCommitted = v);
+            }),
+            _toggle(l.calorieNeeds, _caloriesCommitted, (v) {
+              setState(() => _caloriesCommitted = v);
+            }),
+            _toggle(l.fluids, _fluidsCommitted, (v) {
+              setState(() => _fluidsCommitted = v);
+            }),
+            _toggle(l.stepsLabel, _stepsCommitted, (v) {
+              setState(() => _stepsCommitted = v);
+            }),
+          ],
         ),
-        const SizedBox(height: 16),
-
-        _buildToggleQuestion(l.sleepCommitment, _sleepCommitted, (v) {
-          setState(() => _sleepCommitted = v);
-        }),
-
-        _buildToggleQuestion(l.calorieNeeds, _caloriesCommitted, (v) {
-          setState(() => _caloriesCommitted = v);
-        }),
-
-        _buildProgressQuestion(),
-        _buildFatigueQuestion(),
-
-        _buildToggleQuestion(l.fluids, _fluidsCommitted, (v) {
-          setState(() => _fluidsCommitted = v);
-        }),
-
-        _buildToggleQuestion(l.stepsLabel, _stepsCommitted, (v) {
-          setState(() => _stepsCommitted = v);
-        }),
-
+        SectionLabel(l.progress),
+        _options(
+          {
+            'no_progress': l.noProgress,
+            'slight': l.slightProgress,
+            'normal': l.normalProgress,
+            'historic': l.historicProgress,
+          },
+          _progress,
+          (v) => _progress = v,
+        ),
+        SectionLabel(l.fatigue),
+        _options(
+          {'low': l.low, 'medium': l.medium, 'high': l.high},
+          _fatigue,
+          (v) => _fatigue = v,
+        ),
         const SizedBox(height: 24),
-        FilledButton.icon(
-          onPressed: _saveAssessment,
-          icon: const Icon(Icons.save_rounded),
-          label: Text(l.saveAssessment),
-        ),
+        FilledButton(onPressed: _saveAssessment, child: Text(l.saveAssessment)),
       ],
     );
   }
 
-  Widget _buildToggleQuestion(String label, bool value, ValueChanged<bool> onChanged) {
-    final l = AppLocalizations.of(context);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border, width: 0.5),
-      ),
-      child: SwitchListTile(
-        title: Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
-        subtitle: Text(
-          value ? l.committed : l.notCommitted,
-          style: TextStyle(
-            fontSize: 12,
-            color: value ? AppColors.accent : AppColors.textTertiary,
+  Widget _toggle(String label, bool value, ValueChanged<bool> onChanged) =>
+      MergeSemantics(
+        child: ItemRow(
+          title: label,
+          onTap: () => onChanged(!value),
+          trailing: Switch(value: value, onChanged: onChanged),
+        ),
+      );
+
+  Widget _options(
+    Map<String, String> options,
+    String value,
+    void Function(String) onPick,
+  ) => Row(
+    children: [
+      for (final (i, MapEntry(:key, value: label))
+          in options.entries.indexed) ...[
+        if (i > 0) const SizedBox(width: 8),
+        Expanded(
+          child: Choice(
+            label: label,
+            selected: value == key,
+            onTap: () => setState(() => onPick(key)),
           ),
         ),
-        value: value,
-        onChanged: onChanged,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      ),
-    );
-  }
-
-  Widget _buildProgressQuestion() {
-    final l = AppLocalizations.of(context);
-    final options = {
-      'no_progress': l.noProgress,
-      'slight': l.slightProgress,
-      'normal': l.normalProgress,
-      'historic': l.historicProgress,
-    };
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border, width: 0.5),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(l.progress, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: options.entries.map((e) {
-              final isSelected = _progress == e.key;
-              return GestureDetector(
-                onTap: () => setState(() => _progress = e.key),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: isSelected ? AppColors.accentDim : Colors.transparent,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: isSelected ? AppColors.accent : AppColors.border,
-                      width: isSelected ? 1.5 : 0.5,
-                    ),
-                  ),
-                  child: Text(
-                    e.value,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: isSelected ? AppColors.accent : AppColors.textSecondary,
-                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                    ),
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFatigueQuestion() {
-    final l = AppLocalizations.of(context);
-    final options = {
-      'low': l.low,
-      'medium': l.medium,
-      'high': l.high,
-    };
-
-    final colors = {
-      'low': AppColors.success,
-      'medium': AppColors.warning,
-      'high': AppColors.error,
-    };
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border, width: 0.5),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(l.fatigue, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            children: options.entries.map((e) {
-              final isSelected = _fatigue == e.key;
-              final color = colors[e.key]!;
-              return GestureDetector(
-                onTap: () => setState(() => _fatigue = e.key),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: isSelected ? color.withValues(alpha: 0.15) : Colors.transparent,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: isSelected ? color : AppColors.border,
-                      width: isSelected ? 1.5 : 0.5,
-                    ),
-                  ),
-                  child: Text(
-                    e.value,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: isSelected ? color : AppColors.textSecondary,
-                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                    ),
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-        ],
-      ),
-    );
-  }
+      ],
+    ],
+  );
 
   void _saveAssessment() {
     final l = AppLocalizations.of(context);
@@ -235,8 +126,6 @@ class _AssessmentTabState extends State<AssessmentTab> {
       stepsCommitted: _stepsCommitted,
     );
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(l.assessmentSaved), duration: const Duration(seconds: 2)),
-    );
+    showMessage(context, l.assessmentSaved);
   }
 }

@@ -8,6 +8,19 @@
 import WidgetKit
 import SwiftUI
 
+private let sharedDefaults = UserDefaults(suiteName: "group.com.habitgame.widget")
+
+/// Same rule as the app: its own language setting, else the phone's, with
+/// Arabic for anything other than English.
+private var isArabic: Bool {
+    let language = sharedDefaults?.string(forKey: "language") ?? Locale.preferredLanguages.first ?? "ar"
+    return !language.hasPrefix("en")
+}
+
+private func localized(_ ar: String, _ en: String) -> String {
+    isArabic ? ar : en
+}
+
 struct HabitGameEntry: TimelineEntry {
     let date: Date
     let completedHabits: Int
@@ -18,8 +31,6 @@ struct HabitGameEntry: TimelineEntry {
 }
 
 struct HabitGameProvider: TimelineProvider {
-    let defaults = UserDefaults(suiteName: "group.com.habitgame.widget")
-
     func placeholder(in context: Context) -> HabitGameEntry {
         HabitGameEntry(date: Date(), completedHabits: 3, totalHabits: 7, maxStreak: 5, waterMl: 1200, waterGoal: 2500)
     }
@@ -38,11 +49,11 @@ struct HabitGameProvider: TimelineProvider {
     private func getEntry() -> HabitGameEntry {
         HabitGameEntry(
             date: Date(),
-            completedHabits: defaults?.integer(forKey: "completed_habits") ?? 0,
-            totalHabits: defaults?.integer(forKey: "total_habits") ?? 0,
-            maxStreak: defaults?.integer(forKey: "max_streak") ?? 0,
-            waterMl: defaults?.integer(forKey: "water_ml") ?? 0,
-            waterGoal: defaults?.integer(forKey: "water_goal") ?? 2500
+            completedHabits: sharedDefaults?.integer(forKey: "completed_habits") ?? 0,
+            totalHabits: sharedDefaults?.integer(forKey: "total_habits") ?? 0,
+            maxStreak: sharedDefaults?.integer(forKey: "max_streak") ?? 0,
+            waterMl: sharedDefaults?.integer(forKey: "water_ml") ?? 0,
+            waterGoal: sharedDefaults?.integer(forKey: "water_goal") ?? 2500
         )
     }
 }
@@ -110,7 +121,7 @@ struct HabitGameWidgetEntryView: View {
                 Text("\(entry.waterMl)")
                     .font(.system(size: 16, weight: .bold))
                     .foregroundColor(.white)
-                Text("مل")
+                Text(localized("مل", "ml"))
                     .font(.system(size: 11))
                     .foregroundColor(.gray)
                 Spacer()
@@ -140,7 +151,7 @@ struct HabitGameWidgetEntryView: View {
                 HStack {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundColor(Color(red: 0.804, green: 1.0, blue: 0.0))
-                    Text("العادات")
+                    Text(localized("العادات", "Habits"))
                         .font(.system(size: 13))
                         .foregroundColor(.gray)
                 }
@@ -165,7 +176,7 @@ struct HabitGameWidgetEntryView: View {
                         Image(systemName: "flame.fill")
                             .foregroundColor(.orange)
                             .font(.system(size: 12))
-                        Text("\(entry.maxStreak) يوم")
+                        Text(localized("\(entry.maxStreak) يوم", "\(entry.maxStreak) days"))
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundColor(.orange)
                     }
@@ -182,7 +193,7 @@ struct HabitGameWidgetEntryView: View {
                 HStack {
                     Image(systemName: "drop.fill")
                         .foregroundColor(Color(red: 0.31, green: 0.76, blue: 0.97))
-                    Text("الماء")
+                    Text(localized("الماء", "Water"))
                         .font(.system(size: 13))
                         .foregroundColor(.gray)
                 }
@@ -192,7 +203,7 @@ struct HabitGameWidgetEntryView: View {
                         .font(.system(size: 28, weight: .bold))
                         .foregroundColor(.white)
                     +
-                    Text(" مل")
+                    Text(localized(" مل", " ml"))
                         .font(.system(size: 14))
                         .foregroundColor(.gray)
                 )
@@ -209,7 +220,7 @@ struct HabitGameWidgetEntryView: View {
                 }
                 .frame(height: 6)
 
-                Text("الهدف: \(entry.waterGoal) مل")
+                Text(localized("الهدف: \(entry.waterGoal) مل", "Goal: \(entry.waterGoal) ml"))
                     .font(.system(size: 12))
                     .foregroundColor(.gray)
             }
@@ -228,9 +239,10 @@ struct HabitGameWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: HabitGameProvider()) { entry in
             HabitGameWidgetEntryView(entry: entry)
+                .environment(\.layoutDirection, isArabic ? .rightToLeft : .leftToRight)
         }
-        .configurationDisplayName("تتبع العادات")
-        .description("تابع عاداتك وشرب الماء")
+        .configurationDisplayName(localized("تتبع العادات", "Habit Tracking"))
+        .description(localized("تابع عاداتك وشرب الماء", "Follow your habits and water"))
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }

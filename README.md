@@ -17,40 +17,44 @@
 
 ---
 
-Refit is an offline-first habit tracking and fitness app built with Flutter. It combines daily habit tracking, weekly fitness cycles, and water intake in a single dark-themed app. No account, no ads, no tracking — all data stays on your device.
+Refit is an offline-first habit tracking and fitness app built with Flutter. Habits, food, water, workouts, weight and fasting share one dark-themed app. No account, no ads, no tracking: your data stays on your device, except what you choose to send (see [Privacy](#privacy)).
 
 ## Features
 
 ### Habits
-- Create custom daily habits and mark them complete from a grid
-- Streaks, weekly overview, and monthly calendar
-- Completion-rate statistics and habit ranking
+- Habits on chosen weekdays or a number of times a week, with amounts, icons and reminders
+- Streaks that respect days off, a month calendar and completion rates
+- Archive a habit without losing its history
 - Daily mood and sleep logging
 
 ### Fitness
-- Weekly fitness cycles with nutrition, weight, steps, and body measurements
-- Calorie and macro tracking with customizable targets and averages
-- Body measurement photos for side-by-side progress
-- Weekly self-assessments
+- Food diary by meal, with common Arab dishes, product search and barcodes ([Open Food Facts](https://world.openfoodfacts.org))
+- Workout log with last time's numbers, a rest timer and records
+- Weight, steps, body measurements and photos, week by week
+- Progress: weight trend, this week against the last, photo compare
 - Step tracking, with Apple Health sync on iOS
+
+### Fasting
+- For Ramadan and other fasts: a timer to iftar, times worked out on the phone, water reminders at night
+- Keeps count of the days to make up
 
 ### Water
 - Daily water intake tracking
 - Reminder notifications
 - Apple Health sync (iOS)
 
-### Tools
+### Calculators
 - Water intake, calorie & macro, BMI, 1RM, body fat, and ideal weight calculators
 - Profile-aware pre-fill so calculators use your saved data
-- Apple Health sync toggle (iOS only)
 
 ### App
 - Full Arabic and English support with RTL/LTR layouts
-- Dark theme only, with a neon-green accent
+- One dark theme, described in [docs/design.md](docs/design.md)
 - Local notifications and home-screen widgets
-- JSON backup and restore
-- Biometric app lock
+- Backup and restore to one file, progress photos included
+- Optional app lock (face, fingerprint or device passcode)
 - Onboarding and interactive tutorials
+- Refit Plus, optional: meal estimates and a weekly summary by AI
 
 ## Screenshots
 
@@ -70,16 +74,19 @@ Refit is an offline-first habit tracking and fitness app built with Flutter. It 
 | Notifications | `flutter_local_notifications` + `timezone` |
 | Home widgets | `home_widget` |
 | Auth | `local_auth` |
-| Backup files | `share_plus`, `file_picker` |
+| Backup files | `archive`, `share_plus`, `file_picker` |
 | Media | `image_picker` |
 | Onboarding | `tutorial_coach_mark` |
-| Fonts | `google_fonts` |
+| Barcodes | `mobile_scanner` |
+| Purchases | `purchases_flutter` (RevenueCat), only in builds with keys |
+| AI server | Supabase Edge Function and Claude (`supabase/`) |
+| Font | IBM Plex Sans Arabic, bundled |
 
 ## Architecture
 
-- **State:** Four global `ChangeNotifier` providers in `lib/providers/` — `HabitProvider` (habits, entries, daily logs, streaks), `FitnessProvider` (fitness weeks, nutrition, weight, steps, measurements, assessments, macro targets), `WaterProvider`, and `LocaleProvider`.
-- **Data:** A single `DatabaseService` singleton backed by sqflite. All tables use UUID primary keys, dates are stored as ISO 8601 strings, and inserts use `ConflictAlgorithm.replace`. The database is currently at schema version 6.
-- **Backup:** JSON export/import. Backups are validated in full (`lib/services/backup_codec.dart`) before anything is replaced, and restored in a single transaction, so an invalid file never touches existing data. Backups from older app versions are accepted.
+- **State:** Global `ChangeNotifier` providers in `lib/providers/` for habits, fitness, food, workouts, water and language, plus `FastingService` and `PlusService`.
+- **Data:** A single `DatabaseService` singleton backed by sqflite. All tables use UUID primary keys, dates are stored as ISO 8601 strings, and inserts use `ConflictAlgorithm.replace`. The database is currently at schema version 8.
+- **Backup:** a zip holding `backup.json` and the progress photos. Plain JSON backups from older versions still import. Backups are validated in full (`lib/services/backup_codec.dart`) before anything is replaced, and restored in a single transaction, so an invalid file never touches existing data. Backups from older app versions are accepted.
 - **UI:** RTL/LTR is driven by `LocaleProvider` via a `Directionality` wrapper. The theme lives in `lib/utils/app_theme.dart`.
 
 ## Project Structure
@@ -89,12 +96,17 @@ lib/
 ├── main.dart              # App entry, providers, and tab shell
 ├── l10n/                  # Arabic & English strings
 ├── models/                # Immutable models with toMap/fromMap + copyWith
-├── providers/             # ChangeNotifier state (habit, fitness, water, locale)
+├── providers/             # ChangeNotifier state (habit, fitness, food, workout, water, locale)
 ├── screens/
-│   ├── habit_tracker/     # Grid, calendar, stats, mood & sleep
-│   ├── fitness_tracker/   # Weeks, nutrition, weight, steps, measurements, assessments
+│   ├── today/             # The day at a glance
+│   ├── habit_tracker/     # Habits, editor, stats, mood & sleep
+│   ├── food/              # Diary, search, barcode, meal estimates
+│   ├── fitness_tracker/   # Workouts, weeks, weight, steps, measurements
+│   ├── fasting/           # Fasting mode
+│   ├── progress/          # Trends and photo compare
+│   ├── plus/              # Refit Plus and consent
 │   ├── water_tracker/     # Water intake
-│   ├── settings/          # Tools: calculators, Apple Health sync, backup/restore, profile
+│   ├── settings/          # More: calculators, settings, backup, profile
 │   └── onboarding/        # First-run onboarding
 ├── services/              # Database, health, notifications, widgets, tutorials
 ├── utils/                 # Theme and colors
@@ -144,15 +156,41 @@ Release builds are never signed with the debug key implicitly — they fail with
 
 For a local release build you don't intend to distribute (e.g. `flutter run --release`), you can opt into debug signing explicitly with `REFIT_ALLOW_DEBUG_SIGNING=true`.
 
+## Refit Plus
+
+Everything that runs on the phone is free. Refit Plus only pays for features with a running cost: estimating a meal from a photo or a sentence, and writing a summary of the week. Builds without the keys below show nothing about payments.
+
+1. **App Store Connect:** a yearly auto-renewing subscription `refit_plus_yearly`, and a non-consumable `refit_supporter`.
+2. **RevenueCat:** an entitlement `plus` attached to the subscription only. In the current offering, the annual package holds the subscription and a custom package `supporter` holds the other product.
+3. **Server:** a Supabase project, then
+   ```bash
+   supabase link
+   supabase db push
+   supabase secrets set ANTHROPIC_API_KEY=... REVENUECAT_SECRET_KEY=...   # a secret key that works with RevenueCat API v1
+   supabase functions deploy refit-ai
+   ```
+   Also set a monthly spending limit in the Claude Console. `PLUS_MONTHLY` (50), `FREE_MONTHLY` (5) and `FREE_DAILY_TOTAL` (100, for everyone together) can be changed as secrets; the first two are also written in the app (`plusLimits`).
+4. **App:**
+   ```bash
+   flutter build ipa \
+     --dart-define=REVENUECAT_IOS_KEY=appl_... \
+     --dart-define=AI_ENDPOINT=https://<project>.supabase.co/functions/v1/refit-ai
+   ```
+   Android uses `REVENUECAT_ANDROID_KEY`.
+
+Before releasing it, update the App Store privacy answers and store text (purchases, and photos, text and weekly averages sent for app functionality), and test a sandbox purchase, a restore and an expired subscription.
+
+Server tests: `cd supabase/functions/refit-ai && deno test`.
+
 ## Platform Notes
 
-- **iOS:** Health sync (nutrition, weight, sleep, steps read; water write) uses Apple HealthKit. Usage descriptions are declared in `ios/Runner/Info.plist`; enable the HealthKit capability in Xcode before building. Camera and photo library access are used for body measurement photos.
+- **iOS:** Health sync (nutrition, weight, sleep, steps read; water write) uses Apple HealthKit. Usage descriptions are declared in `ios/Runner/Info.plist`; enable the HealthKit capability in Xcode before building. The camera and photo library are used for barcodes, progress photos and meal estimates.
 - **Android:** Health sync is not available — Health Connect is not integrated, so the Apple Health section is hidden and all fitness data is entered manually. Water reminders request the notification permission (Android 13+) and use inexact scheduling, so no exact-alarm permission is needed; they are restored after a reboot.
-- **Storage:** Everything is stored locally with sqflite — there is no backend service.
+- **Storage:** Everything is stored locally with sqflite. Only product search and Refit Plus use the internet.
 
 ## Privacy
 
-All data stays on your device. No account is required, and nothing is sent to a server. See [privacy_policy.md](privacy_policy.md) for details.
+Your data stays on your device and no account is needed. Two things use the internet, only when you ask: product search sends the words or barcode to Open Food Facts, and Refit Plus sends the meal or weekly averages you choose. See [privacy_policy.md](privacy_policy.md) for details.
 
 ## Contributing
 

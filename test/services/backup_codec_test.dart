@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:habit_game/services/backup_codec.dart';
 
-const _currentVersion = 6;
+const _currentVersion = 8;
 
 // Round-tripped through JSON so nested collections are mutable and dynamic,
 // exactly like a decoded backup file.
@@ -11,7 +11,7 @@ Map<String, dynamic> _validBackup() =>
     jsonDecode(jsonEncode(_rawBackup())) as Map<String, dynamic>;
 
 Map<String, Object?> _rawBackup() => {
-  'version': 6,
+  'version': 8,
   'exported_at': '2026-10-18T10:00:00.000',
   'habits': [
     {
@@ -112,6 +112,37 @@ Map<String, Object?> _rawBackup() => {
       'onboarding_seen': 1,
     },
   ],
+  'food_entries': [
+    {
+      'id': 'f1',
+      'date': '2026-10-01',
+      'meal': 'lunch',
+      'name': 'Kabsa',
+      'calories': 700.0,
+      'created_at': '2026-10-01T14:00:00.000',
+    },
+  ],
+  'workouts': [
+    {
+      'id': 'wo1',
+      'date': '2026-10-01',
+      'started_at': '2026-10-01T18:00:00.000',
+      'finished_at': null,
+    },
+  ],
+  'workout_sets': [
+    {
+      'id': 's1',
+      'workout_id': 'wo1',
+      'exercise': 'squat',
+      'weight': 80.0,
+      'reps': 5,
+      'created_at': '2026-10-01T18:05:00.000',
+    },
+  ],
+  'fasting_days': [
+    {'id': 'fd1', 'date': '2026-10-01', 'status': 'fasted'},
+  ],
 };
 
 ParsedBackup _parse(Object? json) =>
@@ -129,7 +160,7 @@ void main() {
   group('parseBackup accepts', () {
     test('a full current-version backup', () {
       final parsed = _parse(_validBackup());
-      expect(parsed.version, 6);
+      expect(parsed.version, 8);
       for (final table in backupTables) {
         expect(parsed.tables[table], hasLength(1), reason: table);
       }
@@ -198,7 +229,7 @@ void main() {
 
     test('a version newer than the app supports', () {
       expect(
-        () => _parse(_validBackup()..['version'] = 7),
+        () => _parse(_validBackup()..['version'] = 9),
         _throwsFormat('newer'),
       );
     });

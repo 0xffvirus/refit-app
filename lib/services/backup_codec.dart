@@ -25,6 +25,7 @@ class _Col {
 const _text = _Col(_ColType.text);
 const _textNullable = _Col(_ColType.text, nullable: true);
 const _date = _Col(_ColType.text, isDate: true);
+const _dateNullable = _Col(_ColType.text, isDate: true, nullable: true);
 const _int = _Col(_ColType.integer);
 const _intNullable = _Col(_ColType.integer, nullable: true);
 const _real = _Col(_ColType.real);
@@ -58,12 +59,26 @@ const _specs = <String, _TableSpec>{
       'name': _text,
       'sort_order': _int,
       'created_at': _date,
+      'icon': _text,
+      'color': _int,
+      'weekdays': _int,
+      'weekly_target': _int,
+      'target': _int,
+      'unit': _text,
+      'reminder_minutes': _intNullable,
+      'archived': _int,
     },
     required: {'id', 'name', 'sort_order', 'created_at'},
   ),
   'habit_entries': _TableSpec(
     sinceVersion: 1,
-    columns: {'id': _text, 'habit_id': _text, 'date': _date, 'completed': _int},
+    columns: {
+      'id': _text,
+      'habit_id': _text,
+      'date': _date,
+      'completed': _int,
+      'amount': _int,
+    },
     required: {'id', 'habit_id', 'date'},
     references: {'habit_id': 'habits'},
   ),
@@ -92,13 +107,20 @@ const _specs = <String, _TableSpec>{
       'protein': _real,
       'carbs': _real,
       'fat': _real,
+      'from_health': _int,
     },
     required: {'id', 'week_id', 'date'},
     references: {'week_id': 'fitness_weeks'},
   ),
   'weight_entries': _TableSpec(
     sinceVersion: 1,
-    columns: {'id': _text, 'week_id': _text, 'date': _date, 'weight': _real},
+    columns: {
+      'id': _text,
+      'week_id': _text,
+      'date': _date,
+      'weight': _real,
+      'from_health': _int,
+    },
     required: {'id', 'week_id', 'date', 'weight'},
     references: {'week_id': 'fitness_weeks'},
   ),
@@ -183,6 +205,49 @@ const _specs = <String, _TableSpec>{
       'onboarding_seen': _int,
     },
     required: {'id'},
+  ),
+  'food_entries': _TableSpec(
+    sinceVersion: 8,
+    columns: {
+      'id': _text,
+      'date': _date,
+      'meal': _text,
+      'name': _text,
+      'calories': _real,
+      'protein': _real,
+      'carbs': _real,
+      'fat': _real,
+      'created_at': _date,
+    },
+    required: {'id', 'date', 'meal', 'name', 'created_at'},
+  ),
+  'workouts': _TableSpec(
+    sinceVersion: 8,
+    columns: {
+      'id': _text,
+      'date': _date,
+      'started_at': _date,
+      'finished_at': _dateNullable,
+    },
+    required: {'id', 'date', 'started_at'},
+  ),
+  'workout_sets': _TableSpec(
+    sinceVersion: 8,
+    columns: {
+      'id': _text,
+      'workout_id': _text,
+      'exercise': _text,
+      'weight': _real,
+      'reps': _int,
+      'created_at': _date,
+    },
+    required: {'id', 'workout_id', 'exercise', 'reps', 'created_at'},
+    references: {'workout_id': 'workouts'},
+  ),
+  'fasting_days': _TableSpec(
+    sinceVersion: 8,
+    columns: {'id': _text, 'date': _date, 'status': _text},
+    required: {'id', 'date', 'status'},
   ),
 };
 

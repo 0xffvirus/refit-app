@@ -1,0 +1,51 @@
+/// Exercises offered by name. The keys are stored with each set, so they must
+/// never change.
+const exercises = <String, (String ar, String en)>{
+  'squat': ('سكوات بالبار', 'Barbell squat'),
+  'front_squat': ('سكوات أمامي', 'Front squat'),
+  'goblet_squat': ('سكوات غوبلت', 'Goblet squat'),
+  'leg_press': ('دفع الأرجل', 'Leg press'),
+  'lunge': ('الطعن', 'Lunge'),
+  'split_squat': ('سكوات بلغاري', 'Bulgarian split squat'),
+  'leg_extension': ('رفرفة أمامية للأرجل', 'Leg extension'),
+  'leg_curl': ('ثني الأرجل', 'Leg curl'),
+  'deadlift': ('ديدلفت', 'Deadlift'),
+  'romanian_deadlift': ('ديدلفت روماني', 'Romanian deadlift'),
+  'hip_thrust': ('دفع الورك', 'Hip thrust'),
+  'calf_raise': ('رفع السمانة', 'Calf raise'),
+  'bench_press': ('بنش برس', 'Bench press'),
+  'incline_bench': ('بنش مائل', 'Incline bench press'),
+  'dumbbell_bench': ('بنش بالدمبل', 'Dumbbell bench press'),
+  'chest_press': ('دفع الصدر بالجهاز', 'Chest press machine'),
+  'chest_fly': ('تفتيح الصدر', 'Chest fly'),
+  'push_up': ('ضغط', 'Push-up'),
+  'dip': ('متوازي', 'Dip'),
+  'overhead_press': ('دفع الكتف', 'Overhead press'),
+  'dumbbell_shoulder': ('دفع الكتف بالدمبل', 'Dumbbell shoulder press'),
+  'lateral_raise': ('رفرفة جانبية', 'Lateral raise'),
+  'rear_delt': ('رفرفة خلفية', 'Rear delt fly'),
+  'face_pull': ('سحب للوجه', 'Face pull'),
+  'pull_up': ('عقلة', 'Pull-up'),
+  'lat_pulldown': ('سحب علوي', 'Lat pulldown'),
+  'barbell_row': ('تجديف بالبار', 'Barbell row'),
+  'dumbbell_row': ('تجديف بالدمبل', 'Dumbbell row'),
+  'seated_row': ('تجديف جالس', 'Seated cable row'),
+  'shrug': ('هز الأكتاف', 'Shrug'),
+  'barbell_curl': ('بايسبس بالبار', 'Barbell curl'),
+  'dumbbell_curl': ('بايسبس بالدمبل', 'Dumbbell curl'),
+  'hammer_curl': ('بايسبس مطرقة', 'Hammer curl'),
+  'triceps_pushdown': ('ترايسبس بالكيبل', 'Triceps pushdown'),
+  'skull_crusher': ('ترايسبس مستلقٍ', 'Skull crusher'),
+  'crunch': ('كرنش', 'Crunch'),
+  'leg_raise': ('رفع الأرجل', 'Leg raise'),
+  'cable_crunch': ('كرنش بالكيبل', 'Cable crunch'),
+  'back_extension': ('تمديد الظهر', 'Back extension'),
+  'kettlebell_swing': ('أرجحة الكيتل بل', 'Kettlebell swing'),
+};
+
+/// The name of a built-in exercise, or [key] itself for one people typed.
+String exerciseName(String key, {required bool arabic}) =>
+    switch (exercises[key]) {
+      (final ar, final en) => arabic ? ar : en,
+      null => key,
+    };

@@ -35,18 +35,10 @@ class TutorialTooltip extends StatelessWidget {
     final isLast = currentStep == totalSteps;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        border: Border.all(color: AppColors.accent, width: 1.5),
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.2),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -56,11 +48,11 @@ class TutorialTooltip extends StatelessWidget {
             title,
             style: const TextStyle(
               fontSize: 16,
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w600,
               color: AppColors.textPrimary,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           Text(
             body,
             style: const TextStyle(
@@ -69,7 +61,7 @@ class TutorialTooltip extends StatelessWidget {
               height: 1.35,
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Row(
             children: [
               TextButton(
@@ -79,7 +71,7 @@ class TutorialTooltip extends StatelessWidget {
                     horizontal: 8,
                     vertical: 4,
                   ),
-                  minimumSize: const Size(0, 32),
+                  minimumSize: const Size(0, 44),
                 ),
                 child: Text(
                   l.tutorialSkip,
@@ -104,10 +96,10 @@ class TutorialTooltip extends StatelessWidget {
                   backgroundColor: AppColors.accent,
                   foregroundColor: AppColors.background,
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 6,
+                    horizontal: 16,
+                    vertical: 8,
                   ),
-                  minimumSize: const Size(0, 32),
+                  minimumSize: const Size(0, 44),
                 ),
                 child: Text(
                   isLast ? l.tutorialDone : l.tutorialNext,

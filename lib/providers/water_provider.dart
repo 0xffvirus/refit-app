@@ -3,13 +3,15 @@ import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 import '../models/water_entry.dart';
 import '../services/database_service.dart';
+import '../services/fasting_service.dart';
 import '../services/health_service.dart';
 import '../services/notification_service.dart';
+import '../utils/dates.dart';
 import '../utils/request_sequencer.dart';
 
 class WaterProvider extends ChangeNotifier {
   WaterProvider({DateTime Function()? clock}) : _clock = clock ?? DateTime.now {
-    _selectedDate = _clock();
+    _selectedDate = _today;
   }
 
   final DatabaseService _db = DatabaseService();
@@ -17,6 +19,9 @@ class WaterProvider extends ChangeNotifier {
   final NotificationService _notifications = NotificationService();
   final _uuid = const Uuid();
   final DateTime Function() _clock;
+
+  /// In fasting mode the day lasts until dawn.
+  DateTime get _today => FastingService.instance.dayOf(_clock());
   final _loads = RequestSequencer();
   bool _disposed = false;
   Timer? _midnightTimer;
@@ -65,15 +70,15 @@ class WaterProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Rolls the day over at local midnight while the app stays in the
+  /// Rolls the day over when it ends while the app stays in the
   /// foreground. Resume is handled separately by [refreshForToday], since
   /// timers don't fire while the app is suspended.
   void _scheduleMidnightRefresh() {
     _midnightTimer?.cancel();
     final now = _clock();
-    final nextMidnight = DateTime(now.year, now.month, now.day + 1);
+    final nextDay = FastingService.instance.nextDayStart(now);
     _midnightTimer = Timer(
-      nextMidnight.difference(now) + const Duration(seconds: 1),
+      nextDay.difference(now) + const Duration(seconds: 1),
       () {
         refreshForToday();
         _scheduleMidnightRefresh();
@@ -90,9 +95,9 @@ class WaterProvider extends ChangeNotifier {
   }
 
   bool _rollToTodayIfNeeded() {
-    final now = _clock();
-    if (!_followsToday || isSameDay(_selectedDate, now)) return false;
-    _selectedDate = now;
+    final today = _today;
+    if (!_followsToday || isSameDay(_selectedDate, today)) return false;
+    _selectedDate = today;
     return true;
   }
 
@@ -118,6 +123,13 @@ class WaterProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Puts back an entry that was just removed.
+  Future<void> restoreEntry(WaterEntry entry) async {
+    await _db.insertWaterEntry(entry);
+    await _loadEntries();
+    notifyListeners();
+  }
+
   Future<void> removeEntry(String id) async {
     await _db.deleteWaterEntry(id);
     await _loadEntries();
@@ -132,7 +144,7 @@ class WaterProvider extends ChangeNotifier {
 
   Future<void> setDate(DateTime date) async {
     _selectedDate = date;
-    _followsToday = isSameDay(date, _clock());
+    _followsToday = isSameDay(date, _today);
     await _loadEntries();
     notifyListeners();
   }

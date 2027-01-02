@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../l10n/app_localizations.dart';
 import '../models/user_profile.dart';
 import '../utils/app_theme.dart';
+import '../utils/number_input.dart';
+import 'calculator.dart';
 
 class ProfileForm extends StatefulWidget {
   final UserProfile? initial;
@@ -21,153 +22,82 @@ class ProfileForm extends StatefulWidget {
 }
 
 class _ProfileFormState extends State<ProfileForm> {
-  final _nameController = TextEditingController();
-  final _ageController = TextEditingController();
-  final _heightController = TextEditingController();
-  final _weightController = TextEditingController();
-  Gender? _gender;
+  late final _name = TextEditingController(text: widget.initial?.name);
+  late final _age = _number(widget.initial?.age);
+  late final _height = _number(widget.initial?.heightCm);
+  late final _weight = _number(widget.initial?.weightKg);
+  late Gender? _gender = widget.initial?.gender;
 
-  @override
-  void initState() {
-    super.initState();
-    final p = widget.initial;
-    if (p != null) {
-      _nameController.text = p.name ?? '';
-      _ageController.text = p.age?.toString() ?? '';
-      _heightController.text = p.heightCm?.toString() ?? '';
-      _weightController.text = p.weightKg?.toString() ?? '';
-      _gender = p.gender;
-    }
-  }
+  TextEditingController _number(num? value) => TextEditingController(
+    text: value == null ? '' : formatNumber(value, decimals: 1),
+  );
 
   @override
   void dispose() {
-    _nameController.dispose();
-    _ageController.dispose();
-    _heightController.dispose();
-    _weightController.dispose();
+    for (final c in [_name, _age, _height, _weight]) {
+      c.dispose();
+    }
     super.dispose();
   }
 
-  void _submit() {
-    final profile = UserProfile(
-      name: _nameController.text.trim().isEmpty ? null : _nameController.text.trim(),
+  /// Every number is optional, but one that is typed has to be readable.
+  bool get _readable =>
+      (_age.text.trim().isEmpty || (parseWholeNumber(_age.text) ?? 0) > 0) &&
+      [
+        _height,
+        _weight,
+      ].every((c) => c.text.trim().isEmpty || positive(c) != null);
+
+  void _submit() => widget.onSave(
+    UserProfile(
+      name: _name.text.trim().isEmpty ? null : _name.text.trim(),
       gender: _gender,
-      age: int.tryParse(_ageController.text),
-      heightCm: double.tryParse(_heightController.text),
-      weightKg: double.tryParse(_weightController.text),
+      age: parseWholeNumber(_age.text),
+      heightCm: positive(_height),
+      weightKg: positive(_weight),
       onboardingSeen: true,
-    );
-    widget.onSave(profile);
-  }
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    void changed() => setState(() {});
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Name
         TextField(
-          controller: _nameController,
+          controller: _name,
           decoration: InputDecoration(labelText: l.profileName),
           textInputAction: TextInputAction.next,
         ),
         const SizedBox(height: 16),
-
-        // Gender toggle
-        Text(l.gender, style: const TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+        Text(l.gender, style: const TextStyle(color: AppColors.textSecondary)),
         const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: GestureDetector(
-                onTap: () => setState(() => _gender = Gender.male),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  decoration: BoxDecoration(
-                    color: _gender == Gender.male ? AppColors.accent : AppColors.surface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: _gender == Gender.male ? AppColors.accent : AppColors.border,
-                      width: 0.5,
-                    ),
-                  ),
-                  child: Center(
-                    child: Text(
-                      l.male,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        color: _gender == Gender.male ? AppColors.background : AppColors.textPrimary,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: GestureDetector(
-                onTap: () => setState(() => _gender = Gender.female),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  decoration: BoxDecoration(
-                    color: _gender == Gender.female ? AppColors.accent : AppColors.surface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: _gender == Gender.female ? AppColors.accent : AppColors.border,
-                      width: 0.5,
-                    ),
-                  ),
-                  child: Center(
-                    child: Text(
-                      l.female,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        color: _gender == Gender.female ? AppColors.background : AppColors.textPrimary,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
+        GenderChoice(
+          value: _gender,
+          onChanged: (gender) => setState(() => _gender = gender),
         ),
-        const SizedBox(height: 16),
-
-        // Age
-        TextField(
-          controller: _ageController,
-          decoration: InputDecoration(labelText: l.profileAge),
-          keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          textInputAction: TextInputAction.next,
+        const SizedBox(height: 4),
+        NumberField(
+          controller: _age,
+          label: l.profileAge,
+          whole: true,
+          onChanged: changed,
         ),
-        const SizedBox(height: 16),
-
-        // Height
-        TextField(
-          controller: _heightController,
-          decoration: InputDecoration(labelText: l.profileHeight),
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
-          textInputAction: TextInputAction.next,
+        NumberField(
+          controller: _height,
+          label: l.profileHeight,
+          onChanged: changed,
         ),
-        const SizedBox(height: 16),
-
-        // Weight
-        TextField(
-          controller: _weightController,
-          decoration: InputDecoration(labelText: l.profileWeight),
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
-          textInputAction: TextInputAction.done,
+        NumberField(
+          controller: _weight,
+          label: l.profileWeight,
+          onChanged: changed,
         ),
         const SizedBox(height: 24),
-
-        // Submit button
         FilledButton(
-          onPressed: _submit,
+          onPressed: _readable ? _submit : null,
           child: Text(widget.buttonLabel),
         ),
       ],

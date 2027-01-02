@@ -4,36 +4,79 @@ import '../models/habit.dart';
 import '../models/habit_entry.dart';
 import '../models/daily_log.dart';
 import '../services/database_service.dart';
+import '../services/fasting_service.dart';
+import '../services/notification_service.dart';
+import '../utils/dates.dart';
 import '../utils/request_sequencer.dart';
+import '../utils/streak.dart';
 
 class HabitProvider extends ChangeNotifier {
+  HabitProvider({DateTime Function() clock = DateTime.now}) : _clock = clock;
+
+  final DateTime Function() _clock;
   final DatabaseService _db = DatabaseService();
   final _uuid = const Uuid();
-  final _monthLoads = RequestSequencer();
-  final _streakLoads = RequestSequencer();
+  final _loads = RequestSequencer();
   bool _disposed = false;
 
-  List<Habit> _habits = [];
-  List<HabitEntry> _entries = [];
-  List<DailyLog> _dailyLogs = [];
+  List<Habit> _allHabits = [];
+  // Entries by habit id, then by [dateKey].
+  Map<String, Map<String, HabitEntry>> _entries = {};
+  Map<String, DailyLog> _logs = {};
   Map<String, int> _streaks = {};
 
   int _selectedYear = DateTime.now().year;
   int _selectedMonth = DateTime.now().month;
 
-  List<Habit> get habits => _habits;
-  List<HabitEntry> get entries => _entries;
-  List<DailyLog> get dailyLogs => _dailyLogs;
+  List<Habit> get habits => [
+    for (final h in _allHabits)
+      if (!h.archived) h,
+  ];
+  List<Habit> get archivedHabits => [
+    for (final h in _allHabits)
+      if (h.archived) h,
+  ];
   Map<String, int> get streaks => _streaks;
   int get selectedYear => _selectedYear;
   int get selectedMonth => _selectedMonth;
-
   int get daysInMonth => DateTime(_selectedYear, _selectedMonth + 1, 0).day;
 
+  /// Every mood and sleep log, by [dateKey].
+  Map<String, DailyLog> get allLogs => _logs;
+
+  /// The selected month's logs.
+  List<DailyLog> get dailyLogs => [
+    for (final log in _logs.values)
+      if (log.date.year == _selectedYear && log.date.month == _selectedMonth)
+        log,
+  ];
+
+  /// The day being lived, which in fasting mode lasts until dawn.
+  DateTime get today => FastingService.instance.dayOf(_clock());
+
   Future<void> initialize() async {
-    _habits = await _db.fetchAllHabits();
-    await _loadMonthData();
-    await _loadStreaks();
+    final token = _loads.next();
+    final habits = await _db.fetchAllHabits();
+    final entries = await _db.fetchHabitEntries();
+    final logs = await _db.fetchDailyLogs();
+    if (!_loads.isCurrent(token)) return;
+    _allHabits = habits;
+    _entries = {};
+    for (final e in entries) {
+      _entries.putIfAbsent(e.habitId, () => {})[dateKey(e.date)] = e;
+    }
+    _logs = {for (final log in logs) dateKey(log.date): log};
+    _changed();
+  }
+
+  void _changed() {
+    _streaks = {
+      for (final h in habits) h.id: currentStreak(h, _doneDates(h.id), today),
+    };
+    NotificationService.instance.refreshHabits(habits, {
+      for (final h in habits)
+        if (isHabitCompletedOnDate(h.id, today)) h.id,
+    });
     notifyListeners();
   }
 
@@ -48,181 +91,162 @@ class HabitProvider extends ChangeNotifier {
     if (!_disposed) super.notifyListeners();
   }
 
-  /// Loads entries and logs for the selected month. Results are discarded if
-  /// a newer load started meanwhile (e.g. the user switched months quickly),
-  /// so stale data never overwrites the current month.
-  Future<void> _loadMonthData() async {
-    final token = _monthLoads.next();
-    final year = _selectedYear;
-    final month = _selectedMonth;
-    final entries = await _db.fetchHabitEntriesForMonth(year, month);
-    final logs = await _db.fetchDailyLogsForMonth(year, month);
-    if (!_monthLoads.isCurrent(token)) return;
-    _entries = entries;
-    _dailyLogs = logs;
-  }
-
-  Future<void> _loadStreaks() async {
-    final token = _streakLoads.next();
-    final Map<String, int> newStreaks = {};
-    for (final habit in _habits) {
-      newStreaks[habit.id] = await _db.fetchCurrentStreak(habit.id);
-    }
-    if (!_streakLoads.isCurrent(token)) return;
-    _streaks = newStreaks;
-  }
-
   Future<void> setMonth(int year, int month) async {
     _selectedYear = year;
     _selectedMonth = month;
-    await _loadMonthData();
     notifyListeners();
   }
 
-  bool isHabitCompletedOn(String habitId, int day) {
-    final dateStr = _formatDate(_selectedYear, _selectedMonth, day);
-    return _entries.any(
-      (e) =>
-          e.habitId == habitId && _dateOnly(e.date) == dateStr && e.completed,
-    );
-  }
+  // ── Completion ──
 
-  bool isHabitCompletedOnDate(String habitId, DateTime date) {
-    final dateStr = _dateOnly(date);
-    return _entries.any(
-      (e) =>
-          e.habitId == habitId && _dateOnly(e.date) == dateStr && e.completed,
-    );
-  }
+  Set<String> _doneDates(String habitId) => {
+    for (final MapEntry(:key, :value) in (_entries[habitId] ?? {}).entries)
+      if (value.completed) key,
+  };
 
-  int completedCountForDate(DateTime date) {
-    int count = 0;
-    for (final h in _habits) {
-      if (isHabitCompletedOnDate(h.id, date)) count++;
-    }
-    return count;
-  }
+  bool isHabitCompletedOnDate(String habitId, DateTime date) =>
+      _entries[habitId]?[dateKey(date)]?.completed ?? false;
 
-  Future<void> toggleHabit(String habitId, int day) async {
-    final date = DateTime(_selectedYear, _selectedMonth, day);
-    await _db.toggleHabitEntry(habitId: habitId, date: date);
-    await _loadMonthData();
-    await _loadStreaks();
-    notifyListeners();
+  int amountOn(String habitId, DateTime date) =>
+      _entries[habitId]?[dateKey(date)]?.amount ?? 0;
+
+  /// The habits planned for [date], plus any done on it anyway.
+  List<Habit> habitsFor(DateTime date) => [
+    for (final h in habits)
+      if (h.isDueOn(date) || isHabitCompletedOnDate(h.id, date)) h,
+  ];
+
+  int completedCountForDate(DateTime date) => [
+    for (final h in habits)
+      if (isHabitCompletedOnDate(h.id, date)) h,
+  ].length;
+
+  /// How often a weekly habit was done in the week of [date].
+  int timesInWeek(String habitId, DateTime date) {
+    final start = sundayOf(date);
+    return [
+      for (var d = 0; d < 7; d++)
+        if (isHabitCompletedOnDate(habitId, addDays(start, d))) d,
+    ].length;
   }
 
   Future<void> toggleHabitForDate(String habitId, DateTime date) async {
     await _db.toggleHabitEntry(habitId: habitId, date: date);
-    await _loadMonthData();
-    await _loadStreaks();
-    notifyListeners();
+    await initialize();
   }
 
-  Future<void> addHabit(String name) async {
-    final habit = Habit(
-      id: _uuid.v4(),
-      name: name,
-      sortOrder: _habits.length,
-      createdAt: DateTime.now(),
-    );
-    await _db.insertHabit(habit);
-    _habits = await _db.fetchAllHabits();
-    notifyListeners();
+  Future<void> setAmount(Habit habit, DateTime date, int amount) async {
+    await _db.setHabitAmount(habit, date, amount);
+    await initialize();
+  }
+
+  // ── Editing ──
+
+  Future<void> addHabit(String name, {String icon = '', int color = 0}) =>
+      saveHabit(
+        Habit(
+          id: _uuid.v4(),
+          name: name,
+          sortOrder: _allHabits.length,
+          createdAt: _clock(),
+          icon: icon,
+          color: color,
+        ),
+      );
+
+  Future<void> saveHabit(Habit habit) async {
+    if (_allHabits.any((h) => h.id == habit.id)) {
+      await _db.updateHabit(habit);
+    } else {
+      await _db.insertHabit(habit);
+    }
+    await initialize();
   }
 
   Future<void> removeHabit(String habitId) async {
     await _db.deleteHabit(habitId);
-    _habits = await _db.fetchAllHabits();
-    await _loadMonthData();
-    notifyListeners();
+    await initialize();
   }
 
   Future<void> reorderHabits(int oldIndex, int newIndex) async {
-    if (newIndex > oldIndex) newIndex--;
-    final habit = _habits.removeAt(oldIndex);
-    _habits.insert(newIndex, habit);
-    await _db.reorderHabits(_habits);
+    final active = habits;
+    active.insert(newIndex, active.removeAt(oldIndex));
+    _allHabits = [...active, ...archivedHabits];
     notifyListeners();
+    await _db.reorderHabits(_allHabits);
   }
 
+  // ── Mood and sleep ──
+
+  DailyLog? getDailyLogForDate(DateTime date) => _logs[dateKey(date)];
+
+  /// Saves the parts that are given. 0 stands for "not logged".
   Future<void> saveDailyLog({
     required DateTime date,
-    required int mood,
-    required double sleepHours,
+    int? mood,
+    double? sleepHours,
   }) async {
-    final log = DailyLog(
-      id: _uuid.v4(),
-      date: date,
-      mood: mood,
-      sleepHours: sleepHours,
+    final existing = getDailyLogForDate(date);
+    await _db.upsertDailyLog(
+      DailyLog(
+        id: existing?.id ?? _uuid.v4(),
+        date: date,
+        mood: mood ?? existing?.mood ?? 0,
+        sleepHours: sleepHours ?? existing?.sleepHours ?? 0,
+      ),
     );
-    await _db.upsertDailyLog(log);
-    await _loadMonthData();
-    notifyListeners();
+    await initialize();
   }
 
-  DailyLog? getDailyLogForDay(int day) {
-    final dateStr = _formatDate(_selectedYear, _selectedMonth, day);
-    final matches = _dailyLogs.where((l) => _dateOnly(l.date) == dateStr);
-    return matches.isEmpty ? null : matches.first;
+  // ── Statistics for the selected month ──
+
+  // The last day of the month that has happened, or 0 for a future month.
+  int get _lastDay {
+    final now = today;
+    final month = DateTime(_selectedYear, _selectedMonth);
+    if (month.isAfter(now)) return 0;
+    return now.year == _selectedYear && now.month == _selectedMonth
+        ? now.day
+        : daysInMonth;
   }
 
-  DailyLog? getDailyLogForDate(DateTime date) {
-    final dateStr = _dateOnly(date);
-    final matches = _dailyLogs.where((l) => _dateOnly(l.date) == dateStr);
-    return matches.isEmpty ? null : matches.first;
-  }
-
-  // ── Statistics ──
-
-  double habitCompletionRate(String habitId) {
-    final totalDays = daysInMonth;
-    final today = DateTime.now();
-    final maxDay =
-        (_selectedYear == today.year && _selectedMonth == today.month)
-        ? today.day
-        : totalDays;
-
-    if (maxDay == 0) return 0;
-
-    int completed = 0;
-    for (int d = 1; d <= maxDay; d++) {
-      if (isHabitCompletedOn(habitId, d)) completed++;
+  /// The share of planned days that were done, or null if there were none.
+  double? habitCompletionRate(Habit habit) {
+    final done = _doneDates(habit.id);
+    final began = [
+      dateKey(habit.createdAt),
+      ...done,
+    ].reduce((a, b) => a.compareTo(b) < 0 ? a : b);
+    var planned = 0;
+    var completed = 0;
+    for (var d = 1; d <= _lastDay; d++) {
+      final date = DateTime(_selectedYear, _selectedMonth, d);
+      final key = dateKey(date);
+      if (key.compareTo(began) < 0) continue;
+      final isDone = done.contains(key);
+      if (habit.isDueOn(date) || isDone) planned++;
+      if (isDone) completed++;
     }
-    return completed / maxDay;
+    if (planned == 0) return null;
+    if (!habit.isWeekly) return completed / planned;
+    return (completed / (planned / 7 * habit.weeklyTarget)).clamp(0, 1);
   }
 
   double overallCompletionRate() {
-    if (_habits.isEmpty) return 0;
-    double sum = 0;
-    for (final h in _habits) {
-      sum += habitCompletionRate(h.id);
-    }
-    return sum / _habits.length;
+    final rates = habits.map(habitCompletionRate).nonNulls;
+    if (rates.isEmpty) return 0;
+    return rates.reduce((a, b) => a + b) / rates.length;
   }
 
-  List<MapEntry<Habit, double>> habitRanking() {
-    final ranked = _habits
-        .map((h) => MapEntry(h, habitCompletionRate(h.id)))
-        .toList();
-    ranked.sort((a, b) => b.value.compareTo(a.value));
-    return ranked;
-  }
+  List<MapEntry<Habit, double>> habitRanking() => [
+    for (final h in habits)
+      if (habitCompletionRate(h) case final rate?) MapEntry(h, rate),
+  ]..sort((a, b) => b.value.compareTo(a.value));
 
   double dailyCompletionRate(int day) {
-    if (_habits.isEmpty) return 0;
-    int completed = 0;
-    for (final h in _habits) {
-      if (isHabitCompletedOn(h.id, day)) completed++;
-    }
-    return completed / _habits.length;
-  }
-
-  String _formatDate(int year, int month, int day) {
-    return '$year-${month.toString().padLeft(2, '0')}-${day.toString().padLeft(2, '0')}';
-  }
-
-  String _dateOnly(DateTime dt) {
-    return '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
+    final date = DateTime(_selectedYear, _selectedMonth, day);
+    final planned = habitsFor(date);
+    if (planned.isEmpty) return 0;
+    return completedCountForDate(date) / planned.length;
   }
 }

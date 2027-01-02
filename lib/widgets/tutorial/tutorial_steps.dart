@@ -153,34 +153,15 @@ List<TargetFocus> habitsDeferredTargets({
 // Fitness tab
 // ═══════════════════════════════════════════════════════════════
 
-List<TargetFocus> fitnessFirstVisitTargets({
+List<TargetFocus> fitnessTargets({
   required BuildContext context,
-  required GlobalKey fabKey,
-}) {
-  final l = AppLocalizations.of(context);
-  return [
-    _target(
-      identify: 'fitness_fab',
-      key: fabKey,
-      title: l.tutorialFitnessWeekTitle,
-      body: l.tutorialFitnessWeekBody,
-      step: 1,
-      total: 1,
-      align: ContentAlign.top,
-      shape: ShapeLightFocus.Circle,
-    ),
-  ];
-}
-
-List<TargetFocus> fitnessDeferredTargets({
-  required BuildContext context,
-  required GlobalKey weekCardKey,
+  required GlobalKey weekKey,
 }) {
   final l = AppLocalizations.of(context);
   return [
     _target(
       identify: 'fitness_card',
-      key: weekCardKey,
+      key: weekKey,
       title: l.tutorialFitnessOpenTitle,
       body: l.tutorialFitnessOpenBody,
       step: 1,

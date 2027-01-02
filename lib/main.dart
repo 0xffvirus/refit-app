@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -6,28 +7,38 @@ import 'package:provider/provider.dart';
 import 'l10n/app_localizations.dart';
 import 'providers/habit_provider.dart';
 import 'providers/fitness_provider.dart';
+import 'providers/food_provider.dart';
 import 'providers/water_provider.dart';
 import 'providers/locale_provider.dart';
-import 'screens/habit_tracker/habit_grid_screen.dart';
-import 'screens/fitness_tracker/week_list_screen.dart';
-import 'screens/water_tracker/water_tracking_screen.dart';
+import 'providers/workout_provider.dart';
+import 'screens/fitness_tracker/fitness_screen.dart';
+import 'screens/progress/progress_screen.dart';
+import 'screens/today/today_screen.dart';
 import 'screens/settings/settings_screen.dart';
 import 'models/user_profile.dart';
 import 'screens/onboarding/onboarding_screen.dart';
+import 'services/app_lock_service.dart';
 import 'services/database_service.dart';
+import 'services/fasting_service.dart';
 import 'services/widget_service.dart';
 import 'services/health_service.dart';
 import 'services/notification_service.dart';
+import 'services/plus_service.dart';
 import 'services/tutorial_service.dart';
 import 'utils/app_theme.dart';
+import 'utils/dates.dart';
+import 'widgets/app_lock_gate.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('ar');
   await initializeDateFormatting('en');
   await WidgetService.initialize();
+  // Reminders depend on the fasting times.
+  await FastingService.instance.load();
   await NotificationService.instance.initialize();
   await TutorialService.instance.reload();
+  await AppLockService.instance.initialize();
   final savedLocale = await LocaleProvider.getSavedLocale();
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
@@ -37,6 +48,8 @@ void main() async {
       systemNavigationBarIconBrightness: Brightness.light,
     ),
   );
+  // The store can be slow or offline, and nothing else needs it.
+  unawaited(PlusService.instance.initialize());
   runApp(HabitGameApp(initialLocale: savedLocale));
 }
 
@@ -52,6 +65,10 @@ class HabitGameApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => HabitProvider()),
         ChangeNotifierProvider(create: (_) => FitnessProvider()),
         ChangeNotifierProvider(create: (_) => WaterProvider()),
+        ChangeNotifierProvider(create: (_) => FoodProvider()),
+        ChangeNotifierProvider(create: (_) => WorkoutProvider()),
+        ChangeNotifierProvider.value(value: FastingService.instance),
+        ChangeNotifierProvider.value(value: PlusService.instance),
         ChangeNotifierProvider(create: (_) => LocaleProvider(initialLocale)),
       ],
       child: Consumer<LocaleProvider>(
@@ -73,7 +90,7 @@ class HabitGameApp extends StatelessWidget {
             builder: (context, child) {
               return Directionality(
                 textDirection: localeProvider.textDirection,
-                child: child!,
+                child: AppLockGate(child: child!),
               );
             },
             home: const _StartupGate(),
@@ -153,35 +170,64 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
-  int _currentIndex = 0;
-
-  final _screens = const [
-    HabitGridScreen(),
-    WeekListScreen(),
-    WaterTrackingScreen(),
+  static const _screens = [
+    TodayScreen(),
+    FitnessScreen(),
+    ProgressScreen(),
     SettingsScreen(),
   ];
+
+  late final _habits = context.read<HabitProvider>();
+  late final _fitness = context.read<FitnessProvider>();
+  late final _water = context.read<WaterProvider>();
+  late final _food = context.read<FoodProvider>();
+
+  int _index = 0;
+  late DateTime _day = _food.today;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _syncHealthOnStart());
+    _water.addListener(_onWater);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _start());
   }
 
-  Future<void> _syncHealthOnStart() async {
+  Future<void> _start() async {
+    context.read<WorkoutProvider>().load();
+    await Future.wait([
+      _habits.initialize(),
+      _fitness.initialize(),
+      _water.initialize(),
+      _food.load(),
+    ]);
+    await _syncHealth();
+  }
+
+  Future<void> _syncHealth() async {
     try {
-      final health = HealthService();
-      if (await health.isEnabled) {
-        if (mounted) {
-          await context.read<FitnessProvider>().syncHealthData();
-        }
-      }
-    } catch (_) {}
+      if (!await HealthService().isEnabled) return;
+      await _fitness.syncHealthData();
+      await _habits.initialize(); // sleep lives with the daily logs
+    } catch (e) {
+      debugPrint('Health sync failed: $e');
+    }
+  }
+
+  /// [WaterProvider] knows when a new day starts, at midnight or, while
+  /// fasting, at dawn. The rest follows it.
+  void _onWater() {
+    final today = _food.today;
+    if (isSameDay(today, _day)) return;
+    _day = today;
+    _habits.initialize();
+    _food.load();
+    _fitness.initialize();
   }
 
   @override
   void dispose() {
+    _water.removeListener(_onWater);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -190,128 +236,54 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive) {
-      _syncWidget();
+      WidgetService.updateWidgetData(
+        habitProvider: _habits,
+        waterProvider: _water,
+        languageCode: context.read<LocaleProvider>().locale.languageCode,
+      );
     }
     if (state == AppLifecycleState.resumed) {
       // The day may have rolled over while the app was in the background.
-      context.read<WaterProvider>().refreshForToday();
-      _syncHealthOnStart();
+      _water.refreshForToday();
+      _fitness.initialize();
+      NotificationService.instance.refresh();
+      _syncHealth();
     }
   }
 
-  void _syncWidget() {
-    final habitProvider = context.read<HabitProvider>();
-    final waterProvider = context.read<WaterProvider>();
-    WidgetService.updateWidgetData(
-      habitProvider: habitProvider,
-      waterProvider: waterProvider,
-    );
+  void _select(int index) {
+    if (index != _index) {
+      // Dismiss any in-flight tour on the old tab without marking it as
+      // seen. It starts again when the person returns.
+      TutorialService.instance.dismissActive();
+      setState(() => _index = index);
+    }
+    const tours = {1: TabId.fitness, 3: TabId.tools};
+    if (tours[index] case final tab?) {
+      TutorialService.instance.onTabEntered(tab);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-
     return Scaffold(
-      body: IndexedStack(index: _currentIndex, children: _screens),
-      bottomNavigationBar: Container(
+      body: IndexedStack(index: _index, children: _screens),
+      bottomNavigationBar: DecoratedBox(
         decoration: const BoxDecoration(
-          color: AppColors.surface,
-          border: Border(top: BorderSide(color: AppColors.border, width: 0.5)),
+          border: Border(top: BorderSide(color: AppColors.border)),
         ),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _buildNavItem(
-                  0,
-                  Icons.check_circle_outline,
-                  Icons.check_circle,
-                  l.habits,
-                ),
-                _buildNavItem(
-                  1,
-                  Icons.fitness_center_outlined,
-                  Icons.fitness_center,
-                  l.fitness,
-                ),
-                _buildNavItem(
-                  2,
-                  Icons.water_drop_outlined,
-                  Icons.water_drop,
-                  l.water,
-                ),
-                _buildNavItem(3, Icons.build_outlined, Icons.build, l.tools),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _handleTabEntered(int index) {
-    const map = {
-      0: TabId.habits,
-      1: TabId.fitness,
-      2: TabId.water,
-      3: TabId.tools,
-    };
-    final tab = map[index];
-    if (tab != null) {
-      TutorialService.instance.onTabEntered(tab);
-    }
-  }
-
-  Widget _buildNavItem(
-    int index,
-    IconData icon,
-    IconData activeIcon,
-    String label,
-  ) {
-    final isActive = _currentIndex == index;
-    return GestureDetector(
-      onTap: () {
-        if (index != _currentIndex) {
-          // Dismiss any in-flight tutorial on the old tab without marking
-          // it as seen — the tutorial will fire again when the user returns.
-          TutorialService.instance.dismissActive();
-        }
-        setState(() => _currentIndex = index);
-        _handleTabEntered(index);
-      },
-      behavior: HitTestBehavior.opaque,
-      child: SizedBox(
-        width: 72,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: isActive ? AppColors.accent : Colors.transparent,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Icon(
-                isActive ? activeIcon : icon,
-                color: isActive
-                    ? AppColors.background
-                    : AppColors.textSecondary,
-                size: 22,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                color: isActive ? AppColors.accent : AppColors.textSecondary,
-                fontWeight: isActive ? FontWeight.w600 : FontWeight.normal,
-              ),
-            ),
+        child: NavigationBar(
+          selectedIndex: _index,
+          onDestinationSelected: _select,
+          destinations: [
+            for (final (icon, label) in [
+              (Icons.today_outlined, l.today),
+              (Icons.fitness_center_outlined, l.fitness),
+              (Icons.show_chart, l.progressTab),
+              (Icons.more_horiz, l.more),
+            ])
+              NavigationDestination(icon: Icon(icon), label: label),
           ],
         ),
       ),
