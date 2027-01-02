@@ -13,6 +13,7 @@ import '../../models/workout.dart';
 import '../../pet/pet.dart';
 import '../../pet/pet_view.dart';
 import '../../providers/workout_provider.dart';
+import '../../services/live_activity.dart';
 import '../../services/notification_service.dart';
 import '../../utils/app_theme.dart';
 import '../../utils/exercises.dart';
@@ -89,6 +90,9 @@ class _LiveScreenState extends State<LiveScreen> {
   bool _busy = false;
   double _bar = 20;
 
+  /// What the lock screen shows, if anything.
+  LiveRest? _live;
+
   @override
   void initState() {
     super.initState();
@@ -103,16 +107,68 @@ class _LiveScreenState extends State<LiveScreen> {
     final wanted = items.indexWhere((i) => i.exercise == widget.exercise);
     _go(wanted >= 0 ? wanted : _nextAfterLast(workout, items));
     if (_provider.rest != null) _sit();
+    _provider.addListener(_tell);
+    LiveActivity.instance.listen(_answer);
   }
 
   @override
   void dispose() {
+    _provider.removeListener(_tell);
+    LiveActivity.instance.listen(null);
+    _hide();
     _timer.cancel();
     _pet.dispose();
     for (final player in _players.values) {
       player.dispose();
     }
     super.dispose();
+  }
+
+  /// Keeps the lock screen up to date from the first rest on.
+  void _tell() {
+    final workout = _provider.active, rest = _provider.rest;
+    if (_busy || !mounted || rest == null && _live == null) return;
+    final items = workout == null ? const [] : _provider.itemsOf(workout);
+    if (workout == null || _provider.paused || (_at ?? 99) >= items.length) {
+      return _hide();
+    }
+    final l = AppLocalizations.of(context);
+    final exercise = items[_at!].exercise;
+    final set = setWords(l, exercise, _weight, _reps);
+    final live = (
+      ends: rest?.ends,
+      total: rest?.total ?? Duration.zero,
+      exercise: nameOf(l, exercise),
+      next: l.thenSet(_provider.doneIn(workout, exercise) + 1),
+      set: set,
+      done: l.listed([l.done, set]),
+    );
+    if (live == _live) return;
+    _live = live;
+    LiveActivity.instance.rest(live, arabic: l.isArabic);
+  }
+
+  void _hide() {
+    if (_live == null) return;
+    _live = null;
+    LiveActivity.instance.endRest();
+  }
+
+  /// A button on the lock screen.
+  Future<void> _answer(String answer) async {
+    switch (answer) {
+      case 'less':
+        _provider.addRest(-15);
+      case 'more':
+        _provider.addRest(15);
+      case 'skip':
+        _provider.setRest(0);
+      case 'done':
+        final workout = _provider.active;
+        if (workout == null || _at == null || _provider.paused) return _hide();
+        _provider.setRest(0);
+        await _done(workout, _provider.itemsOf(workout));
+    }
   }
 
   int? _nextAfterLast(Workout workout, List<PlanItem> items) {
@@ -198,6 +254,7 @@ class _LiveScreenState extends State<LiveScreen> {
       if (!record) _sit();
       unawaited(NotificationService.instance.requestPermissions());
     }
+    _tell();
     showMessage(
       context,
       l.listed([nameOf(l, set.exercise), wordsOf(l, set)]),
@@ -228,6 +285,7 @@ class _LiveScreenState extends State<LiveScreen> {
     final navigator = Navigator.of(context);
     final provider = _provider;
     await provider.finish(workout);
+    _hide();
     if (!mounted) return;
     if (provider.setsOf(workout.id).isEmpty) return navigator.pop();
     showMessage(

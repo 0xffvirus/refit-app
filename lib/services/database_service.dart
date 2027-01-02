@@ -820,7 +820,11 @@ class DatabaseService {
         await _keepOldTotal(txn, date);
       }
       for (final e in entries) {
-        await txn.insert('food_entries', e.toMap());
+        await txn.insert(
+          'food_entries',
+          e.toMap(),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
       }
       for (final date in {for (final e in entries) dateKey(e.date)}) {
         await _updateFoodTotal(txn, date);
@@ -1212,7 +1216,11 @@ class DatabaseService {
 
   Future<void> insertWaterEntry(WaterEntry entry) async {
     final db = await database;
-    await db.insert('water_entries', entry.toMap());
+    await db.insert(
+      'water_entries',
+      entry.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
   }
 
   Future<void> deleteWaterEntry(String id) async {

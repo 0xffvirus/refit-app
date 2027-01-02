@@ -56,10 +56,16 @@ class FoodProvider extends ChangeNotifier {
   }
 
   /// The meal someone is most likely logging right now.
-  String get suggestedMeal {
-    final now = _clock();
-    if (_fasting) {
-      final iftar = FastingService.instance.timesFor(date).iftar;
+  String get suggestedMeal => _mealOn(date, _clock());
+
+  /// The same for something eaten at [time].
+  String mealAt(DateTime time) =>
+      _mealOn(FastingService.instance.dayOf(time), time);
+
+  static String _mealOn(DateTime date, DateTime now) {
+    final fasting = FastingService.instance;
+    if (fasting.isFastDay(date)) {
+      final iftar = fasting.timesFor(date).iftar;
       final hours = now.difference(iftar).inMinutes / 60;
       if (hours < 2) return 'iftar';
       return now.hour < 12 ? 'suhoor' : 'snack';
@@ -147,6 +153,12 @@ class FoodProvider extends ChangeNotifier {
   Future<void> remove(FoodEntry entry) async {
     await _db.deleteFood(entry);
     await load();
+  }
+
+  Future<void> removeById(String id, DateTime day) async {
+    for (final entry in await _db.fetchFood(day)) {
+      if (entry.id == id) await remove(entry);
+    }
   }
 
   /// Copies what was eaten the day before, all of it or one [meal]. Returns the

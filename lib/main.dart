@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -29,6 +30,7 @@ import 'services/database_service.dart';
 import 'services/fasting_service.dart';
 import 'services/widget_service.dart';
 import 'services/health_service.dart';
+import 'services/live_activity.dart';
 import 'services/notification_service.dart';
 import 'services/pet_service.dart';
 import 'services/plus_service.dart';
@@ -223,6 +225,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _water.addListener(_onWater);
+    for (final shown in [_water, _habits, _food]) {
+      shown.addListener(_showSoon);
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) => _start());
   }
 
@@ -240,7 +245,31 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       _water.initialize(),
       _food.load(),
     ]);
+    await _syncWidgets(art: true);
     await _syncHealth();
+  }
+
+  Timer? _soon;
+
+  /// The widgets follow what is logged, a moment later.
+  void _showSoon() {
+    _soon?.cancel();
+    if (Platform.isIOS || Platform.isAndroid) {
+      _soon = Timer(const Duration(seconds: 1), () => _syncWidgets(art: true));
+    }
+  }
+
+  Future<void> _syncWidgets({bool art = false}) async {
+    if (!mounted) return;
+    final l = AppLocalizations.of(context);
+    if (art) unawaited(LiveActivity.instance.followFast(arabic: l.isArabic));
+    await WidgetService.sync(
+      habits: _habits,
+      water: _water,
+      food: _food,
+      l: l,
+      art: art,
+    );
   }
 
   Future<void> _loadRecipes(RecipeProvider recipes) async {
@@ -276,6 +305,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   @override
   void dispose() {
     _water.removeListener(_onWater);
+    for (final shown in [_water, _habits, _food]) {
+      shown.removeListener(_showSoon);
+    }
+    _soon?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _under.dispose();
     _underProgress.dispose();
@@ -284,17 +317,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.inactive) {
-      WidgetService.updateWidgetData(
-        habitProvider: _habits,
-        waterProvider: _water,
-        languageCode: context.read<LocaleProvider>().locale.languageCode,
-      );
-    }
+    if (state == AppLifecycleState.inactive) _syncWidgets();
     if (state == AppLifecycleState.resumed) {
       // The day may have rolled over while the app was in the background.
-      _water.refreshForToday();
+      _water.refreshForToday().then((_) => _syncWidgets(art: true));
       _fitness.initialize();
       NotificationService.instance.refresh();
       _syncHealth();

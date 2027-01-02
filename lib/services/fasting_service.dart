@@ -495,6 +495,12 @@ class FastingService extends ChangeNotifier {
         : today;
   }
 
+  /// When the day of [now] began.
+  DateTime dayStart(DateTime now) {
+    final day = dayOf(now);
+    return isFastDay(addDays(day, -1)) ? timesFor(day).suhoorEnds : day;
+  }
+
   /// When [dayOf] next changes.
   DateTime nextDayStart(DateTime now) {
     final day = dayOf(now);

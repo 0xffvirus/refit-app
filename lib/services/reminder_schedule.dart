@@ -101,7 +101,7 @@ final habitReminderIds = [
   for (var i = 0; i < _maxHabitReminders; i++) _firstHabitId + i,
 ];
 
-typedef HabitReminder = ({int id, String name, DateTime time});
+typedef HabitReminder = ({int id, String habit, String name, DateTime time});
 
 /// The next habit reminders in order of time, up to two weeks ahead. Habits
 /// in [doneToday] are skipped for today. One in the [quiet] hours waits until
@@ -115,13 +115,14 @@ List<HabitReminder> upcomingHabitReminders(
   DateTime now, {
   Quiet? quiet,
 }) {
-  final all = <({String name, DateTime time})>[
+  final all = <({String habit, String name, DateTime time})>[
     for (final habit in habits)
       if (habit.reminderMinutes case final minutes? when !habit.archived)
         for (var day = 0; day < 14; day++)
           if (habit.isDueOn(addDays(now, day)) &&
               !(day == 0 && doneToday.contains(habit.id)))
             (
+              habit: habit.id,
               name: habit.name,
               time: afterQuiet(
                 quiet,
@@ -133,7 +134,7 @@ List<HabitReminder> upcomingHabitReminders(
     ..sort((a, b) => a.time.compareTo(b.time));
   return [
     for (final (i, r) in upcoming.take(_maxHabitReminders).indexed)
-      (id: _firstHabitId + i, name: r.name, time: r.time),
+      (id: _firstHabitId + i, habit: r.habit, name: r.name, time: r.time),
   ];
 }
 

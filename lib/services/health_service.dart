@@ -249,7 +249,7 @@ class HealthService {
     } catch (_) {}
   }
 
-  Future<bool> writeWaterIntake(int amountMl, DateTime date) async {
+  Future<bool> writeWaterIntake(int amountMl, DateTime time) async {
     if (!Platform.isIOS) return false;
 
     final enabled = await isEnabled;
@@ -257,13 +257,12 @@ class HealthService {
 
     try {
       Health().configure();
-      final now = DateTime.now();
       return await Health().writeHealthData(
         value: amountMl / 1000.0, // convert ml to liters
         type: HealthDataType.WATER,
         unit: HealthDataUnit.LITER,
-        startTime: now,
-        endTime: now,
+        startTime: time,
+        endTime: time,
       );
     } catch (_) {
       return false;

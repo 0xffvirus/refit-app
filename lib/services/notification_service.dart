@@ -1,17 +1,49 @@
 import 'dart:io';
+import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
+import 'package:uuid/uuid.dart';
 import '../models/habit.dart';
 import '../providers/locale_provider.dart';
 import '../utils/dates.dart';
 import 'fasting_service.dart';
 import 'reminder_schedule.dart';
+import 'told.dart';
+import 'widget_service.dart';
 
 const _waterRemindersEnabledKey = 'water_reminders_enabled';
 const _lastDrinkKey = 'water_last_drink_ms';
 const _quietFromKey = 'quiet_from', _quietUntilKey = 'quiet_until';
+
+/// The answers on a notification.
+const _drink = 'drink', _tick = 'tick', _later = 'later';
+
+/// What one tap on a water reminder logs.
+const _glassMl = 330;
+
+/// An answer on a notification. It is only written down here, and the app
+/// takes it when it opens.
+@pragma('vm:entry-point')
+Future<void> answerNotice(NotificationResponse response) async {
+  DartPluginRegistrant.ensureInitialized();
+  final habit = response.payload ?? '';
+  final now = DateTime.now();
+  final id = const Uuid().v4();
+  switch (response.actionId) {
+    case _drink:
+      await WidgetService.tellNotice(
+        (n) => Told(n: n, id: id, at: now, kind: 'water', ml: _glassMl),
+      );
+    case _tick when habit.isNotEmpty:
+      await WidgetService.tellNotice(
+        (n) => Told(n: n, id: id, at: now, kind: 'habit', habit: habit),
+      );
+    case _later:
+      await NotificationService.instance._askAgain(habit);
+  }
+}
 
 class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
@@ -38,6 +70,7 @@ class NotificationService {
   static const _channelName = 'Water Reminders';
   static const _channelDesc = 'Reminders to drink water throughout the day';
   static const _restId = 300;
+  static const _waterAgainId = 320, _habitAgainId = 321;
   static const _habitChannelId = 'habit_reminders';
   static const _habitChannelName = 'Habit Reminders';
   static const _habitChannelDesc = 'Reminders for your habits';
@@ -45,18 +78,31 @@ class NotificationService {
   Future<void> initialize() async {
     if (_initialized) return;
 
-    const androidInit = AndroidInitializationSettings('symbol');
-    const iosInit = DarwinInitializationSettings(
-      requestAlertPermission: false,
-      requestBadgePermission: false,
-      requestSoundPermission: false,
+    // shortcut: the answers keep their language until the next start, set them
+    // again in refresh when someone notices.
+    final isArabic =
+        (await LocaleProvider.getSavedLocale()).languageCode == 'ar';
+    await _plugin.initialize(
+      InitializationSettings(
+        android: const AndroidInitializationSettings('symbol'),
+        iOS: DarwinInitializationSettings(
+          requestAlertPermission: false,
+          requestBadgePermission: false,
+          requestSoundPermission: false,
+          notificationCategories: [
+            for (final kind in [_drink, _tick])
+              DarwinNotificationCategory(
+                kind,
+                actions: [
+                  for (final (id, words) in _answers(kind, isArabic))
+                    DarwinNotificationAction.plain(id, words),
+                ],
+              ),
+          ],
+        ),
+      ),
+      onDidReceiveBackgroundNotificationResponse: answerNotice,
     );
-    const initSettings = InitializationSettings(
-      android: androidInit,
-      iOS: iosInit,
-    );
-
-    await _plugin.initialize(initSettings);
 
     // Ensure Android notification channel exists.
     final androidImpl = _plugin
@@ -275,6 +321,8 @@ class NotificationService {
         );
         if (listEquals(wanted, _scheduledHabits)) return;
         _scheduledHabits = null;
+        final isArabic =
+            (await LocaleProvider.getSavedLocale()).languageCode == 'ar';
         for (final id in habitReminderIds.skip(wanted.length)) {
           await _plugin.cancel(id);
         }
@@ -284,11 +332,9 @@ class NotificationService {
             r.time,
             r.name,
             null,
-            const AndroidNotificationDetails(
-              _habitChannelId,
-              _habitChannelName,
-              channelDescription: _habitChannelDesc,
-            ),
+            _android(_tick, isArabic),
+            ios: const DarwinNotificationDetails(categoryIdentifier: _tick),
+            payload: r.habit,
           );
         }
         _scheduledHabits = wanted;
@@ -330,11 +376,48 @@ class NotificationService {
       reminder.time,
       title,
       body,
-      const AndroidNotificationDetails(
-        _channelId,
-        _channelName,
-        channelDescription: _channelDesc,
-      ),
+      _android(_drink, isArabic),
+      ios: const DarwinNotificationDetails(categoryIdentifier: _drink),
+    );
+  }
+
+  static List<(String, String)> _answers(String kind, bool isArabic) => [
+    kind == _drink
+        ? (_drink, isArabic ? '$_glassMl مل' : '$_glassMl ml')
+        : (_tick, isArabic ? 'تم' : 'Done'),
+    (_later, isArabic ? 'بعد ساعة' : 'In an hour'),
+  ];
+
+  static AndroidNotificationDetails _android(String kind, bool isArabic) =>
+      AndroidNotificationDetails(
+        kind == _drink ? _channelId : _habitChannelId,
+        kind == _drink ? _channelName : _habitChannelName,
+        channelDescription: kind == _drink ? _channelDesc : _habitChannelDesc,
+        actions: [
+          for (final (id, words) in _answers(kind, isArabic))
+            AndroidNotificationAction(id, words),
+        ],
+      );
+
+  /// Once more in an hour. Without a [habit] it is about water.
+  Future<void> _askAgain(String habit) async {
+    final isArabic =
+        (await LocaleProvider.getSavedLocale()).languageCode == 'ar';
+    final at = DateTime.now().add(const Duration(hours: 1));
+    if (habit.isEmpty) {
+      await _plugin.cancel(_waterAgainId);
+      return _schedule((id: _waterAgainId, slot: 0, time: at), isArabic);
+    }
+    final name = await WidgetService.habitName(habit);
+    if (name == null) return;
+    await _scheduleAt(
+      _habitAgainId,
+      at,
+      name,
+      null,
+      _android(_tick, isArabic),
+      ios: const DarwinNotificationDetails(categoryIdentifier: _tick),
+      payload: habit,
     );
   }
 
@@ -345,6 +428,7 @@ class NotificationService {
     String? body,
     AndroidNotificationDetails android, {
     DarwinNotificationDetails ios = const DarwinNotificationDetails(),
+    String? payload,
   }) async {
     await _plugin.zonedSchedule(
       id,
@@ -353,6 +437,7 @@ class NotificationService {
       // An exact moment, so the zone it is written in doesn't matter.
       tz.TZDateTime.from(time, tz.UTC),
       NotificationDetails(android: android, iOS: ios),
+      payload: payload,
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,
@@ -360,10 +445,10 @@ class NotificationService {
   }
 
   /// Called after the user logs water: they don't need a nudge within the
-  /// next hour.
-  Future<void> rescheduleAfterLog() async {
+  /// hour after [drunk], which is now unless it was logged outside the app.
+  Future<void> rescheduleAfterLog([DateTime? drunk]) async {
     if (!_enabled) return;
-    final now = DateTime.now();
+    final now = drunk ?? DateTime.now();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_lastDrinkKey, now.millisecondsSinceEpoch);
     await _enqueue(() async {
@@ -395,7 +480,7 @@ class NotificationService {
     ];
     final bodies = isArabic ? arBodies : enBodies;
     return (
-      isArabic ? 'اشرب ماء' : 'Drink water',
+      isArabic ? 'تشرب ماء؟' : 'Some water?',
       bodies[slot % bodies.length],
     );
   }
