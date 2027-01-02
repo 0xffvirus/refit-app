@@ -288,14 +288,15 @@ Deno.test("a question without answers is no question", () => {
 
 Deno.test("keeps the days of a program that have something in them", async () => {
   const exercise = {
-    name: " Squat (Barbell) ",
+    name: " Squat ",
+    tool: "barbell" as const,
     sets: 99,
     reps: -1,
     seconds: 0,
     rest: 90.4,
     superset: false,
   };
-  const day = { name: "Legs", weekday: 9, exercises: [exercise] };
+  const day = { name: "Legs (Monday)", exercises: [exercise] };
   assertEquals(
     cleanProgram({
       name: "x".repeat(50),
@@ -305,17 +306,47 @@ Deno.test("keeps the days of a program that have something in them", async () =>
       name: "x".repeat(40),
       days: [{
         name: "Legs",
-        weekday: null,
+        weekday: 1,
         exercises: [{
-          ...exercise,
-          name: "Squat (Barbell)",
+          name: "Squat (barbell)",
           sets: 20,
           reps: 0,
+          seconds: 0,
           rest: 90,
+          superset: false,
         }],
       }],
     },
   );
+  for (
+    const [heading, name, weekday] of [
+      ["يوم الأحد: أرجل", "أرجل", 0],
+      ["السبت: صدر وتراي", "صدر وتراي", 6],
+      ["Tues - Push A", "Push A", 2],
+      ["Wed", "Wed", 3],
+      ["Day 1 - Block A", "Day 1 - Block A", null],
+      ["Monster legs", "Monster legs", null],
+    ] as const
+  ) {
+    const { days } = cleanProgram({
+      name: "",
+      days: [{ ...day, name: heading }],
+    });
+    assertEquals([days[0].name, days[0].weekday], [name, weekday]);
+  }
+
+  const { days: [{ exercises }] } = cleanProgram({
+    name: "",
+    days: [{
+      name: "Legs",
+      exercises: [
+        { ...exercise, name: "رفعة الفارس" },
+        { ...exercise, name: "Plank", tool: "bodyweight", rest: 0 },
+      ],
+    }],
+  });
+  assertEquals(exercises.map((e) => e.name), ["رفعة الفارس", "Plank"]);
+  assertEquals(exercises[1].rest, -1);
 
   const program = { kind: "program", user, language: "en", images: ["aGk="] };
   const found = { ask: () => Promise.resolve({ name: "", days: [day] }) };

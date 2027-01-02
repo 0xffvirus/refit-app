@@ -64,23 +64,31 @@ export type Told = Omit<Heard, "items"> & {
 };
 
 /** A training program in pictures of another app, a note or a page. */
+// Whole numbers: with z.number() the model can write zeros without an end.
 export const Program = z.object({
   name: z.string().describe("the program's own name, or empty"),
   days: z.array(z.object({
-    name: z.string().describe("as written, such as Push A"),
-    weekday: z.number().nullable().describe(
-      "0 Sunday to 6 Saturday, only when the picture says it. Otherwise null",
-    ),
+    name: z.string().describe("its heading as written"),
     exercises: z.array(z.object({
-      name: z.string().describe(
-        "its usual English name with what it is done with, such as Bench Press (Dumbbell)",
-      ),
-      sets: z.number().describe("working sets, or 0 when not shown"),
-      reps: z.number().describe(
+      name: z.string().describe("its usual English name, such as Bench Press"),
+      tool: z.enum([
+        "barbell",
+        "dumbbell",
+        "kettlebell",
+        "cable",
+        "machine",
+        "band",
+        "bodyweight",
+        "not written",
+      ]).describe("what it is done with"),
+      sets: z.int().describe("working sets, or 0 when not shown"),
+      reps: z.int().describe(
         "repetitions of one set, the higher of a range, or 0",
       ),
-      seconds: z.number().describe("for one that is held or timed, or 0"),
-      rest: z.number().describe("seconds of rest after a set, or -1"),
+      seconds: z.int().describe("for one that is held or timed, or 0"),
+      rest: z.int().describe(
+        "seconds of rest after a set: 150 for 2:30. 0 when not shown",
+      ),
       superset: z.boolean().describe(
         "true when it is done together with the next one",
       ),
@@ -233,29 +241,62 @@ export function cleanMeal(meal: z.infer<typeof Meal>) {
   };
 }
 
+const WEEKDAYS = [
+  "sun(?:day)?|(?:ال)?[أا]حد",
+  "mon(?:day)?|(?:ال)?[إا]ثنين",
+  "tue(?:s|sday)?|(?:ال)?ثلاثاء?",
+  "wed(?:nesday)?|(?:ال)?[أا]ربعاء?",
+  "thu(?:r|rs|rsday)?|(?:ال)?خميس",
+  "fri(?:day)?|(?:ال)?جمع[ةه]",
+  "sat(?:urday)?|(?:ال)?سبت",
+].map((names) =>
+  new RegExp(`(?<!\\p{L})(?:يوم\\s+)?(?:${names})(?!\\p{L})`, "giu")
+);
+
+/**
+ * The day of the week in a heading such as "Push A (Monday)", and the rest.
+ * shortcut: one day for each workout, when one is written for two days
+ */
+function dated(heading: string): { name: string; weekday: number | null } {
+  const at = WEEKDAYS.map((day) => heading.search(day));
+  const weekday = at.reduce(
+    (first, n, day) => n >= 0 && (first < 0 || n < at[first]) ? day : first,
+    -1,
+  );
+  if (weekday < 0) return { name: heading.trim(), weekday: null };
+  const name = WEEKDAYS.reduce((rest, day) => rest.replace(day, ""), heading)
+    .replace(/\(\s*\)/g, "").replace(/^[\s:،,|/–—-]+|[\s:،,|/–—-]+$/g, "");
+  return { name: name || heading.trim(), weekday };
+}
+
 /** Keeps only what the app can show: days with something to do in them. */
 export function cleanProgram(program: z.infer<typeof Program>) {
   const whole = (n: number, min: number, max: number) =>
     Math.round(Math.min(Math.max(n, min), max));
   return {
     name: program.name.trim().slice(0, 40),
-    days: program.days.map((day) => ({
-      name: day.name.trim().slice(0, 40),
-      weekday: day.weekday != null && Number.isInteger(day.weekday) &&
-          day.weekday >= 0 && day.weekday <= 6
-        ? day.weekday
-        : null,
-      exercises: day.exercises
-        .filter((e) => e.name.trim() !== "").slice(0, 20)
-        .map((e) => ({
-          name: e.name.trim().slice(0, 60),
-          sets: whole(e.sets, 0, 20),
-          reps: whole(e.reps, 0, 100),
-          seconds: whole(e.seconds, 0, 3600),
-          rest: whole(e.rest, -1, 600),
-          superset: e.superset,
-        })),
-    })).filter((day) => day.exercises.length > 0).slice(0, 12),
+    days: program.days.map((day) => {
+      const { name, weekday } = dated(day.name);
+      return {
+        name: name.slice(0, 40),
+        weekday,
+        exercises: day.exercises
+          .filter((e) => e.name.trim() !== "").slice(0, 20)
+          .map((e) => ({
+            // Not with a name it could not put into English.
+            name: (/^(bodyweight|not written)$/.test(e.tool) ||
+                /\p{Script=Arabic}/u.test(e.name)
+              ? e.name.trim()
+              : `${e.name.trim()} (${e.tool})`).slice(0, 60),
+            sets: whole(e.sets, 0, 20),
+            reps: whole(e.reps, 0, 100),
+            seconds: whole(e.seconds, 0, 3600),
+            // The app puts in its own for -1.
+            rest: e.rest > 0 ? whole(e.rest, 1, 600) : -1,
+            superset: e.superset,
+          })),
+      };
+    }).filter((day) => day.exercises.length > 0).slice(0, 12),
   };
 }
 

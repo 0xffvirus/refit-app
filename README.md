@@ -94,7 +94,7 @@ Dibs (دبس) is a habit tracking and fitness app built with Flutter. Dibs the j
 | Speech | `speech_to_text` |
 | Barcodes | `mobile_scanner` |
 | Purchases | `purchases_flutter` (RevenueCat), only in builds with keys |
-| AI server | Supabase Edge Function and DeepInfra: Qwen for food, DeepSeek for words (`supabase/`) |
+| AI server | Supabase Edge Function and DeepInfra: Qwen for food, Gemma for pictures of a program, DeepSeek for words (`supabase/`) |
 | Font | Zain, bundled |
 
 ## Architecture
@@ -202,7 +202,7 @@ Habits, water, food, weight, fasting, prayer, Quran and backup are free. Builds 
    ```
    `AI_API_KEY` is a DeepInfra key; set a spending limit there too. `PLUS_DAILY` (50, so that no subscriber costs more than they pay), `FREE_MONTHLY` (5, which is in all since `20270102180000_free_tries.sql`; the name is older) and `FREE_DAILY_TOTAL` (100, for everyone together) can be changed as secrets; the first two are also written in the app (`plus_screen.dart`).
 
-   `AI_FOOD_MODEL` and `AI_TEXT_MODEL` choose other models, and `AI_BASE_URL` another service that speaks like OpenAI's chat completions and keeps to a JSON schema. A new service has to be named in `privacy_policy.md` and in the four texts that ask for permission (`aiConsent…`).
+   `AI_FOOD_MODEL`, `AI_PROGRAM_MODEL` and `AI_TEXT_MODEL` choose other models, and `AI_BASE_URL` another service that speaks like OpenAI's chat completions and keeps to a JSON schema. A new service has to be named in `privacy_policy.md` and in the four texts that ask for permission (`aiConsent…`).
 4. **App:**
    ```bash
    flutter build ipa \
