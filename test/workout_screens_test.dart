@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:habit_game/models/card_look.dart';
 import 'package:habit_game/models/program.dart';
 import 'package:habit_game/models/workout.dart';
 import 'package:habit_game/pet/pet.dart';
@@ -12,8 +14,10 @@ import 'package:habit_game/screens/workout/library_screen.dart';
 import 'package:habit_game/screens/workout/live_screen.dart';
 import 'package:habit_game/screens/workout/new_program_screen.dart';
 import 'package:habit_game/screens/workout/past_workouts_screen.dart';
+import 'package:habit_game/screens/workout/share_screen.dart';
 import 'package:habit_game/screens/workout/workout_tab.dart';
 import 'package:habit_game/services/database_service.dart';
+import 'package:habit_game/utils/world.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -25,6 +29,9 @@ const _items = [
   PlanItem(exercise: 'plank', sets: 1, reps: 30, rest: 60),
 ];
 
+/// As the app writes it, with spaces that don't break.
+const wordsOf100x6 = '\u2066100\u00a0×\u00a06\u2069';
+
 /// Legs every day, so that it does not matter when the tests run.
 final _program = Program(
   split: TrainingSplit.ppl,
@@ -33,20 +40,23 @@ final _program = Program(
   lists: {...Program.suggested(Kit.gym), DayKind.legs: _items},
 );
 
+final _old = () {
+  final at = DateTime.now().subtract(const Duration(days: 7));
+  return Workout(
+    id: 'old',
+    date: at,
+    startedAt: at,
+    finishedAt: at.add(const Duration(minutes: 40)),
+    day: DayKind.legs,
+    items: _items,
+  );
+}();
+
 Future<void> _seed() async {
   final db = DatabaseService();
   await db.saveProgram(_program);
-  final at = DateTime.now().subtract(const Duration(days: 7));
-  await db.saveWorkout(
-    Workout(
-      id: 'old',
-      date: at,
-      startedAt: at,
-      finishedAt: at.add(const Duration(minutes: 40)),
-      day: DayKind.legs,
-      items: _items,
-    ),
-  );
+  final at = _old.startedAt;
+  await db.saveWorkout(_old);
   for (var i = 0; i < 2; i++) {
     await db.saveWorkoutSet(
       WorkoutSet(
@@ -185,6 +195,87 @@ void main() {
     expect(find.text('Plank'), findsOneWidget);
   });
 
+  testWidgets('the card to share is made to taste, and stays so', (
+    tester,
+  ) async {
+    await put(tester, const DoneScreen('old'));
+    await tap(tester, 'Share');
+    WorkoutCard card() => tester.widget(find.byType(WorkoutCard));
+    Finder on(String text) => find.descendant(
+      of: find.byType(WorkoutCard),
+      matching: find.text(text),
+    );
+    expect(on('Legs, done.'), findsOneWidget);
+    expect(on('1,100'), findsOneWidget);
+    expect(on('40'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Colour: Pink'));
+    await settle(tester);
+    await tap(tester, 'Exercises');
+    await tap(tester, 'Square');
+    expect(on('Barbell squat'), findsOneWidget);
+    expect(on(wordsOf100x6), findsOneWidget);
+
+    // No weight is left anywhere on the card once it is hidden.
+    await tester.ensureVisible(find.text('The weight'));
+    await settle(tester);
+    await tap(tester, 'The weight');
+    expect(on('1,100'), findsNothing);
+    expect(on(wordsOf100x6), findsNothing);
+    expect(on('2 sets'), findsOneWidget);
+    expect(card().look.shape, CardShape.square);
+
+    final again = (await tester.runAsync(CardLook.load))!;
+    expect(again.world, World.move);
+    expect(again.art, CardArt.list);
+    expect(again.shape, CardShape.square);
+    expect(again.hidden, {CardPart.weight});
+
+    // What is sent is as large as a post.
+    final image = (await tester.runAsync(
+      () => tester
+          .renderObject<RenderRepaintBoundary>(
+            find
+                .ancestor(
+                  of: find.byType(WorkoutCard),
+                  matching: find.byType(RepaintBoundary),
+                )
+                .first,
+          )
+          .toImage(pixelRatio: 3),
+    ))!;
+    addTearDown(image.dispose);
+    expect((image.width, image.height), (1080, 1080));
+  });
+
+  testWidgets('a run is logged in minutes', (tester) async {
+    await tester.runAsync(() async {
+      await _seed();
+      await DatabaseService().saveProgram(
+        Program(
+          split: _program.split,
+          kit: _program.kit,
+          days: _program.days,
+          lists: {
+            ..._program.lists,
+            DayKind.legs: const [
+              PlanItem(exercise: 'running', sets: 1, reps: 1200, rest: 60),
+            ],
+          },
+        ),
+      );
+    });
+    final provider = await put(tester, const WorkoutTab(), seed: false);
+    await tap(tester, 'Start legs');
+    await settle(tester);
+    expect(find.text('20:00'), findsOneWidget);
+    final workout = provider.active!;
+    await tap(tester, 'Done');
+    await settle(tester);
+    expect(provider.setsOf(workout.id).single.reps, 1200);
+    expect(provider.volumeOf(workout.id), 0);
+  });
+
   testWidgets('Done on the lock screen doesn’t log during a rest', (
     tester,
   ) async {
@@ -313,6 +404,7 @@ void main() {
         ('library', const LibraryScreen(pick: true)),
         ('exercise', const ExerciseScreen('squat')),
         ('done', const DoneScreen('old')),
+        ('share', ShareScreen(_old)),
         ('past', const PastWorkoutsScreen()),
       ]) {
         testWidgets('$name $language', (tester) async {

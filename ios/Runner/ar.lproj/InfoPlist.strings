@@ -2,8 +2,8 @@
 "NSHealthShareUsageDescription" = "يقرأ دبس نومك وتمارينك وخطواتك ووزنك وأكلك، وطولك وعمرك وجنسك، حتى لا تبدأ من الصفر";
 "NSHealthUpdateUsageDescription" = "يحتاج التطبيق لحفظ بيانات التغذية والوزن والنوم والخطوات في تطبيق الصحة";
 "NSPhotoLibraryAddUsageDescription" = "يحفظ دبس صورة تمرينك في صورك حين تطلب ذلك";
-"NSPhotoLibraryUsageDescription" = "يتيح لك دبس اختيار صور لتقدّمك ولوجباتك";
-"NSCameraUsageDescription" = "يستخدم دبس الكاميرا لمسح باركود الأطعمة ولتصوير وجباتك وتقدّمك";
+"NSPhotoLibraryUsageDescription" = "يتيح لك دبس اختيار صور لتقدّمك ووجباتك وتمارينك";
+"NSCameraUsageDescription" = "يستخدم دبس الكاميرا لمسح باركود الأطعمة ولتصوير وجباتك وتقدّمك وتمارينك";
 "NSFaceIDUsageDescription" = "يستخدم التطبيق بصمة الوجه لفتح بياناتك عند تفعيل قفل التطبيق";
 "NSMicrophoneUsageDescription" = "يستمع دبس فقط وأنت تخبره بما فعلت، وبعد أن تلمس الميكروفون";
 "NSSpeechRecognitionUsageDescription" = "يُحوَّل كلامك إلى نص حتى يسجّل دبس ما تقوله";

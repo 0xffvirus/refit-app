@@ -33,7 +33,8 @@ Dibs (دبس) is a habit tracking and fitness app built with Flutter. Dibs the j
 - Recipes: cook step by step with timers, save them, or write your own with photos; calories add themselves up from the ingredients
 - Workouts one set at a time, with last time's numbers, a rest timer, records and a plate helper
 - Programs like push/pull/legs, made from your days and equipment, and yours to change
-- Exercises drawn as a figure you move with your finger, with the muscles they train
+- More than 400 exercises drawn as a figure you move with your finger, with the muscles they train
+- A card of every finished workout to share, in your colours, with what you choose to show
 - Weight, steps, body measurements and photos, week by week
 - Progress, one story at a time: lifts, weight with a goal, habits and steps, your week against the one before, body measures and a photo slider
 - Step tracking, with Apple Health sync on iOS

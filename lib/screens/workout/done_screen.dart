@@ -1,9 +1,6 @@
-import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import 'package:share_plus/share_plus.dart';
 import '../../art/drawing.dart';
 import '../../figure/figure.dart';
 import '../../l10n/app_localizations.dart';
@@ -21,10 +18,8 @@ import '../habit_tracker/habit_scene.dart';
 import '../plus/plus_lock.dart';
 import '../recipes/recipe_bits.dart';
 import 'sets_sheet.dart';
+import 'share_screen.dart';
 import 'workout_bits.dart';
-
-/// Pink shows on lime, where the lit colour of other screens would not.
-const _lit = Color(0xFFFF6FA3);
 
 /// A workout that is over: right after it, or any time later.
 class DoneScreen extends StatefulWidget {
@@ -111,8 +106,7 @@ class _DoneScreenState extends State<DoneScreen> {
           BigButton(
             l.share,
             quiet: true,
-            onPressed: () =>
-                showSheet<void>(context, _Share(workout), title: l.share),
+            onPressed: () => open(context, ShareScreen(workout)),
           ),
           Expanded(
             child: BigButton(l.good, onPressed: () => Navigator.pop(context)),
@@ -277,7 +271,7 @@ class _DoneScreenState extends State<DoneScreen> {
                 painter: HabitGround(World.done, 46, mirror: l.isArabic),
               ),
             ),
-            BodyMap(levelsOf(items), height: 262, lit: _lit),
+            BodyMap(levelsOf(items), height: 262, lit: litOnLime),
             Positioned.fill(child: IgnorePointer(child: PetView(_pet))),
           ],
         );
@@ -338,145 +332,6 @@ class _DoneScreenState extends State<DoneScreen> {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// A picture of the workout to send to someone.
-class _Share extends StatefulWidget {
-  final Workout workout;
-
-  const _Share(this.workout);
-
-  @override
-  State<_Share> createState() => _ShareState();
-}
-
-class _ShareState extends State<_Share> {
-  final _card = GlobalKey();
-  bool _weight = true;
-
-  Future<void> _send() async {
-    final l = AppLocalizations.of(context);
-    // An iPad shows the choices beside what was tapped.
-    final box = context.findRenderObject()! as RenderBox;
-    final from = box.localToGlobal(Offset.zero) & box.size;
-    try {
-      final card =
-          _card.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-      final image = await card.toImage(pixelRatio: 3);
-      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-      image.dispose();
-      await Share.shareXFiles([
-        XFile.fromData(
-          bytes!.buffer.asUint8List(),
-          mimeType: 'image/png',
-          name: 'workout.png',
-        ),
-      ], sharePositionOrigin: from);
-    } catch (e) {
-      debugPrint('Share: $e');
-      if (mounted) showMessage(context, l.shareFailed);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final provider = context.read<WorkoutProvider>();
-    final workout = widget.workout;
-    final sets = provider.setsOf(workout.id);
-    final volume = provider.volumeOf(workout.id);
-    final shown = _weight && volume > 0;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        RepaintBoundary(
-          key: _card,
-          child: MediaQuery.withNoTextScaling(
-            child: InWorld(
-              World.done,
-              child: Padding(
-                padding: const EdgeInsets.all(22),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(l.workoutDone(workout.day), style: askStyle(l, 46)),
-                    const SizedBox(height: 14),
-                    Center(
-                      child: BodyMap(
-                        levelsOf({for (final s in sets) s.exercise}),
-                        height: 210,
-                        lit: _lit,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        for (final (value, unit) in [
-                          if (shown) (formatNumber(massShown(volume)), l.kg),
-                          ('${sets.length}', l.setsWord),
-                          (
-                            '${provider.minutesOf(workout)}',
-                            l.minutesWord(provider.minutesOf(workout)),
-                          ),
-                        ])
-                          Expanded(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: AlignmentDirectional.centerStart,
-                              child: Padding(
-                                padding: const EdgeInsetsDirectional.only(
-                                  end: 16,
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      value,
-                                      style: const TextStyle(
-                                        fontSize: 36,
-                                        height: 1.1,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                    Text(
-                                      unit,
-                                      style: const TextStyle(fontSize: 18),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 10),
-        if (volume > 0)
-          Panel.rows(
-            children: [
-              SwitchListTile(
-                title: Text(
-                  l.showWeight,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                value: _weight,
-                onChanged: (on) => setState(() => _weight = on),
-              ),
-            ],
-          ),
-        const SizedBox(height: 10),
-        BigButton(l.share, onPressed: _send),
-      ],
     );
   }
 }

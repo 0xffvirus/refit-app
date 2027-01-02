@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import '../figure/muscles.dart';
+import '../models/card_look.dart';
 import '../models/program.dart';
 import '../utils/exercises.dart' show Load;
 import '../utils/number_input.dart';
@@ -210,6 +211,8 @@ class AppLocalizations {
     3 => _t('كريمي', 'Cream'),
     4 => _t('برتقالي', 'Orange'),
     5 => _t('وردي', 'Pink'),
+    7 => _t('ليموني', 'Lime'),
+    8 => _t('أسود', 'Black'),
     _ => _t('عنابي', 'Wine'),
   };
   String get month => _t('الشهر', 'Month');
@@ -882,7 +885,33 @@ class AppLocalizations {
   String get share => _t('شارك', 'Share');
   String get shareFailed => _t('تعذّرت المشاركة', 'Could not share');
   String get setsWord => _t('جولة', 'sets');
-  String get showWeight => _t('أظهر الوزن', 'Show the weight');
+  String get yourCard => _t('بطاقة تمرينك', 'Your workout card');
+  String get onTheCard => _t('ما يظهر فيها', 'What it shows');
+  String cardArt(CardArt art) => switch (art) {
+    CardArt.muscles => _t('العضلات', 'Muscles'),
+    CardArt.lift => _t('أثقل تمرين', 'Top lift'),
+    CardArt.total => _t('الرقم', 'Big number'),
+    CardArt.list => _t('التمارين', 'Exercises'),
+    CardArt.pet => throw ArgumentError('He has a name of his own'),
+    CardArt.photo => _t('صورتك', 'Your photo'),
+  };
+  String cardShape(CardShape shape) => switch (shape) {
+    CardShape.story => _t('قصة', 'Story'),
+    CardShape.post => _t('منشور', 'Post'),
+    CardShape.square => _t('مربع', 'Square'),
+  };
+  String cardPart(CardPart part) => switch (part) {
+    CardPart.weight => _t('الوزن', 'The weight'),
+    CardPart.time => _t('الوقت', 'The time it took'),
+    CardPart.sets => _t('الجولات', 'Sets'),
+    CardPart.records => _t('الأرقام الجديدة', 'New records'),
+    CardPart.date => _t('التاريخ', 'The date'),
+  };
+  String recordsWord(int n) => _t(
+    n > 2 && n < 11 ? 'أرقام جديدة' : 'رقم جديد',
+    n == 1 ? 'record' : 'records',
+  );
+  String moreOfThem(int n) => _t('و$n غيرها', 'and $n more');
   String get setRemoved => _t('حُذفت الجولة', 'Set removed');
   String get records => _t('أرقامك', 'Your records');
   String oneRepEstimate(String weight) =>

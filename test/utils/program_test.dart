@@ -36,13 +36,40 @@ void main() {
         expect(exercises, contains(i.exercise));
       }
     }
-    expect(exercises.keys, containsAll(lifts.keys));
+  });
+
+  test('every exercise is drawn, explained and named once', () {
+    expect(exercises.keys.toSet(), lifts.keys.toSet());
     for (final key in exercises.keys) {
       expect(mainMuscles(key), isNotEmpty, reason: key);
-      if (lifts.containsKey(key)) {
-        expect(exerciseOf(key).cues, hasLength(3), reason: key);
-      }
+      expect(exerciseOf(key).cues, hasLength(3), reason: key);
     }
+    for (final arabic in [true, false]) {
+      final names = [
+        for (final key in exercises.keys)
+          exerciseName(key, arabic: arabic).toLowerCase(),
+      ];
+      expect(names.toSet(), hasLength(names.length));
+    }
+  });
+
+  test('words in any order, other names and Arabic find an exercise', () {
+    List<String> found(String words) => [
+      for (final key in exercises.keys)
+        if (isFound(key, words)) key,
+    ];
+    expect(found('press bench'), contains('bench_press'));
+    expect(found('بنش برس'), contains('bench_press'));
+    expect(found('rdl'), contains('romanian_deadlift'));
+    expect(found('bench swim'), isEmpty);
+  });
+
+  test('the AI gets the names that fit the sentence, and not all', () {
+    final keys = exercisesFor('3 sets of preacher curls', const ['squat']);
+    expect(keys.length, lessThanOrEqualTo(80));
+    expect(keys, containsAll(['preacher_curl', 'squat']));
+    // The server takes no more than 600 of anything.
+    expect(keys.where((k) => exerciseOf(k).load == Load.minutes), isEmpty);
   });
 
   group('what to lift next', () {
@@ -109,6 +136,7 @@ void main() {
       expect(next('plank', [(0, 45), (0, 45)], of: 2, reps: 45)!.reps, 50);
       expect(next('pull_up', [(5, 8), (5, 8)], of: 2)!.weight, 7.5);
       expect(next('push_up', []), isNull);
+      expect(next('running', [(0, 1200)], of: 1, reps: 1200)!.reps, 1260);
     });
 
     test('lands on discs there are in pounds', () {

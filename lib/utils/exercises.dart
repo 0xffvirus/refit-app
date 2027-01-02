@@ -68,8 +68,8 @@ class Exercise {
     this.reps,
     this.rest, {
     this.cues = const [],
-  }) : _kind = (load, equipment),
-       aka = const [];
+    this.aka = const [],
+  }) : _kind = (load, equipment);
 
   const Exercise._(
     this._kind,
@@ -125,6 +125,7 @@ const _popular = <String, Exercise>{
       ('الورك والركبة ينثنيان معًا', 'Hips and knees bend together'),
       ('انزل حتى يستوي الفخذ ثم ادفع', 'Thighs level or lower, then drive up'),
     ],
+    aka: ['back squat'],
   ),
   'bench_press': Exercise(
     'بنش برس',
@@ -142,6 +143,7 @@ const _popular = <String, Exercise>{
       ('أنزل البار إلى أسفل الصدر', 'Lower to the lower chest'),
       ('ادفع والساعد عمودي', 'Press up, forearms upright'),
     ],
+    aka: ['barbell', 'بار'],
   ),
   'deadlift': Exercise(
     'ديدلفت',
@@ -159,6 +161,7 @@ const _popular = <String, Exercise>{
       ('ظهرك مستقيم وادفع الأرض', 'Flat back, push the floor away'),
       ('أنزله قريبًا من ساقيك', 'Lower it close to your legs'),
     ],
+    aka: ['conventional', 'barbell'],
   ),
   'overhead_press': Exercise(
     'دفع الكتف',
@@ -179,6 +182,7 @@ const _popular = <String, Exercise>{
       ),
       ('أرجعه ولا تقوّس ظهرك', 'Ribs down as it comes back'),
     ],
+    aka: ['ohp', 'military press', 'shoulder press'],
   ),
   'barbell_row': Exercise(
     'تجديف بالبار',
@@ -196,6 +200,7 @@ const _popular = <String, Exercise>{
       ),
       ('أنزله حتى تمتد ذراعاك', 'Let it down until your arms are straight'),
     ],
+    aka: ['bent over row'],
   ),
   'pull_up': Exercise(
     'عقلة',
@@ -213,6 +218,7 @@ const _popular = <String, Exercise>{
       ),
       ('انزل ببطء دون تأرجح', 'Come down slowly, no swinging'),
     ],
+    aka: ['pullup'],
   ),
   'lat_pulldown': Exercise(
     'سحب علوي',
@@ -227,6 +233,7 @@ const _popular = <String, Exercise>{
       ('اسحب إلى أعلى الصدر', 'Pull to the top of your chest'),
       ('أرجعه ببطء', 'Let it rise slowly'),
     ],
+    aka: ['cable'],
   ),
   'lateral_raise': Exercise(
     'رفرفة جانبية',
@@ -241,6 +248,7 @@ const _popular = <String, Exercise>{
       ('ارفع إلى مستوى الكتف فقط', 'Lift to shoulder height, no higher'),
       ('أنزل أبطأ مما ترفع', 'Lower slower than you lift'),
     ],
+    aka: ['side raise', 'dumbbell'],
   ),
   'dumbbell_curl': Exercise(
     'بايسبس بالدمبل',
@@ -255,6 +263,7 @@ const _popular = <String, Exercise>{
       ('لفّ الكف للأعلى أثناء الرفع', 'Turn the palms up as you lift'),
       ('أنزل حتى تمتد الذراع', 'Lower all the way'),
     ],
+    aka: ['biceps curl'],
   ),
   'triceps_pushdown': Exercise(
     'ترايسبس بالكيبل',
@@ -269,6 +278,7 @@ const _popular = <String, Exercise>{
       ('ادفع حتى تمتد الذراع', 'Press until the arms are straight'),
       ('ارجع ببطء نحو الصدر', 'Come back slowly to the chest'),
     ],
+    aka: ['cable'],
   ),
   'romanian_deadlift': Exercise(
     'ديدلفت روماني',
@@ -286,6 +296,7 @@ const _popular = <String, Exercise>{
       ('ادفع الورك للخلف', 'Push your hips back'),
       ('قف عند شد خلفية الفخذ', 'Stand when the back of the thighs is tight'),
     ],
+    aka: ['rdl', 'barbell'],
   ),
   'leg_press': Exercise(
     'دفع الأرجل',
@@ -334,6 +345,7 @@ const _popular = <String, Exercise>{
       ('الورك ثابت على المقعد', 'Hips stay on the bench'),
       ('ثانيتان إلى ثلاث في النزول', 'Two to three seconds on the way down'),
     ],
+    aka: ['hamstring curl'],
   ),
   'calf_raise': Exercise(
     'رفع السمانة',
@@ -351,6 +363,7 @@ const _popular = <String, Exercise>{
       ),
       ('انزل ببطء', 'Come down slowly'),
     ],
+    aka: ['dumbbell'],
   ),
   'push_up': Exercise(
     'ضغط',
@@ -371,6 +384,7 @@ const _popular = <String, Exercise>{
       ),
       ('ادفع والورك في خط واحد', 'Push up, hips in line'),
     ],
+    aka: ['pushup', 'press up'],
   ),
   'incline_dumbbell': Exercise(
     'بنش علوي بالدمبل',
@@ -432,6 +446,7 @@ const _popular = <String, Exercise>{
     10,
     90,
     cues: _splitSquat,
+    aka: ['bss'],
   ),
   'leg_extension': Exercise(
     'رفرفة أمامية للأرجل',
@@ -442,6 +457,7 @@ const _popular = <String, Exercise>{
     12,
     60,
     cues: _legExtension,
+    aka: ['quad extension'],
   ),
   'hip_thrust': Exercise(
     'دفع الورك',
@@ -452,6 +468,7 @@ const _popular = <String, Exercise>{
     10,
     120,
     cues: _hipThrust,
+    aka: ['barbell'],
   ),
   'incline_bench': Exercise(
     'بنش مائل',
@@ -462,6 +479,7 @@ const _popular = <String, Exercise>{
     8,
     120,
     cues: _benchIncline,
+    aka: ['barbell'],
   ),
   'dumbbell_bench': Exercise(
     'بنش بالدمبل',
@@ -492,6 +510,7 @@ const _popular = <String, Exercise>{
     12,
     60,
     cues: _flyBells,
+    aka: ['dumbbell fly', 'flye'],
   ),
   'dip': Exercise(
     'متوازي',
@@ -502,6 +521,7 @@ const _popular = <String, Exercise>{
     8,
     90,
     cues: _dipChest,
+    aka: ['dips'],
   ),
   'dumbbell_shoulder': Exercise(
     'دفع الكتف بالدمبل',
@@ -522,6 +542,7 @@ const _popular = <String, Exercise>{
     15,
     60,
     cues: _rearFly,
+    aka: ['reverse fly'],
   ),
   'face_pull': Exercise(
     'سحب للوجه',
@@ -532,6 +553,7 @@ const _popular = <String, Exercise>{
     15,
     60,
     cues: _facePull,
+    aka: ['cable'],
   ),
   'dumbbell_row': Exercise(
     'تجديف بالدمبل',
@@ -552,6 +574,7 @@ const _popular = <String, Exercise>{
     10,
     90,
     cues: _rowSeated,
+    aka: ['cable row'],
   ),
   'shrug': Exercise(
     'هز الأكتاف',
