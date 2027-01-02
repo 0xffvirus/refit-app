@@ -14,6 +14,7 @@ import '../../services/health_service.dart';
 import '../../services/pet_service.dart';
 import '../../services/plus_service.dart';
 import '../../utils/dates.dart';
+import '../../utils/units.dart';
 import '../../utils/world.dart';
 import '../../widgets/ui.dart';
 import '../fasting/fasting_settings_screen.dart';
@@ -173,6 +174,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             () => _sheet(showLanguageSheet),
                           ),
                           _Line(
+                            l.units,
+                            l.unitNames(usUnits),
+                            () => _sheet(showUnitsSheet),
+                          ),
+                          _Line(
                             l.appLock,
                             AppLockService.instance.isEnabled ? l.on : l.off,
                             () => _sheet(showLockSheet),
@@ -194,6 +200,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               () => _go(const PlusScreen()),
                             ),
                           _Line(l.aboutApp, '', () => _sheet(showAboutSheet)),
+                          _Line(
+                            l.deleteEverything,
+                            '',
+                            () => _sheet(showDeleteSheet),
+                          ),
                         ],
                       ),
                     ),

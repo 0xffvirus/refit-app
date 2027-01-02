@@ -52,6 +52,7 @@ void main() async {
   await AppLockService.instance.initialize();
   await PetService.instance.load();
   final savedLocale = await LocaleProvider.getSavedLocale();
+  await LocaleProvider.loadUnits();
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
@@ -62,8 +63,13 @@ void main() async {
   );
   // The store can be slow or offline, and nothing else needs it.
   unawaited(PlusService.instance.initialize());
-  runApp(HabitGameApp(initialLocale: savedLocale));
+  startApp(savedLocale);
 }
+
+/// Also called when everything was deleted: with a new key, nothing of what
+/// was loaded is left.
+void startApp(Locale locale) =>
+    runApp(HabitGameApp(key: UniqueKey(), initialLocale: locale));
 
 class HabitGameApp extends StatelessWidget {
   final Locale initialLocale;
@@ -92,7 +98,7 @@ class HabitGameApp extends StatelessWidget {
             debugShowCheckedModeBanner: false,
             locale: localeProvider.locale,
             supportedLocales: const [Locale('ar'), Locale('en')],
-            localizationsDelegates: const [
+            localizationsDelegates: [
               AppLocalizations.delegate,
               GlobalMaterialLocalizations.delegate,
               GlobalWidgetsLocalizations.delegate,

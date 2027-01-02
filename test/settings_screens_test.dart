@@ -20,6 +20,7 @@ import 'package:habit_game/services/database_service.dart';
 import 'package:habit_game/services/fasting_service.dart';
 import 'package:habit_game/services/notification_service.dart';
 import 'package:habit_game/services/pet_service.dart';
+import 'package:habit_game/widgets/ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:provider/provider.dart';
@@ -129,6 +130,46 @@ void main() {
     expect(line.split(' ').last.split('+').first, appVersion);
   });
 
+  // First, because what waits in the notification queue belongs to the clock
+  // of the test that put it there, and deleting waits for that queue.
+  testWidgets('deleting everything is asked twice and starts again', (
+    tester,
+  ) async {
+    Future<int> habits() async => (await tester.runAsync(
+      () async => (await DatabaseService().fetchAllHabits()).length,
+    ))!;
+    await show(
+      tester,
+      const SettingsScreen(),
+      seed: (c) => c.read<HabitProvider>().addHabit('Reading'),
+    );
+    await press(tester, find.text('Delete everything'));
+    final button = find.widgetWithText(BigButton, 'Delete everything');
+    final place = tester.getCenter(button);
+    await tester.tap(button);
+    await settle(tester);
+    // A second tap in the same spot takes it back.
+    await tester.tapAt(place);
+    await settle(tester);
+    expect(find.text('Yes, delete it all'), findsNothing);
+    expect(await habits(), 1);
+
+    await press(tester, find.text('Delete everything'));
+    await tester.tap(button);
+    await settle(tester);
+    await tester.tap(find.text('Yes, delete it all'));
+    // It waits for the disk again and again.
+    for (var i = 0; i < 20; i++) {
+      if (find.byType(HabitGameApp).evaluate().isNotEmpty) break;
+      await settle(tester);
+    }
+    expect(find.byType(SettingsScreen), findsNothing);
+    expect(find.byType(HabitGameApp), findsOneWidget);
+    expect(await habits(), 0);
+    await tester.pumpWidget(const SizedBox());
+    await settle(tester);
+  });
+
   testWidgets('every setting opens', (tester) async {
     await show(tester, const SettingsScreen());
     for (final (row, screen) in [
@@ -145,6 +186,7 @@ void main() {
     }
     for (final (row, inside) in [
       ('Language', 'Hello'),
+      ('Units', 'Pounds, feet'),
       ('App lock', 'Or your phone’s passcode'),
       ('About', appVersion),
     ]) {

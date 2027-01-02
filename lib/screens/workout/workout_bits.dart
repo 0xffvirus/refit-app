@@ -8,14 +8,12 @@ import '../../l10n/app_localizations.dart';
 import '../../models/program.dart';
 import '../../models/workout.dart';
 import '../../utils/exercises.dart';
-import '../../utils/number_input.dart';
+import '../../utils/units.dart';
 import '../../utils/world.dart';
 
 /// Keeps "100 × 6" in this order inside Arabic text, and on one line.
 String _leftToRight(String text) =>
     '\u2066${text.replaceAll(' ', '\u00a0')}\u2069';
-
-String kilos(double weight) => formatNumber(weight, decimals: 2);
 
 /// `2:30`
 String clock(int seconds) =>
@@ -203,19 +201,4 @@ class Foot extends StatelessWidget {
       ),
     ),
   );
-}
-
-// ── Plates ──
-
-/// The discs for one side of a bar, heaviest first.
-List<double> platesFor(double weight, double bar) {
-  var left = (weight - bar) / 2;
-  final plates = <double>[];
-  for (final plate in const [25.0, 20.0, 15.0, 10.0, 5.0, 2.5, 1.25]) {
-    while (left >= plate - 0.001) {
-      plates.add(plate);
-      left -= plate;
-    }
-  }
-  return plates;
 }

@@ -14,12 +14,12 @@ import 'package:habit_game/pet/pet.dart';
 import 'package:habit_game/pet/pet_view.dart';
 import 'package:habit_game/screens/habit_tracker/habit_scene.dart';
 import 'package:habit_game/screens/opening.dart';
-import 'package:habit_game/screens/workout/workout_bits.dart';
 import 'package:habit_game/utils/world.dart';
 import 'package:habit_game/widgets/ui.dart';
 import 'package:habit_game/widgets/wheel.dart';
 import 'package:image/image.dart' as img;
 import '../test/app.dart';
+import 'package:habit_game/utils/units.dart';
 
 /// Writes [image]. The stores refuse icons and pictures with transparency, so
 /// [opaque] ones have none.

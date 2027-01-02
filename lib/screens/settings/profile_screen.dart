@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/user_profile.dart';
 import '../../services/database_service.dart';
-import '../../utils/number_input.dart';
+import '../../utils/units.dart';
 import '../../utils/world.dart';
 import '../../widgets/ui.dart';
 import '../../widgets/wheel.dart';
@@ -58,16 +58,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _height(AppLocalizations l, UserProfile you) async {
-    final cm = await askWheel(
+    final shown = await askWheel(
       context,
       title: l.calcInput('height'),
       unit: l.cm,
-      min: 100,
-      max: 230,
+      min: usUnits ? 39 : 100,
+      max: usUnits ? 90 : 230,
       step: 1,
-      value: you.heightCm ?? 170,
+      every: usUnits ? 12 : 10,
+      value: lengthShown(you.heightCm ?? 170),
+      say: usUnits ? (inches) => l.height(lengthStored(inches)) : null,
     );
-    if (cm != null) await _save(you.copyWith(heightCm: cm));
+    if (shown != null) {
+      await _save(you.copyWith(heightCm: lengthStored(shown)));
+    }
   }
 
   Future<void> _clear(AppLocalizations l, UserProfile you) async {
@@ -146,7 +150,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         title: l.calcInput('height'),
                         value: you.heightCm == null
                             ? l.notSaid
-                            : '${formatNumber(you.heightCm!, decimals: 1)} ${l.cm}',
+                            : l.height(you.heightCm!),
                         onTap: () => _height(l, you),
                       ),
                     ],

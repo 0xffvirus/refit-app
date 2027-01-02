@@ -65,6 +65,11 @@ class LiveActivity {
 
   Future<void> endRest() => _call('endRest');
 
+  Future<void> end() async {
+    await endRest();
+    await _call('endFast');
+  }
+
   /// Shows how long it is until iftar. Once a day, because someone who swiped
   /// it away doesn't want it back.
   Future<void> followFast({required bool arabic}) async {

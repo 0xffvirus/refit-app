@@ -4,6 +4,7 @@ import '../../l10n/app_localizations.dart';
 import '../../providers/workout_provider.dart';
 import '../../utils/app_theme.dart';
 import '../../utils/number_input.dart';
+import '../../utils/units.dart';
 import '../../widgets/ui.dart';
 import 'done_screen.dart';
 import 'exercise_screen.dart';
@@ -44,7 +45,9 @@ class PastWorkoutsScreen extends StatelessWidget {
                     note: l.listed([
                       wordsOf(l, set),
                       if (set.reps > 1)
-                        l.oneRepEstimate(formatNumber(oneRepMax(set))),
+                        l.oneRepEstimate(
+                          formatNumber(massShown(oneRepMax(set))),
+                        ),
                     ]),
                     onTap: () => open(context, ExerciseScreen(set.exercise)),
                   ),

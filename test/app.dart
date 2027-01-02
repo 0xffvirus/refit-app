@@ -29,18 +29,21 @@ Widget refit(Widget home, {String language = 'en'}) => MultiProvider(
     ChangeNotifierProvider.value(value: PetService.instance),
     ChangeNotifierProvider.value(value: PlusService.instance),
   ],
-  child: MaterialApp(
-    debugShowCheckedModeBanner: false,
-    locale: Locale(language),
-    supportedLocales: const [Locale('ar'), Locale('en')],
-    localizationsDelegates: const [
-      AppLocalizations.delegate,
-      GlobalMaterialLocalizations.delegate,
-      GlobalWidgetsLocalizations.delegate,
-      GlobalCupertinoLocalizations.delegate,
-    ],
-    theme: AppTheme.dark(isArabic: language == 'ar'),
-    home: home,
+  // Like the real app, it is built again when the units change.
+  child: Consumer<LocaleProvider>(
+    builder: (_, _, _) => MaterialApp(
+      debugShowCheckedModeBanner: false,
+      locale: Locale(language),
+      supportedLocales: const [Locale('ar'), Locale('en')],
+      localizationsDelegates: [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      theme: AppTheme.dark(isArabic: language == 'ar'),
+      home: home,
+    ),
   ),
 );
 

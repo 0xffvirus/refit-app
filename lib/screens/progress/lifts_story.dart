@@ -6,6 +6,8 @@ import '../../l10n/app_localizations.dart';
 import '../../pet/pet.dart';
 import '../../pet/pet_view.dart';
 import '../../providers/workout_provider.dart';
+import '../../utils/number_input.dart';
+import '../../utils/units.dart';
 import '../../utils/world.dart';
 import '../../widgets/ui.dart';
 import '../habit_tracker/habit_scene.dart';
@@ -76,7 +78,7 @@ class _LiftsStoryState extends State<LiftsStory> {
     final whole = _at == null && history.length > 1;
     final weighted = (provider.bestOf(exercise)?.weight ?? 0) > 0;
     _pet.keep(weighted ? Habitually.lift : Habitually.sit);
-    if (weighted) _pet.load(platesFor(history[at].$2, 20));
+    if (weighted) _pet.load(platesFor(history[at].$2, bars.first));
     return Story(
       World.move,
       title: whole && last > first
@@ -89,7 +91,7 @@ class _LiftsStoryState extends State<LiftsStory> {
           : l.liftFromTo(say(first), say(last), history.length),
       bleeds: true,
       buttons: [(l.allMyLifts, () => _choose(l, provider))],
-      drawing: (low) => _columns(l, history, at, low, say),
+      drawing: (low) => _columns(l, history, at, low, say, weighted),
     );
   }
 
@@ -99,6 +101,7 @@ class _LiftsStoryState extends State<LiftsStory> {
     int at,
     double low,
     String Function(double) say,
+    bool weighted,
   ) {
     const world = World.move;
     return LayoutBuilder(
@@ -158,7 +161,7 @@ class _LiftsStoryState extends State<LiftsStory> {
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(
-                                kilos(value),
+                                weighted ? kilos(value) : formatNumber(value),
                                 textScaler: TextScaler.noScaling,
                                 style: TextStyle(
                                   fontSize: 17,

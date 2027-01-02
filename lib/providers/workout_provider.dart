@@ -6,6 +6,7 @@ import '../services/database_service.dart';
 import '../services/notification_service.dart';
 import '../utils/dates.dart';
 import '../utils/exercises.dart';
+import '../utils/units.dart';
 
 /// The most weight a set suggests someone could lift once (Epley).
 double oneRepMax(WorkoutSet set) =>
@@ -125,7 +126,7 @@ class WorkoutProvider extends ChangeNotifier {
             today.lastOrNull?.weight ??
             (!load.hasWeight || _program?.kit == Kit.home && load.min == 0
                 ? 0
-                : load.first),
+                : massStored(load.first)),
         reps: item.reps,
       );
     }

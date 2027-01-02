@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../l10n/app_localizations.dart';
 import '../../utils/dates.dart';
 import '../../utils/number_input.dart';
+import '../../utils/units.dart';
 import '../../utils/world.dart';
 
 /// Weight over time as land with a ball on it. The edge goes through every
@@ -102,7 +103,7 @@ class _HillState extends State<Hill> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     String say(int i) =>
-        '${formatNumber(widget.points[i].$2, decimals: 1)} ${l.kg}, '
+        '${weightOf(widget.points[i].$2)} ${l.kg}, '
         '${l.longDate(widget.points[i].$1)}';
     final last = widget.points.length - 1;
     return Semantics(
@@ -127,11 +128,14 @@ class _HillState extends State<Hill> with SingleTickerProviderStateMixin {
               painter: _HillPainter(
                 points: [
                   for (final (i, (_, value)) in widget.points.indexed)
-                    (_partOf(i), value),
+                    (_partOf(i), massShown(value)),
                 ],
                 start: widget.points.first.$1,
                 span: _span,
-                goal: widget.goal,
+                goal: switch (widget.goal) {
+                  null => null,
+                  final goal => massShown(goal),
+                },
                 low: widget.low,
                 ball: _ball,
                 world: World.of(context),
@@ -150,7 +154,7 @@ class _HillState extends State<Hill> with SingleTickerProviderStateMixin {
 class _HillPainter extends CustomPainter {
   static const left = 62.0, right = 34.0, _top = 30.0;
 
-  /// How far along, and kilograms.
+  /// How far along, and the weight as it is shown.
   final List<(double, double)> points;
   final DateTime start;
   final int span;

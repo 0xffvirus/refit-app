@@ -5,6 +5,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/workout.dart';
 import '../../providers/workout_provider.dart';
 import '../../utils/exercises.dart';
+import '../../utils/units.dart';
 import '../../utils/world.dart';
 import '../../widgets/ui.dart';
 import 'workout_bits.dart';
@@ -98,12 +99,14 @@ class _Sets extends StatelessWidget {
                 context,
                 title: l.weight,
                 unit: l.kg,
-                initial: set.weight,
+                initial: massShown(set.weight),
                 allowZero: load.min == 0 || load == Load.self,
-                max: 1000,
+                max: usUnits ? 2200 : 1000,
               );
               if (weight != null) {
-                await provider.saveSet(set.copyWith(weight: weight));
+                await provider.saveSet(
+                  set.copyWith(weight: massStored(weight)),
+                );
               }
             }),
           const SizedBox(width: 4),

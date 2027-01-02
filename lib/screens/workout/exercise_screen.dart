@@ -9,6 +9,8 @@ import '../../models/program.dart';
 import '../../providers/workout_provider.dart';
 import '../../utils/app_theme.dart';
 import '../../utils/exercises.dart';
+import '../../utils/number_input.dart';
+import '../../utils/units.dart';
 import '../../utils/world.dart';
 import '../../widgets/ui.dart';
 import '../recipes/recipe_bits.dart';
@@ -162,6 +164,11 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
     final history = provider.history(widget.exercise);
     final most = history.fold(0.0, (most, h) => max(most, h.$2));
     final low = history.fold(most, (low, h) => min(low, h.$2));
+    String say(double value) => best.weight > 0
+        ? kilos(value)
+        : load == Load.time
+        ? clock(value.round())
+        : formatNumber(value);
     Widget fact(String label, String value) => Expanded(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -191,7 +198,10 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
           fact(l.yourBest, wordsOf(l, best)),
           if (best.weight > 0 && best.reps > 1) ...[
             const SizedBox(width: 16),
-            fact(l.oneRepAbout, '${oneRepMax(best).round()} ${l.kg}'),
+            fact(
+              l.oneRepAbout,
+              '${massShown(oneRepMax(best)).round()} ${l.kg}',
+            ),
           ],
         ],
       ),
@@ -212,7 +222,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                 if (i > 0) const SizedBox(width: 3),
                 Expanded(
                   child: Semantics(
-                    label: '${l.shortDate(date)}, ${kilos(value)}',
+                    label: '${l.shortDate(date)}, ${say(value)}',
                     excludeSemantics: true,
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.end,
@@ -220,9 +230,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(
-                            load == Load.time
-                                ? clock(value.round())
-                                : kilos(value),
+                            say(value),
                             textScaler: TextScaler.noScaling,
                             style: TextStyle(
                               fontSize: 17,

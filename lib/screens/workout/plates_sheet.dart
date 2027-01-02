@@ -5,10 +5,11 @@ import '../../pet/pet.dart';
 import '../../pet/pet_view.dart';
 import '../../services/pet_service.dart';
 import '../../utils/exercises.dart';
+import '../../utils/number_input.dart';
+import '../../utils/units.dart';
 import '../../utils/world.dart';
 import '../../widgets/ui.dart';
 import '../../widgets/wheel.dart';
-import 'workout_bits.dart';
 
 /// What to put on each side for [weight], with him under it. Gives back the
 /// weight, which can be changed here, and that of the bar.
@@ -103,11 +104,11 @@ class _PlatesState extends State<_Plates> {
             max: Load.bar.max,
             step: Load.bar.step,
             every: Load.bar.every,
-            value: _weight,
+            value: massShown(_weight),
             label: l.weight,
-            say: (v) => '${kilos(v)} ${l.kg}',
+            say: (v) => '${formatNumber(v, decimals: 1)} ${l.kg}',
             inverted: true,
-            onChanged: (v) => _set(weight: v),
+            onChanged: (v) => _set(weight: massStored(v)),
           ),
         ),
         const SizedBox(height: 12),
@@ -128,7 +129,7 @@ class _PlatesState extends State<_Plates> {
         SectionLabel(l.theBar),
         Row(
           children: [
-            for (final bar in const [20.0, 15.0, 10.0])
+            for (final bar in bars)
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 2),
@@ -154,23 +155,23 @@ class _PlatesState extends State<_Plates> {
       Container(width: width, height: height, color: World.move.deeper);
 
   Widget _disc(double plate) {
-    final light = plate < 5;
+    final light = plate < 4;
     return Container(
       width: light ? 26 : 34,
       height: switch (plate) {
         >= 20 => 146,
-        15 => 124,
-        10 => 104,
-        5 => 84,
+        >= 15 => 124,
+        >= 10 => 104,
+        >= 4 => 84,
         _ => 64,
       },
       margin: const EdgeInsets.symmetric(horizontal: 1.5),
       decoration: BoxDecoration(
         color: switch (plate) {
-          25 => World.move.ink,
-          20 => World.water.deeper,
-          15 => World.calm.field,
-          10 => World.done.field,
+          >= 25 => World.move.ink,
+          >= 20 => World.water.deeper,
+          >= 15 => World.calm.field,
+          >= 10 => World.done.field,
           _ => World.move.light,
         },
         borderRadius: BorderRadius.circular(9),

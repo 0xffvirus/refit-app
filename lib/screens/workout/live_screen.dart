@@ -17,6 +17,8 @@ import '../../services/live_activity.dart';
 import '../../services/notification_service.dart';
 import '../../utils/app_theme.dart';
 import '../../utils/exercises.dart';
+import '../../utils/number_input.dart';
+import '../../utils/units.dart';
 import '../../utils/world.dart';
 import '../../widgets/ui.dart';
 import '../../widgets/wheel.dart';
@@ -88,7 +90,7 @@ class _LiveScreenState extends State<LiveScreen> {
   DateTime? _holding;
   ({WorkoutSet set, WorkoutSet was})? _record;
   bool _busy = false;
-  double _bar = 20;
+  double _bar = bars.first;
 
   /// What the lock screen shows, if anything.
   LiveRest? _live;
@@ -99,7 +101,12 @@ class _LiveScreenState extends State<LiveScreen> {
     _timer = Timer.periodic(const Duration(milliseconds: 250), (_) => _tick());
     SharedPreferences.getInstance().then((prefs) {
       final bar = prefs.getDouble(_barKey);
-      if (bar != null && mounted) setState(() => _bar = bar);
+      if (bar == null || !mounted) return;
+      // The units may have changed since.
+      final near = bars.reduce(
+        (a, b) => (b - bar).abs() < (a - bar).abs() ? b : a,
+      );
+      setState(() => _bar = near);
     });
     final workout = _provider.active;
     if (workout == null) return;
@@ -700,12 +707,12 @@ class _LiveScreenState extends State<LiveScreen> {
                       context,
                       title: l.weight,
                       unit: l.kg,
-                      initial: _weight,
+                      initial: massShown(_weight),
                       allowZero: load.min == 0,
-                      max: 1000,
+                      max: usUnits ? 2200 : 1000,
                     );
                     if (weight != null && mounted) {
-                      setState(() => _weight = weight);
+                      setState(() => _weight = massStored(weight));
                     }
                   },
                 ),
@@ -814,12 +821,12 @@ class _LiveScreenState extends State<LiveScreen> {
                     context,
                     title: l.addWeight,
                     unit: l.kg,
-                    initial: _weight,
+                    initial: massShown(_weight),
                     allowZero: true,
-                    max: 300,
+                    max: usUnits ? 660 : 300,
                   );
                   if (weight != null && mounted) {
-                    setState(() => _weight = weight);
+                    setState(() => _weight = massStored(weight));
                   }
                 },
               ),
@@ -866,13 +873,11 @@ class _LiveScreenState extends State<LiveScreen> {
   );
 
   Widget _ruler(AppLocalizations l, Load load) {
-    final value = (load.hasWeight ? _weight : _reps.toDouble()).clamp(
-      load.min,
-      load.max,
-    );
+    final value = (load.hasWeight ? massShown(_weight) : _reps.toDouble())
+        .clamp(load.min, load.max);
     void set(double to) => setState(() {
       if (load.hasWeight) {
-        _weight = to;
+        _weight = massStored(to);
       } else {
         _reps = to.round();
       }
@@ -880,14 +885,14 @@ class _LiveScreenState extends State<LiveScreen> {
     String say(double v) => switch (load) {
       Load.time => l.secondCount(v.round()),
       Load.self => l.repCount(v.round()),
-      _ => '${kilos(v)} ${l.kg}',
+      _ => '${formatNumber(v, decimals: 2)} ${l.kg}',
     };
     Widget step(String icon, String label, double by) => Pressable(
       label: label,
       radius: 24,
       onTap: () {
         HapticFeedback.selectionClick();
-        set((value + by).clamp(load.min, load.max));
+        set(stepped(value, by).clamp(load.min, load.max));
       },
       child: SizedBox(
         width: 52,

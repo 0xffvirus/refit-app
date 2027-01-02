@@ -1,17 +1,23 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../l10n/app_localizations.dart';
+import '../../main.dart' show startApp;
 import '../../providers/fitness_provider.dart';
 import '../../providers/habit_provider.dart';
 import '../../providers/locale_provider.dart';
 import '../../services/app_lock_service.dart';
+import '../../services/delete_everything.dart';
 import '../../services/health_service.dart';
 import '../../services/notification_service.dart';
+import '../../services/plus_service.dart';
+import '../../utils/units.dart';
 import '../../utils/world.dart';
 import '../../widgets/ui.dart';
 import '../plus/plus_screen.dart';
+import 'backup_screen.dart';
 
 /// A test holds it to the one in pubspec.yaml.
 const appVersion = '1.0.2';
@@ -39,6 +45,39 @@ Future<void> showLanguageSheet(BuildContext context) {
       ),
     ),
     title: l.language,
+  );
+}
+
+Future<void> showUnitsSheet(BuildContext context) {
+  final l = AppLocalizations.of(context);
+  return showSheet<void>(
+    context,
+    Builder(
+      builder: (sheet) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              for (final us in const [false, true]) ...[
+                if (us) const SizedBox(width: 4),
+                Expanded(
+                  child: Choice(
+                    label: l.unitNames(us),
+                    selected: usUnits == us,
+                    onTap: () {
+                      Navigator.pop(sheet);
+                      context.read<LocaleProvider>().setUsUnits(us);
+                    },
+                  ),
+                ),
+              ],
+            ],
+          ),
+          _note(l.unitsNote),
+        ],
+      ),
+    ),
+    title: l.units,
   );
 }
 
@@ -270,6 +309,93 @@ class _LockState extends State<_Lock> {
           ],
         ),
         _note(l.lockNote),
+      ],
+    );
+  }
+}
+
+// ── Delete everything ──
+
+Future<void> showDeleteSheet(BuildContext context) => showSheet<void>(
+  context,
+  const _Delete(),
+  title: AppLocalizations.of(context).deleteEverythingAsk,
+);
+
+class _Delete extends StatefulWidget {
+  const _Delete();
+
+  @override
+  State<_Delete> createState() => _DeleteState();
+}
+
+class _DeleteState extends State<_Delete> {
+  /// It is asked twice, and the second answer is not where the first was.
+  bool _sure = false, _busy = false;
+
+  Future<void> _go() async {
+    final l = AppLocalizations.of(context);
+    final locale = context.read<LocaleProvider>().locale;
+    final lock = AppLockService.instance;
+    if (lock.isEnabled && !await lock.authenticate(l.unlockReason)) return;
+    if (!mounted) return;
+    setState(() => _busy = true);
+    try {
+      await deleteEverything();
+      startApp(locale);
+    } catch (e) {
+      debugPrint('Not deleted: $e');
+      if (!mounted) return;
+      setState(() => _busy = false);
+      showMessage(context, l.deleteFailed);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final copy = BigButton(
+      l.copyFirst,
+      onPressed: _busy
+          ? null
+          : () {
+              Navigator.pop(context);
+              open(context, const BackupScreen());
+            },
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 20),
+          child: Text(
+            [
+              l.deleteEverythingNote,
+              if (Platform.isIOS) l.deleteHealthNote,
+              if (PlusService.instance.isActive) l.deletePlusNote,
+            ].join(' '),
+            style: const TextStyle(fontSize: 20, height: 1.35),
+          ),
+        ),
+        if (!_sure) copy,
+        const SizedBox(height: 8),
+        BigButton(
+          _sure ? l.yesDeleteIt : l.deleteEverything,
+          quiet: !_sure,
+          onPressed: _busy
+              ? null
+              : _sure
+              ? _go
+              : () => setState(() => _sure = true),
+        ),
+        if (_sure) ...[
+          const SizedBox(height: 8),
+          BigButton(
+            l.cancel,
+            quiet: true,
+            onPressed: _busy ? null : () => Navigator.pop(context),
+          ),
+        ],
       ],
     );
   }

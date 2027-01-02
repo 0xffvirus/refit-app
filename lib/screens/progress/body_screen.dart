@@ -12,12 +12,14 @@ import '../../providers/fitness_provider.dart';
 import '../../services/photo_store.dart';
 import '../../utils/dates.dart';
 import '../../utils/number_input.dart';
+import '../../utils/units.dart';
 import '../../utils/world.dart';
 import '../../widgets/ui.dart';
 import '../../widgets/wheel.dart';
 import '../recipes/recipe_bits.dart';
 import '../today/ask_card.dart';
 import '../workout/workout_bits.dart';
+import 'photo_camera.dart';
 
 /// The six measures, in the order they are easiest to take.
 enum BodyPart {
@@ -250,13 +252,13 @@ class _BodyScreenState extends State<BodyScreen> {
     final (now, before) = _values(fitness, part);
     final change = now == null || before == null
         ? null
-        : signed(now - before, decimals: 1);
+        : signed(lengthShown(now - before), decimals: 1);
     final name = part.name(l);
     return Pressable(
       radius: 16,
       label: l.listed([
         name,
-        now == null ? l.notLogged : '${formatNumber(now, decimals: 1)} ${l.cm}',
+        now == null ? l.notLogged : '${lengthOf(now)} ${l.cm}',
         ?change,
       ]),
       onTap: () => _measure(l, fitness, part),
@@ -266,13 +268,16 @@ class _BodyScreenState extends State<BodyScreen> {
             : CrossAxisAlignment.end,
         children: [
           Text(name, style: const TextStyle(fontSize: 18, height: 1.2)),
-          Text(
-            now == null ? '–' : formatNumber(now, decimals: 1),
-            style: const TextStyle(
-              fontSize: 38,
-              height: 1,
-              fontWeight: FontWeight.w800,
-              fontFeatures: [FontFeature.tabularFigures()],
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              now == null ? '–' : lengthOf(now),
+              style: const TextStyle(
+                fontSize: 38,
+                height: 1,
+                fontWeight: FontWeight.w800,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
             ),
           ),
           Text(change ?? '', style: const TextStyle(fontSize: 17, height: 1.2)),
@@ -286,16 +291,20 @@ class _BodyScreenState extends State<BodyScreen> {
     FitnessProvider fitness,
     BodyPart part, {
     String? button,
-  }) => askWheel(
-    context,
-    title: part.name(l),
-    unit: l.cm,
-    min: 15,
-    max: 200,
-    step: 0.5,
-    value: _values(fitness, part).$1 ?? part.usual,
-    button: button,
-  );
+  }) async {
+    final shown = await askWheel(
+      context,
+      title: part.name(l),
+      unit: l.cm,
+      min: usUnits ? 6 : 15,
+      max: usUnits ? 80 : 200,
+      step: usUnits ? 0.25 : 0.5,
+      every: usUnits ? 4 : 10,
+      value: lengthShown(_values(fitness, part).$1 ?? part.usual),
+      button: button,
+    );
+    return shown == null ? null : lengthStored(shown);
+  }
 
   Future<void> _measure(
     AppLocalizations l,
@@ -309,7 +318,7 @@ class _BodyScreenState extends State<BodyScreen> {
     if (!mounted) return;
     showMessage(
       context,
-      l.saved('${part.name(l)} ${formatNumber(cm, decimals: 1)} ${l.cm}'),
+      l.saved('${part.name(l)} ${lengthOf(cm)} ${l.cm}'),
       onUndo: () => fitness.saveBody(was),
     );
   }
@@ -610,18 +619,30 @@ class _BodyScreenState extends State<BodyScreen> {
     );
     if (source == null) return;
     try {
-      final image = await ImagePicker().pickImage(
-        source: source,
-        maxWidth: 1200,
-        requestFullMetadata: false,
-      );
-      if (image == null) return;
+      if (!mounted) return;
+      final path = source == ImageSource.camera
+          ? await Navigator.push(
+              context,
+              MaterialPageRoute<String>(
+                fullscreenDialog: true,
+                builder: (_) => PhotoCamera(
+                  front: _front,
+                  last: _shots(fitness).lastOrNull?.file,
+                ),
+              ),
+            )
+          : (await ImagePicker().pickImage(
+              source: source,
+              maxWidth: 1200,
+              requestFullMetadata: false,
+            ))?.path;
+      if (path == null) return;
       final was = await fitness.bodyOf(_day);
       final name =
           '${was.weekId}_${_front ? 'front' : 'back'}_'
           '${DateTime.now().millisecondsSinceEpoch}.jpg';
       final folder = await PhotoStore.directory();
-      await File(image.path).copy(PhotoStore.resolve(folder, name).path);
+      await File(path).copy(PhotoStore.resolve(folder, name).path);
       await fitness.saveBody(_withPhoto(was, name));
       if (!mounted) return;
       setState(() => _after = null);

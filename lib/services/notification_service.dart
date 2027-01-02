@@ -172,6 +172,14 @@ class NotificationService {
     await refresh();
   }
 
+  /// Nothing rings any more, and what was asked for is forgotten.
+  Future<void> forget() => _enqueue(() async {
+    _enabled = false;
+    _quiet = null;
+    _scheduledFor = _scheduledHabits = null;
+    if (_initialized) await _plugin.cancelAll();
+  });
+
   Future<bool> requestPermissions() async {
     if (Platform.isIOS) {
       final iosImpl = _plugin

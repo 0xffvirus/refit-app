@@ -12,7 +12,9 @@ import '../../providers/fitness_provider.dart';
 import '../../providers/water_provider.dart';
 import '../../services/database_service.dart';
 import '../../utils/calculations.dart';
+import '../../utils/exercises.dart';
 import '../../utils/number_input.dart';
+import '../../utils/units.dart';
 import '../../utils/world.dart';
 import '../../widgets/ui.dart';
 import '../../widgets/wheel.dart';
@@ -192,6 +194,32 @@ class _CalcScreenState extends State<CalcScreen> {
     'hips': (60.0, 170.0, 0.5, 20),
   };
 
+  /// The ruler of [id], as it is shown.
+  static (double, double, double, int) _rulerOf(String id) =>
+      (usUnits
+          ? const {
+              'weight': (66.0, 440.0, 1.0, 10),
+              'height': (48.0, 86.0, 1.0, 12),
+              'load': (45.0, 570.0, 5.0, 4),
+              'waist': (20.0, 63.0, 0.5, 10),
+              'neck': (10.0, 24.0, 0.25, 4),
+              'hips': (24.0, 67.0, 0.5, 10),
+            }[id]
+          : null) ??
+      _ranges[id]!;
+
+  static double _toShown(String id, double v) => switch (id) {
+    'weight' || 'load' => massShown(v),
+    'height' || 'waist' || 'neck' || 'hips' => lengthShown(v),
+    _ => v,
+  };
+
+  static double _toStored(String id, double v) => switch (id) {
+    'weight' || 'load' => massStored(v),
+    'height' || 'waist' || 'neck' || 'hips' => lengthStored(v),
+    _ => v,
+  };
+
   @override
   void initState() {
     super.initState();
@@ -253,11 +281,11 @@ class _CalcScreenState extends State<CalcScreen> {
 
   String _shown(AppLocalizations l, String id) {
     if (_options(l, id) case final options?) return options[_i(id)];
-    final number = formatNumber(_d(id), decimals: 1);
     return switch (id) {
-      'weight' || 'load' => '$number ${l.kg}',
-      'height' || 'waist' || 'neck' || 'hips' => '$number ${l.cm}',
-      _ => number,
+      'weight' || 'load' => '${weightOf(_d(id))} ${l.kg}',
+      'height' => l.height(_d(id)),
+      'waist' || 'neck' || 'hips' => '${lengthOf(_d(id))} ${l.cm}',
+      _ => formatNumber(_d(id), decimals: 1),
     };
   }
 
@@ -323,10 +351,13 @@ class _CalcScreenState extends State<CalcScreen> {
         );
       case Calc.lift:
         final best = bestLift(_d('load'), _i('reps'));
-        double step(double kg) => (kg / 2.5).round() * 2.5;
-        _lifter.load(platesFor(step(best).clamp(20, 300), 20));
+        final by = Load.bar.step;
+        double step(double kg) => (massShown(kg) / by).round() * by;
+        _lifter.load(
+          platesFor(massStored(step(best)).clamp(bars.first, 300), bars.first),
+        );
         return (
-          big: formatNumber((best * 2).round() / 2, decimals: 1),
+          big: formatNumber((massShown(best) * 2).round() / 2, decimals: 1),
           unit: l.kg,
           say: l.liftSay,
           picture: Column(
@@ -386,15 +417,18 @@ class _CalcScreenState extends State<CalcScreen> {
         );
       case Calc.range:
         final (from, to) = healthyRange(_d('height'));
+        int shown(int kg) => massShown(kg.toDouble()).round();
         return (
-          big: '$from–$to',
+          big: '${shown(from)}–${shown(to)}',
           unit: l.kg,
           say: l.rangeSay,
           picture: _Scale(
-            20,
-            130,
-            (from.toDouble(), to.toDouble()),
-            const [40, 60, 80, 100, 120],
+            usUnits ? 44 : 20,
+            usUnits ? 286 : 130,
+            (shown(from).toDouble(), shown(to).toDouble()),
+            usUnits
+                ? const [90, 130, 170, 210, 250]
+                : const [40, 60, 80, 100, 120],
           ),
           used: false,
           use: null,
@@ -725,17 +759,17 @@ class _CalcScreenState extends State<CalcScreen> {
         ),
       );
     }
-    final (from, to, step, every) = _ranges[id]!;
+    final (from, to, step, every) = _rulerOf(id);
     return Ruler(
       key: ValueKey(id),
       min: from,
       max: to,
       step: step,
       every: every,
-      value: _d(id),
+      value: _toShown(id, _d(id)),
       label: l.calcInput(id),
       say: (_) => _shown(l, id),
-      onChanged: (v) => setState(() => _v[id] = v),
+      onChanged: (v) => setState(() => _v[id] = _toStored(id, v)),
     );
   }
 }

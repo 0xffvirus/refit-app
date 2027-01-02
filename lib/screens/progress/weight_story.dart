@@ -5,7 +5,7 @@ import '../../pet/pet.dart';
 import '../../pet/pet_view.dart';
 import '../../providers/fitness_provider.dart';
 import '../../utils/dates.dart';
-import '../../utils/number_input.dart';
+import '../../utils/units.dart';
 import '../../utils/world.dart';
 import '../../widgets/ui.dart';
 import '../habit_tracker/habit_scene.dart';
@@ -42,11 +42,7 @@ String weightNote(AppLocalizations l, List<WeightPoint> points, int? at) {
   final since = l.shortMonthDay(points.first.$1);
   return change.abs() < 0.05
       ? l.sameWeight(since)
-      : l.weightThan(
-          '${formatNumber(change.abs(), decimals: 1)} ${l.kg}',
-          change < 0,
-          since,
-        );
+      : l.weightThan('${weightOf(change.abs())} ${l.kg}', change < 0, since);
 }
 
 /// The last three months as a hill with a ball on it.
@@ -89,7 +85,7 @@ class _WeightStoryState extends State<WeightStory> {
     final shown = _points[_at ?? _points.length - 1];
     return Story(
       World.calm,
-      title: '${formatNumber(shown.$2, decimals: 1)} ${l.kg}',
+      title: '${weightOf(shown.$2)} ${l.kg}',
       note: weightNote(l, _points, _at),
       words: 0.24,
       bleeds: true,

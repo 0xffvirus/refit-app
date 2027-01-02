@@ -4,8 +4,8 @@ import 'package:habit_game/figure/figure.dart';
 import 'package:habit_game/figure/lifts.dart';
 import 'package:habit_game/figure/muscles.dart';
 import 'package:habit_game/models/program.dart';
-import 'package:habit_game/screens/workout/workout_bits.dart';
 import 'package:habit_game/utils/exercises.dart';
+import 'package:habit_game/utils/units.dart';
 
 void main() {
   PlanItem item(String key, {int sets = 2, bool linked = false}) =>

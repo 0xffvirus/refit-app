@@ -14,6 +14,7 @@ import '../../utils/app_theme.dart';
 import '../../utils/dates.dart';
 import '../../utils/food_art.dart';
 import '../../utils/number_input.dart';
+import '../../utils/units.dart';
 import '../../utils/world.dart';
 import '../../widgets/habit_row.dart';
 import '../../widgets/ui.dart';
@@ -189,7 +190,7 @@ class _DaySheet extends StatelessWidget {
                   : l.asOf(l.longDate(weight.date)),
               value: weight == null
                   ? null
-                  : '${formatNumber(weight.weight, decimals: 1)} ${l.kg}',
+                  : '${weightOf(weight.weight)} ${l.kg}',
               onTap: () => logWeight(context),
             ),
             ItemRow(

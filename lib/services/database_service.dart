@@ -70,6 +70,15 @@ class DatabaseService {
     );
   }
 
+  /// Takes the file off the phone. The next question makes an empty one.
+  Future<void> deleteAll() async {
+    final db = await database;
+    final path = db.path;
+    await db.close();
+    _database = null;
+    await deleteDatabase(path);
+  }
+
   Future<void> _onCreate(Database db, int version) async {
     await db.execute('''
       CREATE TABLE habits (

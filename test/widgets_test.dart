@@ -40,7 +40,7 @@ Widget _app(Widget home, {TransitionBuilder? builder}) =>
       child: MaterialApp(
         locale: const Locale('en'),
         supportedLocales: const [Locale('ar'), Locale('en')],
-        localizationsDelegates: const [
+        localizationsDelegates: [
           AppLocalizations.delegate,
           GlobalMaterialLocalizations.delegate,
           GlobalWidgetsLocalizations.delegate,

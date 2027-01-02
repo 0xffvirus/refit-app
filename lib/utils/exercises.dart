@@ -1,24 +1,34 @@
 import '../figure/lifts.dart';
 import '../figure/muscles.dart';
+import 'units.dart';
 
 /// What is counted in a set: a bar with its plates, a dumbbell in each hand,
 /// one weight held in both, a machine, only repetitions, or seconds.
 enum Load {
-  bar(5, 300, 2.5, 4, 20),
-  bells(0, 80, 1, 5, 5),
-  one(0, 80, 1, 5, 10),
-  stack(2.5, 400, 2.5, 4, 20),
-  self(1, 60, 1, 5, 10),
-  time(5, 600, 5, 6, 30);
+  bar((5, 300, 2.5, 4, 20), (10, 660, 5, 5, 45)),
+  bells((0, 80, 1, 5, 5), (0, 180, 5, 5, 10)),
+  one((0, 80, 1, 5, 10), (0, 180, 5, 5, 20)),
+  stack((2.5, 400, 2.5, 4, 20), (5, 880, 5, 5, 45)),
+  self((1, 60, 1, 5, 10)),
+  time((5, 600, 5, 6, 30));
+
+  final (double, double, double, int, double) _kilos;
+  final (double, double, double, int, double)? _pounds;
+
+  const Load(this._kilos, [this._pounds]);
+
+  (double, double, double, int, double) get _scale =>
+      usUnits ? _pounds ?? _kilos : _kilos;
 
   /// The ruler: from, to, step, and how many steps lie between two labels.
-  final double min, max, step;
-  final int every;
+  /// Weights are as they are shown, in kilos or in pounds.
+  double get min => _scale.$1;
+  double get max => _scale.$2;
+  double get step => _scale.$3;
+  int get every => _scale.$4;
 
   /// Where a first set starts.
-  final double first;
-
-  const Load(this.min, this.max, this.step, this.every, this.first);
+  double get first => _scale.$5;
 
   bool get hasWeight => this != self && this != time;
 }

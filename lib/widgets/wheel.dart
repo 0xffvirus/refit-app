@@ -24,6 +24,10 @@ class Wheel extends StatefulWidget {
   /// Turns the wheel, when there is room for him.
   final Pet? pet;
 
+  /// The number in other words, such as feet and inches. It is then only
+  /// turned, not typed.
+  final String Function(double value)? say;
+
   const Wheel({
     super.key,
     required this.min,
@@ -35,6 +39,7 @@ class Wheel extends StatefulWidget {
     required this.label,
     required this.onChanged,
     this.pet,
+    this.say,
   });
 
   @override
@@ -43,6 +48,9 @@ class Wheel extends StatefulWidget {
 
 class _WheelState extends State<Wheel> {
   late double _value = widget.value.clamp(widget.min, widget.max);
+
+  /// Quarters need two places.
+  late final _decimals = widget.step * 10 % 1 == 0 ? 1 : 2;
 
   void _set(double value) {
     widget.pet?.turn((value - _value) / widget.step);
@@ -64,14 +72,17 @@ class _WheelState extends State<Wheel> {
   }
 
   String _say(double value) =>
-      '${formatNumber(value, decimals: 1)} ${widget.unit}';
+      widget.say?.call(value) ??
+      '${formatNumber(value, decimals: _decimals)} ${widget.unit}';
 
   @override
   Widget build(BuildContext context) => Column(
     children: [
       Pressable(
-        label: '${AppLocalizations.of(context).typeNumber}. ${_say(_value)}',
-        onTap: _type,
+        label: widget.say == null
+            ? '${AppLocalizations.of(context).typeNumber}. ${_say(_value)}'
+            : _say(_value),
+        onTap: widget.say == null ? _type : null,
         child: FittedBox(
           fit: BoxFit.scaleDown,
           child: Row(
@@ -79,7 +90,8 @@ class _WheelState extends State<Wheel> {
             textBaseline: TextBaseline.alphabetic,
             children: [
               Text(
-                formatNumber(_value, decimals: 1),
+                widget.say?.call(_value) ??
+                    formatNumber(_value, decimals: _decimals),
                 style: const TextStyle(
                   fontSize: 100,
                   height: 1,
@@ -90,7 +102,7 @@ class _WheelState extends State<Wheel> {
               ),
               const SizedBox(width: 12),
               Text(
-                widget.unit,
+                widget.say == null ? widget.unit : '',
                 style: const TextStyle(
                   fontSize: 34,
                   height: 1,
@@ -149,6 +161,7 @@ Future<double?> askWheel(
   String? note,
   String? button,
   Pet? pet,
+  String Function(double value)? say,
   World world = World.calm,
 }) {
   var chosen = value.clamp(min, max).toDouble();
@@ -167,6 +180,7 @@ Future<double?> askWheel(
             unit: unit,
             label: title,
             pet: pet,
+            say: say,
             onChanged: (v) => chosen = v,
           ),
           if (note != null)

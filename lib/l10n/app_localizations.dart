@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../figure/muscles.dart';
 import '../models/program.dart';
 import '../utils/number_input.dart';
+import '../utils/units.dart';
 
 class AppLocalizations {
   final Locale locale;
@@ -13,8 +14,8 @@ class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate =
-      _AppLocalizationsDelegate();
+  static LocalizationsDelegate<AppLocalizations> get delegate =>
+      _AppLocalizationsDelegate(usUnits);
 
   bool get isArabic => locale.languageCode == 'ar';
 
@@ -873,8 +874,8 @@ class AppLocalizations {
   String get showWeight => _t('أظهر الوزن', 'Show the weight');
   String get setRemoved => _t('حُذفت الجولة', 'Set removed');
   String get records => _t('أرقامك', 'Your records');
-  String oneRepEstimate(String kg) =>
-      _t('نحو $kg كجم لتكرار واحد', 'about $kg kg for one rep');
+  String oneRepEstimate(String weight) =>
+      _t('نحو $weight $kg لتكرار واحد', 'about $weight $kg for one rep');
   String get noWorkouts => _t(
     'سجّل الجولات والأوزان، وسيظهر هنا ما رفعته.',
     'Log sets and weights, and they show here.',
@@ -1124,8 +1125,8 @@ class AppLocalizations {
   String get glutes => _t('الأرداف', 'Glutes');
   String get calves => _t('السمانة', 'Calves');
   String get inCm => _t(
-    'بالسنتيمتر، مع الفرق عن المرة السابقة',
-    'In cm, with the change since last time',
+    '${usUnits ? 'بالبوصة' : 'بالسنتيمتر'}، مع الفرق عن المرة السابقة',
+    'In ${usUnits ? 'inches' : 'cm'}, with the change since last time',
   );
   String get measureAll => _t('قِس الستة', 'Measure all six');
   String nextPart(String name) => _t('التالي: $name', 'Next: $name');
@@ -1141,6 +1142,19 @@ class AppLocalizations {
     'المكان نفسه والضوء نفسه والمسافة نفسها تجعل المقارنة صادقة.',
     'The same spot, light and distance make it a fair comparison.',
   );
+  String get standAsBefore =>
+      _t('قف حيث وقفت في الصورة السابقة', 'Stand where you stood last time');
+  String get standInOutline => _t(
+    'أسند الهاتف وقف داخل الخط',
+    'Prop the phone up and stand in the line',
+  );
+  String get guide => _t('الدليل', 'Guide');
+  String get otherCamera => _t('الكاميرا الأخرى', 'The other camera');
+  String get again => _t('من جديد', 'Again');
+  String get keepIt => _t('احتفظ بها', 'Keep it');
+  String waitSeconds(int s) => s == 0
+      ? _t('بدون انتظار', 'No wait')
+      : _t('الانتظار $s ثوانٍ', 'Wait $s seconds');
   String get noPhotosYet =>
       _t('صورة الآن وأخرى لاحقاً', 'One photo now, one later');
   String get noPhotosNote => _t(
@@ -1404,7 +1418,8 @@ class AppLocalizations {
 
   // ── Weight Tab ──
 
-  String get kg => _t('كجم', 'kg');
+  /// Kilos or pounds, whichever is shown.
+  String get kg => usUnits ? _t('رطل', 'lb') : _t('كجم', 'kg');
 
   // ── Steps Tab ──
 
@@ -1863,7 +1878,26 @@ class AppLocalizations {
     'For information only, and not a substitute for a doctor. Ask yours before you decide anything about your health.',
   );
   String get readTheSource => _t('اقرأ المصدر', 'Read the source');
-  String get cm => _t('سم', 'cm');
+
+  /// Centimetres or inches, whichever is shown.
+  String get cm => usUnits ? _t('بوصة', 'in') : _t('سم', 'cm');
+
+  /// 178 cm, or 5 ft 10 in.
+  String height(double cm) {
+    if (!usUnits) return '${formatNumber(cm, decimals: 1)} ${this.cm}';
+    final inches = lengthShown(cm).round();
+    final (feet, rest) = (inches ~/ 12, inches % 12);
+    return _t('$feet قدم و$rest بوصة', '$feet ft $rest in');
+  }
+
+  String get units => _t('الوحدات', 'Units');
+  String get unitsNote => _t(
+    'الوزن والطول والمقاسات والأثقال. ما سجّلته من قبل يبقى كما هو ويتحوّل في العرض فقط.',
+    'For weight, height, measures and lifts. What you logged stays as it is, and is only shown another way.',
+  );
+  String unitNames(bool us) => us
+      ? _t('رطل وقدم', 'Pounds, feet')
+      : _t('كيلو وسنتيمتر', 'Kilos, centimetres');
   String get yearUnit => _t('سنة', 'years');
 
   // ── You ──
@@ -1872,6 +1906,24 @@ class AppLocalizations {
     'Used by the calculators, and kept on this phone.',
   );
   String get notSaid => _t('غير محدد', 'Not said');
+  String get deleteEverything => _t('احذف كل شيء', 'Delete everything');
+  String get deleteEverythingAsk => _t('نبدأ من الصفر؟', 'Start from nothing?');
+  String get deleteEverythingNote => _t(
+    'يُحذف من هذا الهاتف كل ما سجّلته وصورك ووصفاتك وإعداداتك، ولا يمكن التراجع.',
+    'Everything you logged, your photos, recipes and settings go from this phone, and nothing brings them back.',
+  );
+  String get deleteHealthNote =>
+      _t('ما في تطبيق صحة يبقى هناك.', 'What is in Apple Health stays there.');
+  String get deletePlusNote => _t(
+    'اشتراكك لا يتوقف بهذا. أوقفه من المتجر.',
+    'This doesn’t stop your subscription. You do that in the store.',
+  );
+  String get copyFirst => _t('احفظ نسخة أولاً', 'Make a copy first');
+  String get yesDeleteIt => _t('نعم، احذف كل شيء', 'Yes, delete it all');
+  String get deleteFailed => _t(
+    'لم يُحذف كل شيء. حاول مرة أخرى.',
+    'Not everything was deleted. Try again.',
+  );
   String get clearAll => _t('امسحها كلها', 'Clear all of it');
   String get cleared => _t('مُسحت', 'Cleared');
 
@@ -1923,7 +1975,10 @@ class AppLocalizations {
 
 class _AppLocalizationsDelegate
     extends LocalizationsDelegate<AppLocalizations> {
-  const _AppLocalizationsDelegate();
+  /// The words hold units, so they are made again when those change.
+  final bool us;
+
+  const _AppLocalizationsDelegate(this.us);
 
   @override
   bool isSupported(Locale locale) => ['ar', 'en'].contains(locale.languageCode);
@@ -1934,5 +1989,5 @@ class _AppLocalizationsDelegate
   }
 
   @override
-  bool shouldReload(_AppLocalizationsDelegate old) => false;
+  bool shouldReload(_AppLocalizationsDelegate old) => old.us != us;
 }

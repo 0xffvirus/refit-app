@@ -15,6 +15,7 @@ import '../../utils/food_art.dart';
 import '../../utils/habit_icons.dart';
 import '../../utils/number_input.dart';
 import '../../utils/undo.dart';
+import '../../utils/units.dart';
 import '../../utils/world.dart';
 import '../water_tracker/water_tracking_screen.dart';
 import '../workout/workout_bits.dart';
@@ -108,7 +109,7 @@ class Landing {
           said,
           world: World.calm,
           art: 'scales',
-          big: '${formatNumber(said.amount, decimals: 1)} ${l.kg}',
+          big: '${weightOf(said.amount)} ${l.kg}',
           name: l.weight,
           act: PetAct.nod,
           undo: await _fitness.logWeight(today, said.amount),

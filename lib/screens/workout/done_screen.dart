@@ -12,6 +12,7 @@ import '../../pet/pet.dart';
 import '../../pet/pet_view.dart';
 import '../../providers/workout_provider.dart';
 import '../../utils/number_input.dart';
+import '../../utils/units.dart';
 import '../../utils/world.dart';
 import '../../widgets/ui.dart';
 import '../habit_tracker/habit_scene.dart';
@@ -174,7 +175,7 @@ class _DoneScreenState extends State<DoneScreen> {
                           fit: BoxFit.scaleDown,
                           alignment: AlignmentDirectional.centerStart,
                           child: Text(
-                            '${formatNumber(volume, decimals: 0)} ${l.kg}',
+                            '${formatNumber(massShown(volume))} ${l.kg}',
                             style: askStyle(l, 62).copyWith(height: 1.1),
                           ),
                         ),
@@ -364,7 +365,7 @@ class _ShareState extends State<_Share> {
                     Row(
                       children: [
                         for (final (value, unit) in [
-                          if (shown) (formatNumber(volume, decimals: 0), l.kg),
+                          if (shown) (formatNumber(massShown(volume)), l.kg),
                           ('${sets.length}', l.setsWord),
                           (
                             '${provider.minutesOf(workout)}',

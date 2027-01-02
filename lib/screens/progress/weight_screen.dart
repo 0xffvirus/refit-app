@@ -9,6 +9,7 @@ import '../../services/database_service.dart';
 import '../../utils/dates.dart';
 import '../../utils/number_input.dart';
 import '../../utils/request_sequencer.dart';
+import '../../utils/units.dart';
 import '../../utils/world.dart';
 import '../../widgets/ui.dart';
 import '../recipes/recipe_bits.dart';
@@ -114,8 +115,7 @@ class _WeightScreenState extends State<WeightScreen> with _Weights {
                         child: MediaQuery.withClampedTextScaling(
                           maxScaleFactor: 1.2,
                           child: FittedWords(
-                            title:
-                                '${formatNumber(points[at].$2, decimals: 1)} ${l.kg}',
+                            title: '${weightOf(points[at].$2)} ${l.kg}',
                             note: weightNote(l, points, _at),
                             size: 84,
                             arabic: l.isArabic,
@@ -212,11 +212,7 @@ class _WeightLogScreenState extends State<WeightLogScreen> with _Weights {
       DateTime.parse(day),
     );
     if (!mounted) return;
-    showMessage(
-      context,
-      l.removed('${formatNumber(kg, decimals: 1)} ${l.kg}'),
-      onUndo: undo,
-    );
+    showMessage(context, l.removed('${weightOf(kg)} ${l.kg}'), onUndo: undo);
   }
 
   Future<void> _another() async {
@@ -266,7 +262,7 @@ class _WeightLogScreenState extends State<WeightLogScreen> with _Weights {
                     itemBuilder: (context, i) {
                       final MapEntry(key: day, value: kg) = days[i];
                       final date = DateTime.parse(day);
-                      final words = '${formatNumber(kg, decimals: 1)} ${l.kg}';
+                      final words = '${weightOf(kg)} ${l.kg}';
                       return Padding(
                         key: ValueKey(day),
                         padding: const EdgeInsets.only(bottom: 3),
