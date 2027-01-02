@@ -1982,6 +1982,233 @@ class AppLocalizations {
   String get openMyDay => _t('افتح يومي', 'Open my day');
   String get start => _t('ابدأ', 'Start');
   String get skip => _t('تخطَّ', 'Skip');
+
+  // ── A coach ──
+  String get deletePeopleNote => _t(
+    'ويُحذف من خادمنا اسمك وما شاركته ووصفاتك المنشورة.',
+    'Your name, what you shared and the recipes you posted are deleted from our server too.',
+  );
+  String get deleteNeedsInternet => _t(
+    'تعذّر الوصول إلى الخادم لحذف ما عليه، فلم يُحذف شيء. حاول حين يتوفر الإنترنت.',
+    'Couldn’t reach the server to delete what is there, so nothing was deleted. Try again with internet.',
+  );
+  String get coach => _t('المدرّب', 'Coach');
+  String get whoIsOnYourSide => _t('من يقف معك؟', 'Who is on your side?');
+  String get whoIsNote => _t(
+    'صديق أو مدرّب حقيقي، الطريقة واحدة: اطلب رمزاً من هاتف من يتابعك، ثم اكتبه هنا.',
+    'A friend, or a real trainer. Ask for a code from their phone and type it here.',
+  );
+  String get theirCode => _t('الرمز الذي وصلك', 'The code from their phone');
+  String get codeHint => 'R7K 4M2';
+  String get findThem => _t('ابحث', 'Find them');
+  String get codeWrong =>
+      _t('الرمز ستة حروف أو أرقام', 'A code has six letters or numbers');
+  String get codeGone => _t(
+    'لا أحد لديه هذا الرمز الآن. اطلب رمزاً جديداً.',
+    'No one has this code now. Ask for a new one.',
+  );
+  String foundPerson(String name) =>
+      _t('وجدنا \u2068$name\u2069', 'Found \u2068$name\u2069');
+  String get foundNote => _t(
+    'يصل أكلك وماؤك وتمارينك وعاداتك لآخر سبعة أيام، وما يتغيّر فيها. لا يصل وزنك ولا القرآن والصلاة. ولا تُشارَك صورك أبداً. تغيّر هذا متى شئت.',
+    'They will see your food, water, workouts and habits of the last seven days, as they change. Not your weight, and never Quran, prayer or your photos. You can change this at any time.',
+  );
+  String get connect => _t('موافق، ابدأ', 'Yes, connect');
+  String get notThem => _t('شخص آخر', 'Not them');
+  String get imTheCoach => _t('أنا من يتابع', 'I’m the coach');
+  String get imTheCoachNote =>
+      _t('أعطِ رمزاً، وشاهد من أضافك', 'Give a code, and see who added you');
+  String get peopleName => _t('ما اسمك؟', 'What is your name?');
+  String get peopleNameLabel =>
+      _t('الاسم الذي يراه الآخرون', 'The name others see');
+  String get peopleRules => _t('قبل أن تبدأ', 'Before you start');
+  String get peopleRulesNote => _t(
+    'هذا الجزء يعمل عبر خادمنا في أوروبا. يُحفظ عليه اسمك هنا وما تختار مشاركته، ويُحذف حين تتوقف.\n\nلا إساءة ولا إعلانات ولا نصائح تضر. من يفعل ذلك نوقفه، ويمكنك الإبلاغ عنه من هنا.',
+    'This part works through our server in Europe. It keeps the name you give here and what you choose to share, and deletes it when you stop.\n\nNo abuse, no adverts and no advice that does harm. We remove people who do that, and you can report them here.',
+  );
+  String letterFrom(String name) =>
+      _t('رسالة من \u2068$name\u2069', 'From \u2068$name\u2069');
+  String get nothingYet => _t('لا رسائل بعد.', 'Nothing yet.');
+  String nothingYetNote(String name) => _t(
+    'حين تصل رسالة من \u2068$name\u2069 تجدها هنا وفي الرئيسية.',
+    'When \u2068$name\u2069 writes, it is here and on Home.',
+  );
+  List<String> get quickReplies => isArabic
+      ? ['سأفعل', 'شكراً', 'ليس هذا الأسبوع']
+      : ['Will do', 'Thanks', 'Not this week'];
+  String get writeBack => _t('اكتب رداً', 'Write back');
+  String writeTo(String name) =>
+      _t('إلى \u2068$name\u2069', 'To \u2068$name\u2069');
+  String get yourWords => _t('كلماتك', 'Your words');
+  String get sent => _t('أُرسلت', 'Sent');
+  String youSaid(String text) => _t('قلت: $text', 'You said: $text');
+  String goalEveryDay(String goal) => switch (goal) {
+    'water' => _t('الماء كل يوم', 'Water, every day'),
+    'calories' => _t('السعرات كل يوم', 'Calories, every day'),
+    'protein' => _t('البروتين كل يوم', 'Protein, every day'),
+    _ => _t('الخطوات كل يوم', 'Steps, every day'),
+  };
+  String goalUnit(String goal) => switch (goal) {
+    'water' => ml,
+    'calories' => kcal,
+    'protein' => gram,
+    _ => steps,
+  };
+  String nowIs(String amount) =>
+      _t('هدفك الآن $amount', 'Your goal is $amount now');
+  String nowIsTheirs(String amount) =>
+      _t('الهدف الآن $amount', 'The goal is $amount now');
+  String get accept => _t('أقبل', 'Accept');
+  String get keepMine => _t('أبقي هدفي', 'Keep mine');
+  String get keepMyProgram => _t('أبقي برنامجي', 'Keep mine');
+  String get yoursNow => _t('صار هدفك', 'Yours now');
+  String get youKeptYours => _t('أبقيت على هدفك', 'You kept yours');
+  String get programForYou => _t('برنامج لك', 'A program for you');
+  String get programYours => _t('هذا برنامجك الآن', 'This is your program now');
+  String get programKeptOut =>
+      _t('أبقيت على برنامجك', 'You kept your own program');
+  String get useIt => _t('استخدمه', 'Use it');
+  String get lookFirst => _t('أراه أولاً', 'Look first');
+  String daysAWeek(int n) => isArabic
+      ? 'أيام التمرين في الأسبوع: $n'
+      : n == 1
+      ? 'One day a week'
+      : '$n days a week';
+  String lookedAt(String name, String when) => _t(
+    'آخر اطّلاع من \u2068$name\u2069: $when',
+    '\u2068$name\u2069 last looked: $when',
+  );
+  String notLooked(String name) => _t(
+    'لا اطّلاع من \u2068$name\u2069 بعد',
+    '\u2068$name\u2069 has not looked yet',
+  );
+  String seesOf(int n, int all) =>
+      _t('تشارك $n من $all. أنت تختار.', 'You share $n of $all. You choose.');
+  String whatTheySee(String name) =>
+      _t('ما تشاركه مع \u2068$name\u2069', 'What \u2068$name\u2069 sees');
+  String someOf(String some, String all) =>
+      _t('$some من $all', '$some of $all');
+  String get notShared => _t('غير مُشارَك', 'Not shared');
+  String shareName(String share) => switch (share) {
+    'food' => _t('الأكل', 'Food'),
+    'water' => _t('الماء', 'Water'),
+    'workouts' => _t('التمارين', 'Workouts'),
+    'habits' => _t('العادات', 'Habits'),
+    _ => weight,
+  };
+  String shareNote(String share) => switch (share) {
+    'food' => _t('مجموع سعرات اليوم', 'The calories of each day'),
+    'water' => _t('مجموع اليوم', 'How much each day'),
+    'workouts' => _t('التمارين والجولات', 'Exercises and sets'),
+    'habits' => _t(
+      'الأسماء وما أُنجز، دون القرآن والصلاة',
+      'Names and ticks, without Quran and prayer',
+    ),
+    _ => _t('حين تسجّل وزنك', 'When you log it'),
+  };
+  String get sharingNote => _t(
+    'آخر سبعة أيام فقط. ما توقفه يختفي من الخادم فوراً، وصورك لا تُرسل أبداً.',
+    'Only the last seven days. What you switch off leaves the server at once, and your photos are never sent.',
+  );
+  String get stopSharing => _t('أوقف المشاركة', 'Stop sharing');
+  String stopSharingAsk(String name) => _t(
+    'تتوقف المشاركة مع \u2068$name\u2069، وتُحذف الرسائل بينكما.',
+    '\u2068$name\u2069 sees nothing any more, and the letters between you are deleted.',
+  );
+  String get stopIt => _t('أوقف', 'Stop');
+  String get peopleICoach => _t('من أتابعهم', 'People I coach');
+  String get nobodyYet => _t('لا أحد بعد.', 'Nobody yet.');
+  String get nobodyYetNote => _t(
+    'أعطِ رمزاً لمن يطلب متابعتك. يُكتب في الهاتف الآخر، ومنه يُختار ما تراه.',
+    'Give a code to someone who wants you along. They type it on their phone and choose what you see.',
+  );
+  String get giveCode => _t('أعطِ رمزاً', 'Give a code');
+  String get codeWorksOnce => _t(
+    'يعمل مرة واحدة، خلال سبعة أيام. يُكتب في: الإعدادات، ثم المدرّب.',
+    'It works once, within seven days. They type it under Settings, Coach.',
+  );
+  String get sendCode => _t('أرسل الرمز', 'Send the code');
+  String codeMessage(String code) => _t(
+    'رمزي في دبس: $code\nاكتبه في الإعدادات، ثم المدرّب.',
+    'My code in Dibs: $code\nType it under Settings, Coach.',
+  );
+  String get wroteBack => _t('وصلك رد', 'Wrote back');
+  String lastShared(String when) => _t('آخر تحديث: $when', 'Updated: $when');
+  String get nothingShared => _t('لا أرقام بعد', 'No numbers yet');
+  String get suggestGoal => _t('اقترح هدفاً', 'Suggest a goal');
+  String get sendProgram => _t('أرسل برنامجي', 'Send my program');
+  String get noProgramYet => _t(
+    'اصنع برنامجاً في صفحة التمارين أولاً',
+    'Make a program under Workout first',
+  );
+  String get noWorkout => _t('لا تمرين', 'No workout');
+  String get saidYes => _t('قُبل', 'Accepted');
+  String get saidNo => _t('لم يُقبل', 'Not taken');
+  String get noAnswer => _t('بلا رد بعد', 'No answer yet');
+  String get lettersBetween => _t('الرسائل', 'Letters');
+  String get report => _t('أبلغ', 'Report');
+  String get reportWhy => _t('ما المشكلة؟', 'What is wrong?');
+  String reportReason(String why) => switch (why) {
+    'rude' => _t('إساءة', 'Rude or abusive'),
+    'unsafe' => _t('نصيحة قد تضر', 'Could do harm'),
+    'spam' => _t('إعلان أو تكرار', 'Adverts or spam'),
+    _ => _t('شيء آخر', 'Something else'),
+  };
+  String get reported =>
+      _t('وصل البلاغ وسنراجعه. شكراً.', 'Reported. We will look at it.');
+  String get reportEndsIt => _t(
+    'ينتهي الاتصال بينكما فوراً، وتصلنا آخر الرسائل لنراجعها.',
+    'This also ends the connection, and we get the last letters to look at.',
+  );
+  String get peopleGone =>
+      _t('لم يعد هذا موجوداً', 'That is not there any more');
+  String get peopleLimit =>
+      _t('يكفي لهذا اليوم. جرّب غداً.', 'That is all for today. Try tomorrow.');
+  String get peopleBanned =>
+      _t('أوقفنا هذا الحساب', 'We have stopped this account');
+  String get peopleFailed => _t(
+    'تعذّر الوصول إلى الخادم. حاول مرة أخرى.',
+    'Couldn’t reach the server. Try again.',
+  );
+  String coachWrote(String name) =>
+      _t('رسالة من $name', '$name left you a letter');
+  String get someoneWrote =>
+      _t('وصلك رد ممن تتابعهم', 'Someone you coach wrote back');
+  String get readIt => _t('اقرأها', 'Read it');
+
+  // ── Recipes for everyone ──
+  String get everyonesRecipes => _t('وصفات الجميع', 'Everyone’s recipes');
+  String get noSharedYet => _t('لا وصفات هنا بعد.', 'No recipes here yet.');
+  String get noSharedNote => _t(
+    'شارك وصفتك من قائمتها، فتكون الأولى.',
+    'Share one of yours from its menu, and be the first.',
+  );
+  String recipeBy(String name) =>
+      _t('من \u2068$name\u2069', 'By \u2068$name\u2069');
+  String get shareRecipe => _t('شاركها مع الجميع', 'Share with everyone');
+  String get shareRecipeNote => _t(
+    'يراها الجميع باسمك هنا، مع صورتها الأولى إن كانت لها صورة. نراجعها أولاً، فقد تظهر بعد يوم أو أكثر. ويمكنك سحبها متى شئت.',
+    'Everyone can see it, with the name you use here and its first photo, if it has one. We look at it first, so it can take a day or more. You can take it back at any time.',
+  );
+  String get shareAgain => _t('أرسل التعديلات', 'Send the changes');
+  String get takeBack => _t('اسحبها', 'Take it back');
+  String get recipeTakenBack => _t('سُحبت الوصفة', 'Taken back');
+  String postStatus(String status) => switch (status) {
+    'up' => _t('يراها الجميع', 'Everyone can see it'),
+    'down' => _t('لم تُقبل', 'Not accepted'),
+    _ => _t('قيد المراجعة', 'Waiting to be looked at'),
+  };
+  String get recipeSent => _t(
+    'أُرسلت. تظهر بعد مراجعتها.',
+    'Sent. It shows once we have looked at it.',
+  );
+  String get addToMine => _t('أضفها إلى وصفاتي', 'Add to mine');
+  String addedToMine(String name) =>
+      _t('أُضيفت إلى وصفاتك: $name', '$name is with yours now');
+  String get hidePerson =>
+      _t('أخفِ وصفات هذا الشخص', 'Hide this person’s recipes');
+  String get hidden =>
+      _t('لن ترى وصفات هذا الشخص بعد الآن', 'Hidden from now on');
 }
 
 class _AppLocalizationsDelegate

@@ -41,10 +41,16 @@ PROGRESS
 - Sleep and mood, body measurements and photos
 - Numbers that went up or down, and never a word about good or bad
 
+WITHOUT OPENING THE APP
+- Widgets for the home screen that log with a tap
+- The rest timer and the time until iftar on the lock screen
+- Reminders you answer where they ring
+
 YOURS
 - Everything stays on your phone. No account, no ads, no tracking
 - Backup to a file you keep, and a lock with your face or finger
 - Apple Health, if you turn it on
+- Kilos or pounds, and a button that deletes everything
 - Arabic and English, each written for its own direction
 
 Your pet can be big, small or away, as you like.
@@ -56,6 +62,13 @@ habit,tracker,water,calories,food,diary,gym,workout,weight,fasting,ramadan,sleep
 Only add this to the description once the subscription is in the store:
 
 Dibs Plus is optional and pays for the AI: say what you did and watch it land, estimate a meal from a photo, and get a letter about your week. Everything else stays free.
+
+## When the coach and shared recipes are switched on
+Add this, and change "Everything stays on your phone" to "Everything stays on your phone until you share it":
+
+TOGETHER
+- A coach or a friend sees what you choose, and writes to you
+- Recipes from everyone, and yours for them
 
 ## What to test (TestFlight)
 - Answer a few questions on Home, and take one back with Undo

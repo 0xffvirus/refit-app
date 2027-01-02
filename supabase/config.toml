@@ -3,3 +3,7 @@ project_id = "refit"
 [functions.refit-ai]
 # Callers have no account; the function checks their RevenueCat ID and quota.
 verify_jwt = false
+
+[functions.dibs-people]
+# Nobody signs in; the function checks the key a phone made for itself.
+verify_jwt = false

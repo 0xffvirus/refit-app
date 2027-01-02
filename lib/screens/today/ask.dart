@@ -1,7 +1,7 @@
 import '../../models/habit.dart';
 import '../../utils/dates.dart';
 
-enum AskKind { ramadan, start, water, habit, meal }
+enum AskKind { letter, ramadan, start, water, habit, meal }
 
 /// One question of the day.
 class Ask {
@@ -30,7 +30,7 @@ const _mealHours = {
 ///
 /// [again] holds what was put off: the time to ask again, or null for not
 /// today. [undone] are the habits still to do. [iftar] is set on a day that is
-/// fasted.
+/// fasted. [letter] is when a coach, or somebody coached, wrote.
 DayPlan planDay({
   required DateTime now,
   required DateTime today,
@@ -39,6 +39,7 @@ DayPlan planDay({
   required List<Habit> undone,
   required bool needsWater,
   required Set<String> mealsLogged,
+  bool letter = false,
   bool ramadan = false,
   Map<String, DateTime?> again = const {},
 }) {
@@ -63,6 +64,7 @@ DayPlan planDay({
     }
   }
 
+  if (letter) add(const Ask(AskKind.letter));
   if (ramadan) add(const Ask(AskKind.ramadan));
   if (!hasHabits) add(const Ask(AskKind.start));
   if (needsWater) add(const Ask(AskKind.water), iftar);

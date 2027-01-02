@@ -32,6 +32,7 @@ import 'services/widget_service.dart';
 import 'services/health_service.dart';
 import 'services/live_activity.dart';
 import 'services/notification_service.dart';
+import 'services/people.dart';
 import 'services/pet_service.dart';
 import 'services/plus_service.dart';
 import 'utils/app_theme.dart';
@@ -51,6 +52,7 @@ void main() async {
   await NotificationService.instance.initialize();
   await AppLockService.instance.initialize();
   await PetService.instance.load();
+  await People.instance.load();
   final savedLocale = await LocaleProvider.getSavedLocale();
   await LocaleProvider.loadUnits();
   SystemChrome.setSystemUIOverlayStyle(
@@ -253,6 +255,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     ]);
     await _syncWidgets(art: true);
     await _syncHealth();
+    await _syncPeople();
   }
 
   Timer? _soon;
@@ -297,6 +300,21 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     }
   }
 
+  DateTime? _peopleAt;
+
+  /// Brings letters, and the coach up to date. Not more than every few
+  /// minutes.
+  Future<void> _syncPeople() async {
+    final now = DateTime.now();
+    if (_peopleAt case final at? when now.difference(at).inMinutes < 3) return;
+    _peopleAt = now;
+    try {
+      await People.instance.sync();
+    } on PeopleException {
+      _peopleAt = null; // offline: the next time will do
+    }
+  }
+
   /// [WaterProvider] knows when a new day starts, at midnight or, while
   /// fasting, at dawn. The rest follows it.
   void _onWater() {
@@ -323,13 +341,16 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.inactive) _syncWidgets();
+    if (state == AppLifecycleState.inactive) {
+      _syncWidgets();
+      _syncPeople();
+    }
     if (state == AppLifecycleState.resumed) {
       // The day may have rolled over while the app was in the background.
       _water.refreshForToday().then((_) => _syncWidgets(art: true));
       _fitness.initialize();
       NotificationService.instance.refresh();
-      _syncHealth();
+      _syncHealth().then((_) => _syncPeople());
     }
   }
 

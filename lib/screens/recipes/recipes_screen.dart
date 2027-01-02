@@ -8,6 +8,7 @@ import '../../models/recipe.dart';
 import '../../pet/pet.dart';
 import '../../pet/pet_view.dart';
 import '../../providers/recipe_provider.dart';
+import '../../services/people.dart';
 import '../../utils/dishes.dart';
 import '../../utils/food_art.dart';
 import '../../utils/number_input.dart';
@@ -17,6 +18,7 @@ import '../../widgets/ui.dart';
 import '../today/ask_card.dart';
 import 'recipe_bits.dart';
 import 'recipe_screen.dart';
+import 'shared_recipes_screen.dart';
 import 'write_recipe_screen.dart';
 
 /// One recipe fills the screen with its colour. Flick up for the next.
@@ -30,7 +32,6 @@ class RecipesScreen extends StatefulWidget {
 class _RecipesScreenState extends State<RecipesScreen> {
   final _pages = PageController();
   final _pet = Pet(x: 0, y: 0, scale: 0.6, flip: true, instead: null);
-  int _at = 0;
 
   @override
   void dispose() {
@@ -73,6 +74,59 @@ class _RecipesScreenState extends State<RecipesScreen> {
       ...context.watch<RecipeProvider>().own,
       ...appRecipes(arabic: l.isArabic),
     ];
+    return RecipeFeed(
+      recipes: all,
+      pages: _pages,
+      pet: _pet,
+      onOpen: (i) => _open(all[i]),
+      actions: [
+        TopIcon('search', l.findRecipe, () => _find(all)),
+        TopIcon('mark', l.savedOnes, () => _find(all, saved: true)),
+        if (People.instance.available)
+          TopIcon(
+            'people',
+            l.everyonesRecipes,
+            () => open(context, const SharedRecipesScreen()),
+          ),
+        TopIcon('plus', l.writeRecipe, _write),
+      ],
+    );
+  }
+}
+
+/// Recipes one flicks through, with [pet] standing on their hills.
+class RecipeFeed extends StatefulWidget {
+  final List<Recipe> recipes;
+
+  /// Who wrote each of them, when they are from everyone.
+  final List<String>? by;
+  final PageController pages;
+  final Pet pet;
+  final List<Widget> actions;
+  final ValueChanged<int> onOpen;
+  final ValueChanged<int>? onPage;
+
+  const RecipeFeed({
+    super.key,
+    required this.recipes,
+    this.by,
+    required this.pages,
+    required this.pet,
+    required this.actions,
+    required this.onOpen,
+    this.onPage,
+  });
+
+  @override
+  State<RecipeFeed> createState() => _RecipeFeedState();
+}
+
+class _RecipeFeedState extends State<RecipeFeed> {
+  int _at = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final all = widget.recipes;
     _at = min(_at, all.length - 1);
     final world = recipeWorld(all[_at]);
     final safe = MediaQuery.viewPaddingOf(context);
@@ -85,24 +139,26 @@ class _RecipesScreenState extends State<RecipesScreen> {
         body: LayoutBuilder(
           builder: (context, box) {
             final ground = box.maxHeight - max(16, safe.bottom) - 196;
-            _pet
+            widget.pet
               ..x = box.maxWidth * 0.82
               ..y = ground + 8;
             return Stack(
               children: [
                 PageView.builder(
-                  controller: _pages,
+                  controller: widget.pages,
                   scrollDirection: Axis.vertical,
                   itemCount: all.length,
                   onPageChanged: (i) {
                     setState(() => _at = i);
-                    _pet.kick(Joint.sq, -2.5);
-                    _pet.kick(Joint.eF, 6);
+                    widget.pet.kick(Joint.sq, -2.5);
+                    widget.pet.kick(Joint.eF, 6);
+                    widget.onPage?.call(i);
                   },
                   itemBuilder: (context, i) => _Card(
                     all[i],
                     ground: ground,
-                    onOpen: () => _open(all[i]),
+                    by: widget.by?[i],
+                    onOpen: () => widget.onOpen(i),
                   ),
                 ),
                 // He stays while the dishes go by, and lifts his feet for them.
@@ -112,15 +168,17 @@ class _RecipesScreenState extends State<RecipesScreen> {
                       world,
                       paint: false,
                       child: AnimatedBuilder(
-                        animation: _pages,
+                        animation: widget.pages,
                         builder: (context, child) {
-                          final page = _pages.hasClients ? _pages.page ?? 0 : 0;
+                          final page = widget.pages.hasClients
+                              ? widget.pages.page ?? 0
+                              : 0;
                           return Transform.translate(
                             offset: Offset(0, -26 * sin(page % 1 * pi)),
                             child: child,
                           );
                         },
-                        child: PetView(_pet),
+                        child: PetView(widget.pet),
                       ),
                     ),
                   ),
@@ -140,13 +198,7 @@ class _RecipesScreenState extends State<RecipesScreen> {
                           () => Navigator.maybePop(context),
                         ),
                         const Spacer(),
-                        TopIcon('search', l.findRecipe, () => _find(all)),
-                        TopIcon(
-                          'mark',
-                          l.savedOnes,
-                          () => _find(all, saved: true),
-                        ),
-                        TopIcon('plus', l.writeRecipe, _write),
+                        ...widget.actions,
                       ],
                     ),
                   ),
@@ -162,10 +214,16 @@ class _RecipesScreenState extends State<RecipesScreen> {
 
 class _Card extends StatelessWidget {
   final Recipe recipe;
+  final String? by;
   final double ground;
   final VoidCallback onOpen;
 
-  const _Card(this.recipe, {required this.ground, required this.onOpen});
+  const _Card(
+    this.recipe, {
+    this.by,
+    required this.ground,
+    required this.onOpen,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -175,10 +233,14 @@ class _Card extends StatelessWidget {
     final portion = recipe.portion;
     final top = safe.top + 52;
     final width = MediaQuery.sizeOf(context).width;
+    // Who wrote it needs a line of its own.
+    final line = by == null
+        ? 0.0
+        : MediaQuery.textScalerOf(context).scale(22) * 1.6;
     // A photo fills more than a drawing does.
     final art = min(
       width * (recipe.photos.isEmpty ? 0.68 : 0.95),
-      ground - top - (recipe.photos.isEmpty ? 90 : 130),
+      ground - top - line - (recipe.photos.isEmpty ? 90 : 130),
     );
     return InWorld(
       world,
@@ -198,10 +260,10 @@ class _Card extends StatelessWidget {
             start: 22,
             end: 22,
             top: top,
-            height: max(84, ground - art - top),
+            height: max(84 + line, ground - art - top),
             child: FittedWords(
               title: recipe.name,
-              note: '',
+              note: by == null ? '' : l.recipeBy(by!),
               size: 68,
               arabic: l.isArabic,
             ),
@@ -262,7 +324,7 @@ class _Card extends StatelessWidget {
                 ),
                 Row(
                   children: [
-                    if (!recipe.isOwn) ...[
+                    if (!recipe.isOwn && by == null) ...[
                       KeepButton(recipe, color: world.field),
                       const SizedBox(width: 6),
                     ],

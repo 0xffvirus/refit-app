@@ -11,7 +11,7 @@ Dibs ("we", "our", "the app") is a habit tracking and fitness app. Your privacy 
 All data you enter into the app is stored locally on your device. It leaves the device only in the cases listed under "When Dibs Uses the Internet", and only when you ask for that feature.
 
 The app does not:
-- Require account creation or login
+- Require an account, an email address or a phone number
 - Use analytics or tracking services
 - Display advertisements
 - Sell your data
@@ -29,6 +29,15 @@ The app does not:
 - They go to our server (hosted by Supabase) and then to DeepInfra in the United States, which runs the AI that writes the answer. Your name is not sent. They are used only to answer you, not for advertising.
 - Our server does not store the sentence, the names, the photo, the text, the averages or the answer. It keeps the random installation ID and how many times it was used this month, or today with Dibs Plus, and removes old counts as new months and days begin.
 - [DeepInfra says](https://docs.deepinfra.com/account/data-privacy) that it keeps requests and answers only in memory while it works on them, and does not train on them.
+
+**A coach.** This is optional. If you type somebody's code, they can see the last seven days of what you choose: food, water, workouts, habits and weight.
+- Weight is off until you switch it on. Photos, Quran and prayer are never sent. Numbers that came from Apple Health are included when they are part of what you share.
+- Our server (hosted by Supabase in the European Union) keeps the name you give, those seven days, and the last letters, goals and programs you send each other. What you switch off is removed at once, and days that are no longer updated are removed after two weeks.
+- When either of you stops, the days and the letters are deleted. If one of you reports the other, we keep a copy of the last letters to look into it.
+
+**Recipes for everyone.** This is optional. A recipe you share, with its first photo and the name you give, can be seen by everyone after we have looked at it. You can take it back at any time. To look at recipes, the app sends the words you search for and your language.
+
+Instead of an account, the app makes a random key that stays on your phone. Our server keeps only a fingerprint of it, and counts how often it was used that day against misuse.
 
 ## Data Stored on Your Device
 
@@ -53,7 +62,7 @@ Dibs may request access to Apple HealthKit to read and write health data includi
 - Only accessed with your explicit permission
 - Used to sync information between Dibs and the Health app on your device
 - Never used for advertising or sold
-- Sent elsewhere only as part of the weekly averages described above, if you agree to that and ask for a weekly letter
+- Sent elsewhere only as part of the weekly averages described above, if you agree to that and ask for a weekly letter, or as part of what you choose to share with a coach
 
 You can revoke HealthKit access at any time through your device's Settings > Health > Data Access.
 
@@ -79,12 +88,9 @@ Dibs does not knowingly collect any personal information from children. The opti
 
 ## Data Deletion
 
-Since all data is stored locally on your device, you can delete all app data at any time by:
+You can delete all app data at any time by tapping "Delete everything" in the app's settings. That also deletes your name, what you shared and your recipes from our server. Deleting the app deletes what is on your device; do the above first if you have a coach or shared a recipe.
 
-- Tapping "Delete everything" in the app's settings
-- Deleting the app from your device
-
-The only thing kept on our server is the random installation ID and usage count described above. RevenueCat keeps purchase records under the same random ID. Contact us to have them deleted.
+What is left on our server is the random installation ID and usage count described above. RevenueCat keeps purchase records under the same random ID. Contact us to have them deleted.
 
 ## Changes to This Policy
 

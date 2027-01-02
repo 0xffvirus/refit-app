@@ -12,6 +12,7 @@ import '../../services/app_lock_service.dart';
 import '../../services/delete_everything.dart';
 import '../../services/health_service.dart';
 import '../../services/notification_service.dart';
+import '../../services/people.dart';
 import '../../services/plus_service.dart';
 import '../../utils/units.dart';
 import '../../utils/world.dart';
@@ -347,7 +348,10 @@ class _DeleteState extends State<_Delete> {
       debugPrint('Not deleted: $e');
       if (!mounted) return;
       setState(() => _busy = false);
-      showMessage(context, l.deleteFailed);
+      showMessage(
+        context,
+        e is PeopleException ? l.deleteNeedsInternet : l.deleteFailed,
+      );
     }
   }
 
@@ -372,6 +376,7 @@ class _DeleteState extends State<_Delete> {
             [
               l.deleteEverythingNote,
               if (Platform.isIOS) l.deleteHealthNote,
+              if (People.instance.mine != null) l.deletePeopleNote,
               if (PlusService.instance.isActive) l.deletePlusNote,
             ].join(' '),
             style: const TextStyle(fontSize: 20, height: 1.35),

@@ -11,12 +11,14 @@ import '../../providers/habit_provider.dart';
 import '../../services/app_lock_service.dart';
 import '../../services/fasting_service.dart';
 import '../../services/health_service.dart';
+import '../../services/people.dart';
 import '../../services/pet_service.dart';
 import '../../services/plus_service.dart';
 import '../../utils/dates.dart';
 import '../../utils/units.dart';
 import '../../utils/world.dart';
 import '../../widgets/ui.dart';
+import '../coach/coach_screen.dart';
 import '../fasting/fasting_settings_screen.dart';
 import '../habit_tracker/habit_scene.dart';
 import '../plus/plus_screen.dart';
@@ -188,6 +190,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             final day when isSameDay(day, now) => l.today,
                             final day => l.shortMonthDay(day),
                           }, () => _go(const BackupScreen())),
+                          if (People.instance.available)
+                            _Line(
+                              l.coach,
+                              People.instance.mine?.coach?.name ?? '',
+                              () => _go(const CoachScreen()),
+                            ),
                           _Line(
                             l.calculators,
                             '',

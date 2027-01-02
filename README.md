@@ -48,6 +48,10 @@ Dibs (دبس) is an offline-first habit tracking and fitness app built with Flut
 - Reminder notifications, with quiet hours for the night
 - Apple Health sync (iOS)
 
+### Together (optional, needs a server)
+- A coach or a friend sees the last seven days of what you choose, writes you letters and suggests goals. You accept or keep yours
+- Recipes for everyone, looked at by a person first
+
 ### Calculators
 - Water, calories and macros, best single lift, body fat, healthy weight range and BMI, each with its formula
 - Start from your saved numbers, and can become your goal in one tap
@@ -55,11 +59,12 @@ Dibs (دبس) is an offline-first habit tracking and fitness app built with Flut
 ### App
 - Full Arabic and English support with RTL/LTR layouts
 - One dark theme, described in [docs/design.md](docs/design.md)
-- Local notifications and home-screen widgets
+- Notifications you can answer, home-screen widgets that log with a tap (iOS 17 and later, Android), and the rest timer and iftar on the iPhone lock screen
 - Backup to one file, progress photos included. Restoring compares both sides first and can be undone
 - Optional app lock (face, fingerprint or device passcode)
 - A pet, Dibs, who can be renamed, made small or turned off
 - A first run of about a minute, with no account
+- Kilos or pounds, centimetres or feet, and "Delete everything" when you want to start over
 - Dibs Plus, optional: say or type what you did and watch it land in the right places, meal estimates, and a letter about your week, by AI
 
 ## Screenshots
@@ -116,6 +121,7 @@ lib/
 │   ├── fasting/           # Fasting mode
 │   ├── progress/          # Lifts, weight, habits, steps, the week, body
 │   ├── plus/              # Dibs Plus and consent
+│   ├── coach/             # A coach, what they see, and the people one coaches
 │   ├── tell/              # Say or type what you did
 │   ├── water_tracker/     # Water intake
 │   ├── settings/          # Settings, pet, reminders, backup, calculators, profile
@@ -196,6 +202,32 @@ Before releasing it, update the App Store privacy answers and store text (purcha
 
 Server tests: `cd supabase/functions/refit-ai && deno test`.
 
+## Coach and shared recipes
+
+Hidden until the app knows the address of the server. It uses the same Supabase project and needs no secrets:
+
+```bash
+supabase db push
+supabase functions deploy dibs-people --no-verify-jwt
+# one region near the database; without it every request is seconds slower
+--dart-define=PEOPLE_ENDPOINT='https://<project>.supabase.co/functions/v1/dibs-people?forceFunctionRegion=eu-central-1'
+```
+
+Nobody signs in, so the checks are in the function itself. Try it on the real server, which cleans up after itself: `deno run --allow-net supabase/functions/dibs-people/check.ts <address>`.
+
+**Somebody has to look after it.** In the SQL editor of the project:
+
+```sql
+-- recipes that wait, and putting one up (or 'down')
+select id, name, recipe, photo from public_recipes where status = 'waiting';
+update public_recipes set status = 'up', made_at = now() where id = '...';
+-- reports: read `why` and `said`, and ban who did it
+select * from reports order by made_at desc;
+update people set banned = true where id = '...';
+```
+
+The photos are in the bucket `recipes`. Three reports put a recipe back to waiting. Apple asks apps with things people write for a way to report and block (both are there), for quick answers to reports, and for a contact address.
+
 ## Icons and store pictures
 
 The app icons, launch pictures, web icons and the App Store pictures in `store/` are drawn by the app's own code. After changing `lib/art/brand.dart` or a picture, draw them again and never edit them by hand:
@@ -210,11 +242,11 @@ The store texts are in `appstore_listing.md` and `appstore_listing_ar.md`.
 
 - **iOS:** Health sync (nutrition, weight, sleep, steps read; water write) uses Apple HealthKit. Usage descriptions are declared in `ios/Runner/Info.plist`; enable the HealthKit capability in Xcode before building. The camera and photo library are used for barcodes, progress photos and meal estimates, and the microphone and speech recognition for telling the app what you did.
 - **Android:** Health sync is not available — Health Connect is not integrated, so the Apple Health section is hidden and all fitness data is entered manually. Water reminders request the notification permission (Android 13+) and use inexact scheduling, so no exact-alarm permission is needed; they are restored after a reboot.
-- **Storage:** Everything is stored locally with sqflite. Only product search and Dibs Plus use the internet.
+- **Storage:** Everything is stored locally with sqflite. Only product search, Dibs Plus, a coach and shared recipes use the internet.
 
 ## Privacy
 
-Your data stays on your device and no account is needed. Two things use the internet, only when you ask: product search sends the words or barcode to Open Food Facts, and Dibs Plus sends the sentence, meal or weekly averages you choose. See [privacy_policy.md](privacy_policy.md) for details.
+Your data stays on your device and no account is needed. It uses the internet only when you ask: product search sends the words or barcode to Open Food Facts, Dibs Plus sends the sentence, meal or weekly averages you choose, and a coach or shared recipes get what you share with them. See [privacy_policy.md](privacy_policy.md) for details.
 
 ## Contributing
 

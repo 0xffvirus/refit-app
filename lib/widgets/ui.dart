@@ -391,7 +391,7 @@ class BigNumber extends StatelessWidget {
         ),
         TextSpan(
           text: ' $unit',
-          style: const TextStyle(color: AppColors.textSecondary),
+          style: TextStyle(color: World.of(context).quiet),
         ),
       ],
     ),
@@ -693,15 +693,23 @@ Future<String?> askText(
   String value = '',
   int? max,
   List<String> ideas = const [],
+  String? button,
 }) => showSheet<String>(
   context,
-  _TextSheet(label: label, hint: hint, value: value, max: max, ideas: ideas),
+  _TextSheet(
+    label: label,
+    hint: hint,
+    value: value,
+    max: max,
+    ideas: ideas,
+    button: button,
+  ),
   title: title,
 );
 
 class _TextSheet extends StatefulWidget {
   final String label, value;
-  final String? hint;
+  final String? hint, button;
   final int? max;
   final List<String> ideas;
 
@@ -711,6 +719,7 @@ class _TextSheet extends StatefulWidget {
     required this.value,
     required this.max,
     required this.ideas,
+    required this.button,
   });
 
   @override
@@ -773,7 +782,7 @@ class _TextSheetState extends State<_TextSheet> {
           World.done,
           paint: false,
           child: BigButton(
-            l.useThis,
+            widget.button ?? l.useThis,
             quiet: true,
             color: World.done.field,
             onPressed: _use,

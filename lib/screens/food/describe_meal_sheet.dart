@@ -1,10 +1,10 @@
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../art/drawing.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/refit_ai.dart';
+import '../../utils/png.dart';
 import '../../utils/world.dart';
 import '../../widgets/ui.dart';
 import '../plus/ai_consent.dart';
@@ -39,7 +39,7 @@ class _DescribeMealSheetState extends State<DescribeMealSheet> {
         requestFullMetadata: false,
       );
       if (file == null) return;
-      final photo = await _asPng(await file.readAsBytes());
+      final photo = await asPng(await file.readAsBytes());
       if (mounted) {
         setState(() {
           _photo = photo;
@@ -50,16 +50,6 @@ class _DescribeMealSheetState extends State<DescribeMealSheet> {
       // No permission, or a file that isn't a picture.
       if (mounted) setState(() => _problem = l.photoFailed);
     }
-  }
-
-  /// Drawn again, so that where and when it was taken stay on the phone.
-  static Future<Uint8List> _asPng(Uint8List bytes) async {
-    final codec = await ui.instantiateImageCodec(bytes);
-    final image = (await codec.getNextFrame()).image;
-    final png = await image.toByteData(format: ui.ImageByteFormat.png);
-    image.dispose();
-    codec.dispose();
-    return png!.buffer.asUint8List();
   }
 
   Future<void> _estimate() async {

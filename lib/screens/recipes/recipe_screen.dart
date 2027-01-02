@@ -2,26 +2,34 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:uuid/uuid.dart';
 import '../../art/drawing.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/people.dart';
 import '../../models/recipe.dart';
 import '../../pet/pet.dart';
 import '../../pet/pet_view.dart';
 import '../../providers/recipe_provider.dart';
+import '../../services/people.dart';
 import '../../utils/food_art.dart';
 import '../../utils/number_input.dart';
+import '../../utils/png.dart';
 import '../../utils/recipes.dart';
 import '../../utils/world.dart';
 import '../../widgets/ui.dart';
+import '../coach/coach_bits.dart';
 import 'cook_screen.dart';
 import 'recipe_bits.dart';
 import 'write_recipe_screen.dart';
 
-/// One recipe: cook for more people and every amount follows.
+/// One recipe: cook for more people and every amount follows. With [shared]
+/// it is somebody else's, which can be taken over. Gives back true when that
+/// one should not be seen any more.
 class RecipeScreen extends StatefulWidget {
   final Recipe recipe;
+  final SharedRecipe? shared;
 
-  const RecipeScreen(this.recipe, {super.key});
+  const RecipeScreen(this.recipe, {super.key, this.shared});
 
   @override
   State<RecipeScreen> createState() => _RecipeScreenState();
@@ -32,6 +40,10 @@ class _RecipeScreenState extends State<RecipeScreen> {
 
   late Recipe _recipe = widget.recipe;
   late int _for = _recipe.portions;
+  bool _busy = false;
+
+  /// Somebody else's, and not taken over yet.
+  bool get _isShared => widget.shared != null && !_recipe.isOwn;
 
   /// What is already on the counter.
   final _ticked = <int>{};
@@ -46,30 +58,144 @@ class _RecipeScreenState extends State<RecipeScreen> {
   void _cook([int step = 0]) =>
       open(context, CookScreen(_recipe, portions: _for, step: step));
 
-  Future<void> _more() async {
+  /// Keeps a copy of somebody else's. Their photo stays with them.
+  Future<void> _add() async {
     final l = AppLocalizations.of(context);
-    final change = await showSheet<bool>(
+    final recipes = context.read<RecipeProvider>();
+    final copy = Recipe(
+      id: const Uuid().v4(),
+      name: _recipe.name,
+      portions: _recipe.portions,
+      minutes: _recipe.minutes,
+      ingredients: _recipe.ingredients,
+      steps: _recipe.steps,
+      createdAt: DateTime.now(),
+    );
+    await recipes.save(copy);
+    if (!mounted) return;
+    setState(() => _recipe = copy);
+    _pet.act(PetAct.cheer);
+    showMessage(
+      context,
+      l.addedToMine(copy.name),
+      onUndo: () async {
+        await recipes.remove(copy);
+        if (mounted) setState(() => _recipe = widget.recipe);
+      },
+    );
+  }
+
+  Future<bool> _ask(Future<void> Function() action) async {
+    if (_busy) return false;
+    _busy = true;
+    final done = await tryPeople(context, action);
+    _busy = false;
+    return done && mounted;
+  }
+
+  Future<String?> _pick(List<(String, String, String, String?)> rows) =>
+      showSheet<String>(
+        context,
+        Builder(
+          builder: (sheet) => Panel.rows(
+            children: [
+              for (final (key, art, title, note) in rows)
+                ItemRow(
+                  art: art,
+                  title: title,
+                  subtitle: note,
+                  onTap: () => Navigator.pop(sheet, key),
+                ),
+            ],
+          ),
+        ),
+        title: _recipe.name,
+      );
+
+  /// For somebody else's recipe.
+  Future<void> _mind() async {
+    final l = AppLocalizations.of(context);
+    final what = await _pick([
+      ('report', 'letter', l.report, null),
+      ('hide', 'lock', l.hidePerson, null),
+    ]);
+    if (what == null || !mounted) return;
+    final id = widget.recipe.id;
+    final why = what == 'report' ? await askReport(context) : null;
+    if (!mounted || what == 'report' && why == null) return;
+    if (!await haveName(context) || !mounted) return;
+    final done = await _ask(
+      () => why == null
+          ? People.instance.block(id)
+          : People.instance.report(why, recipe: id),
+    );
+    if (!done || !mounted) return;
+    showMessage(context, why == null ? l.hidden : l.reported);
+    Navigator.pop(context, true);
+  }
+
+  Future<void> _share() async {
+    final l = AppLocalizations.of(context);
+    if (!await haveName(context) || !mounted) return;
+    final sure = await showSheet<bool>(
       context,
       Builder(
-        builder: (sheet) => Panel.rows(
+        builder: (sheet) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ItemRow(
-              art: 'pen',
-              title: l.changeRecipe,
-              onTap: () => Navigator.pop(sheet, true),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 20),
+              child: Text(
+                l.shareRecipeNote,
+                style: const TextStyle(fontSize: 19, height: 1.35),
+              ),
             ),
-            ItemRow(
-              art: 'letter',
-              title: l.delete,
-              onTap: () => Navigator.pop(sheet, false),
-            ),
+            BigButton(l.sendIt, onPressed: () => Navigator.pop(sheet, true)),
           ],
         ),
       ),
-      title: _recipe.name,
+      title: l.shareRecipe,
+      world: World.food,
     );
-    if (change == null || !mounted) return;
-    if (change) {
+    if (sure != true || !mounted) return;
+    final photo = switch (_recipe.photos.firstOrNull) {
+      final name? => context.read<RecipeProvider>().photo(name),
+      null => null,
+    };
+    final done = await _ask(() async {
+      // As small as the server wants it: a PNG of a photo is large.
+      final png = photo != null && await photo.exists()
+          ? await asPng(await photo.readAsBytes(), width: 560)
+          : null;
+      await People.instance.post(_recipe, arabic: l.isArabic, photo: png);
+    });
+    if (done && mounted) showMessage(context, l.recipeSent);
+  }
+
+  Future<void> _more() async {
+    final l = AppLocalizations.of(context);
+    final people = People.instance;
+    final status = people.mine?.statusOf(_recipe.id);
+    final what = await _pick([
+      ('change', 'pen', l.changeRecipe, null),
+      if (people.available)
+        if (status == null)
+          ('share', 'whistle', l.shareRecipe, null)
+        else ...[
+          ('share', 'whistle', l.shareAgain, l.postStatus(status.name)),
+          ('back', 'lock', l.takeBack, null),
+        ],
+      ('delete', 'letter', l.delete, null),
+    ]);
+    if (what == null || !mounted) return;
+    if (what == 'share') return _share();
+    if (what == 'back' || what == 'delete' && status != null) {
+      // Nobody could take it back once it is gone from here.
+      final done = await _ask(() => people.unpost(_recipe.id));
+      if (!done || !mounted) return;
+      if (what == 'back') return showMessage(context, l.recipeTakenBack);
+    }
+    if (what == 'change') {
       final changed = await Navigator.push<Recipe>(
         context,
         MaterialPageRoute(
@@ -117,27 +243,31 @@ class _RecipeScreenState extends State<RecipeScreen> {
               padding: EdgeInsets.fromLTRB(16, 8, 16, max(16, safe.bottom)),
               child: Row(
                 children: [
-                  if (!_recipe.isOwn) ...[
-                    KeepButton(_recipe, color: world.field),
-                    const SizedBox(width: 6),
-                  ],
-                  BigButton(
-                    l.logIt,
-                    quiet: true,
-                    color: world.field,
-                    onPressed: () async {
-                      if (await logRecipe(context, _recipe)) {
-                        _pet.act(PetAct.eat, item: foodArt(_recipe.name));
-                      }
-                    },
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: BigButton(
-                      l.cook,
-                      onPressed: _recipe.steps.isEmpty ? null : _cook,
+                  if (_isShared)
+                    Expanded(child: BigButton(l.addToMine, onPressed: _add))
+                  else ...[
+                    if (!_recipe.isOwn) ...[
+                      KeepButton(_recipe, color: world.field),
+                      const SizedBox(width: 6),
+                    ],
+                    BigButton(
+                      l.logIt,
+                      quiet: true,
+                      color: world.field,
+                      onPressed: () async {
+                        if (await logRecipe(context, _recipe)) {
+                          _pet.act(PetAct.eat, item: foodArt(_recipe.name));
+                        }
+                      },
                     ),
-                  ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: BigButton(
+                        l.cook,
+                        onPressed: _recipe.steps.isEmpty ? null : _cook,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -210,7 +340,10 @@ class _RecipeScreenState extends State<RecipeScreen> {
                 () => Navigator.maybePop(context),
               ),
               const Spacer(),
-              if (_recipe.isOwn) TopIcon('more', l.more, _more),
+              if (_recipe.isOwn)
+                TopIcon('more', l.more, _more)
+              else if (_isShared && !widget.shared!.mine)
+                TopIcon('more', l.more, _mind),
             ],
           ),
         ),
@@ -229,6 +362,14 @@ class _RecipeScreenState extends State<RecipeScreen> {
             ),
           ),
         ),
+        if (_isShared)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(22, 0, 22, 8),
+            child: Text(
+              l.recipeBy(widget.shared!.by),
+              style: const TextStyle(fontSize: 20),
+            ),
+          ),
         SizedBox(
           height: _hero - 90,
           child: LayoutBuilder(

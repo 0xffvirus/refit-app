@@ -16,6 +16,7 @@ flutter analyze                # Run static analysis (uses flutter_lints)
 flutter test                   # Run all tests
 flutter test test/services/backup_codec_test.dart  # Run a single test file
 (cd supabase/functions/refit-ai && deno check index.ts && deno test)  # AI server
+(cd supabase/functions/dibs-people && deno check index.ts && deno test)  # Coach and shared recipes
 ```
 
 ## Architecture
@@ -30,7 +31,8 @@ flutter test test/services/backup_codec_test.dart  # Run a single test file
 - `FastingService.instance` — fasting mode, times and days to make up
 - `PlusService.instance` — RevenueCat; does nothing without `--dart-define` keys
 - `PetService.instance` — how much of the pet shows: full, small or off
-- `LocaleProvider` — Arabic/English and text direction
+- `People.instance` — coach and shared recipes (not in the tree: listen with `WithPeople`); does nothing without `PEOPLE_ENDPOINT`
+- `LocaleProvider` — Arabic/English and text direction, and pounds and feet
 
 Async loads that can race (month/week/date switching) use `RequestSequencer` (`lib/utils/request_sequencer.dart`) so stale results are dropped.
 
@@ -50,7 +52,7 @@ Async loads that can race (month/week/date switching) use `RequestSequencer` (`l
 
 **Habits** (`lib/screens/habit_tracker`): `habit_grid_screen.dart` is the day as bands that are filled, and the month; `habit_screen.dart` is one habit and its past days; `habit_editor_screen.dart` asks one question per page for a new habit, and opens on its last page to change one. Log through `logHabit`, which gives the message with Undo. Icon and colour keys are stored in the database: add to `lib/utils/habit_icons.dart`, never rename. A habit's time is only its reminder.
 
-**Recipes** (`lib/screens/recipes`): the ones that come with the app are in `lib/utils/recipes.dart`, and their numbers are added up from `lib/utils/pantry.dart`, never typed. They are always drawn; only a person's own recipe shows photos, and only their own photos. Recipes stay on the phone.
+**Recipes** (`lib/screens/recipes`): the ones that come with the app are in `lib/utils/recipes.dart`, and their numbers are added up from `lib/utils/pantry.dart`, never typed. They are always drawn; only a person's own recipe shows photos, and only their own photos. Recipes stay on the phone, until one is shared.
 
 **Workout** (`lib/screens/workout`): start or carry on a workout only through `openWorkout`. `nextSet` in `lib/models/program.dart` decides what comes next. `LiveScreen` shows one set; leaving it with no sets throws the workout away, and the last planned set finishes it. `lib/figure` draws the athlete: one pose function per exercise in `lifts.dart`, driven by a 0–1 position, so a finger can move it. Exercise keys are stored in the database: add to `lib/utils/exercises.dart`, never rename.
 
@@ -71,6 +73,14 @@ Async loads that can race (month/week/date switching) use `RequestSequencer` (`l
 **Dibs Plus:** `lib/screens/plus`, `lib/services/plus_service.dart`, `lib/services/refit_ai.dart` and the server in `supabase/`. Setup is in the README. Only features with a running cost may be paid; never move a free feature behind it. Nothing is sent before `agreedToSend`. The app is not trusted: the server checks the entitlement and the quota.
 
 **Tell him** (`lib/screens/tell`): a sentence becomes log entries. `Ears` (`lib/services/ears.dart`) turns speech into words on the phone, `RefitAi.understand` sends them with the names of habits and exercises, `cleanTold` on the server checks what comes back, and `Landing` logs each part for today and gives its Undo. A new kind needs all three: the `Tell` schema, `SaidKind` and `Landing`. The sample sentences only fill the field, because they are not true.
+
+**Coach and shared recipes** (`lib/screens/coach`, `shared_recipes_screen.dart`, `lib/services/people.dart`, server in `supabase/functions/dibs-people`): hidden without `--dart-define=PEOPLE_ENDPOINT`. Nobody signs in: a random key on the phone is the account, and the server keeps its hash and a name. The coach gives the code and the other person types it, so nothing is shared without a yes on that phone. `People.lastDays` is all that is ever sent: seven days of what is in `sees`, never photos, Quran or prayer; the server strips it again with `onlyShared`. A recipe waits until the owner of the app puts it `up`. Anything people can write to each other needs a report. `check.ts` tries it all on the real server.
+
+**Widgets, lock screen and notification answers:** the app writes the day for them (`widget_service.dart`), and they only write down what was tapped (`told.dart`, `Day.swift`), which the app puts in the database when it runs. The entry's ID comes from the tap, so taking it twice changes nothing. Widget kinds are stored with the widgets people placed: never rename. The rest timer and iftar on the lock screen are `live_activity.dart`, `DibsLive.swift` and `Live.swift`, and get their words from the app.
+
+**Pounds and feet** (`lib/utils/units.dart`): the database always keeps kilos and centimetres. Show a weight with `weightOf` or `kilos`, a measure with `lengthOf`, and turn typed ones back with `massStored` and `lengthStored`. Water stays in millilitres.
+
+**Delete everything** (`delete_everything.dart`) leaves the server first, and deletes nothing when that fails. A new place where something of a person is kept has to be added there.
 
 **Words on coloured patches** are `MarkedText` (`lib/widgets/marked_text.dart`), never a `WidgetSpan`: two of those on one line change places in Arabic.
 

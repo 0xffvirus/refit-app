@@ -35,6 +35,21 @@ void main() {
     for (final c in p.later) (c.ask.id, c.at),
   ];
 
+  test('a letter comes before everything', () {
+    final p = planDay(
+      now: at(9),
+      today: day,
+      iftar: null,
+      hasHabits: true,
+      undone: const [],
+      needsWater: true,
+      mealsLogged: const {},
+      again: const {},
+      letter: true,
+    );
+    expect(now(p).first, 'letter');
+  });
+
   test('asks about what is due, and lists the rest by time', () {
     final p = plan(at(9), undone: [habit('walk', 18 * 60), habit('read')]);
     expect(now(p), ['water', 'read', 'breakfast']);

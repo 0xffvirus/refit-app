@@ -230,8 +230,10 @@ class Program {
     }),
   };
 
-  factory Program.fromMap(Map<String, dynamic> map) {
-    final data = jsonDecode(map['data'] as String) as Map<String, dynamic>;
+  factory Program.fromMap(Map<String, dynamic> map) =>
+      Program.fromJson(jsonDecode(map['data'] as String));
+
+  factory Program.fromJson(Map<String, dynamic> data) {
     final days = [
       for (final d in data['days'] as List) DayKind.values.byName(d as String),
     ];

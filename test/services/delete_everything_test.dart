@@ -5,7 +5,9 @@ import 'package:habit_game/providers/water_provider.dart';
 import 'package:habit_game/services/database_service.dart';
 import 'package:habit_game/services/delete_everything.dart';
 import 'package:habit_game/services/fasting_service.dart';
+import 'package:habit_game/services/people.dart';
 import 'package:habit_game/services/pet_service.dart';
+import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -78,5 +80,23 @@ void main() {
     expect(prefs.getKeys(), {'app_locale', 'us_units'});
     expect(PetService.instance.nameIn(arabic: false), isNot('Lulu'));
     expect(FastingService.instance.ramadan, false);
+  });
+
+  test('nothing is deleted when the server cannot be told', () async {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+    SharedPreferences.setMockInitialValues({'people_key': 'k'});
+    await DatabaseService.resetForTesting(path: inMemoryDatabasePath);
+    addTearDown(DatabaseService.resetForTesting);
+    addTearDown(() => People.instance = People());
+    await HabitProvider().addHabit('Reading');
+    People.instance = People(
+      endpoint: 'https://x',
+      client: MockClient((_) async => throw const SocketException('offline')),
+    );
+
+    await expectLater(deleteEverything(), throwsA(isA<PeopleException>()));
+    expect(await DatabaseService().fetchAllHabits(), hasLength(1));
+    expect(await People.instance.hasAccount, true);
   });
 }

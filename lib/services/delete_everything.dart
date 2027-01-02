@@ -8,6 +8,7 @@ import 'database_service.dart';
 import 'fasting_service.dart';
 import 'live_activity.dart';
 import 'notification_service.dart';
+import 'people.dart';
 import 'pet_service.dart';
 import 'photo_store.dart';
 import 'widget_service.dart';
@@ -19,6 +20,8 @@ const _kept = {'app_locale', 'us_units'};
 /// photos, the settings, files made for a backup, what rings and what the
 /// widgets show. The app has to start again after it.
 Future<void> deleteEverything() async {
+  // First, because it can fail: then nothing is deleted yet.
+  await People.instance.leave();
   await DatabaseService().deleteAll();
 
   await (await PhotoStore.directory()).delete(recursive: true);

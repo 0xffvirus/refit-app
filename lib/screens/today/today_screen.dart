@@ -13,6 +13,7 @@ import '../../providers/habit_provider.dart';
 import '../../providers/water_provider.dart';
 import '../../services/database_service.dart';
 import '../../services/fasting_service.dart';
+import '../../services/people.dart';
 import '../../utils/dates.dart';
 import '../../utils/dishes.dart';
 import '../../utils/food_art.dart';
@@ -22,6 +23,8 @@ import '../../utils/world.dart';
 import '../../widgets/day_bar.dart';
 import '../../widgets/dock.dart';
 import '../../widgets/ui.dart';
+import '../coach/coach_screen.dart';
+import '../coach/helping_screen.dart';
 import '../fasting/fasting_settings_screen.dart';
 import '../food/add_food_screen.dart';
 import '../habit_tracker/habit_editor_screen.dart';
@@ -85,6 +88,7 @@ class _TodayScreenState extends State<TodayScreen> {
       const Duration(minutes: 1),
       (_) => setState(() {}),
     );
+    People.instance.addListener(_peopleSaid);
     _checkRamadan();
     _loadUsual();
     SharedPreferences.getInstance().then((prefs) {
@@ -95,8 +99,11 @@ class _TodayScreenState extends State<TodayScreen> {
   @override
   void dispose() {
     _minute.cancel();
+    People.instance.removeListener(_peopleSaid);
     super.dispose();
   }
+
+  void _peopleSaid() => setState(() {});
 
   /// The last habit of the day is done: once a day, and only when Home is what
   /// is looked at.
@@ -172,6 +179,7 @@ class _TodayScreenState extends State<TodayScreen> {
       mealsLogged: isSameDay(food.date, today)
           ? {for (final e in food.entries) e.meal}
           : _meals.toSet(),
+      letter: People.instance.hasPost,
       ramadan: _ramadan && !fasting.ramadan,
       again: _again,
     );
@@ -179,6 +187,19 @@ class _TodayScreenState extends State<TodayScreen> {
 
   AskFace _face(Ask ask, AppLocalizations l, DateTime today) {
     switch (ask.kind) {
+      case AskKind.letter:
+        final people = People.instance;
+        return AskFace(
+          world: World.move,
+          question: people.coachWrote
+              ? l.coachWrote(people.mine!.coach!.name)
+              : l.someoneWrote,
+          yes: l.readIt,
+          later: l.later,
+          options: const [
+            (art: 'letter', size: 1, name: '', note: '', yes: ''),
+          ],
+        );
       case AskKind.ramadan:
         return AskFace(
           world: World.wine,
@@ -288,6 +309,16 @@ class _TodayScreenState extends State<TodayScreen> {
     final l = AppLocalizations.of(context);
     final today = context.read<HabitProvider>().today;
     switch (ask.kind) {
+      case AskKind.letter:
+        await Navigator.push<void>(
+          context,
+          MaterialPageRoute(
+            builder: (_) => People.instance.coachWrote
+                ? const CoachScreen()
+                : const HelpingScreen(),
+          ),
+        );
+        return null;
       case AskKind.ramadan:
         await Navigator.push<void>(
           context,

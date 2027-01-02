@@ -46,6 +46,21 @@ class World {
     shadow: Color(0x3D4C0D2A),
   );
 
+  /// The same with a saffron pet: the one of a coach, who comes by.
+  static const visitor = World._(
+    field: Color(0xFFFF9DBE),
+    deep: Color(0xFFEA7CA3),
+    deeper: Color(0xFFA9476F),
+    light: Color(0xFFFFC4D8),
+    ink: Color(0xFF4C0D2A),
+    shadow: Color(0x3D4C0D2A),
+    pet: Color(0xFFFF8A4C),
+    petShade: Color(0xFFDE6429),
+    petDark: Color(0xFFB04A17),
+    petDarkest: Color(0xFF8A3510),
+    petLight: Color(0xFFFFE0C2),
+  );
+
   /// Reading, sleep, weight and habits.
   static const calm = World._(
     field: Color(0xFFFBE6B0),

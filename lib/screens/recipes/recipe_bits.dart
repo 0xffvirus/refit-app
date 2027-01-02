@@ -33,7 +33,8 @@ class RecipeArt extends StatelessWidget {
         );
 }
 
-/// One photo from the store, filling its box.
+/// One photo from the store, or of a shared recipe from its address, filling
+/// its box.
 class RecipePhoto extends StatelessWidget {
   final String name;
 
@@ -41,11 +42,21 @@ class RecipePhoto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final file = context.watch<RecipeProvider>().photo(name);
+    final shared = name.startsWith('https://');
+    final file = shared ? null : context.watch<RecipeProvider>().photo(name);
     final empty = ColoredBox(
       color: World.of(context).light,
       child: const Center(child: ObjectArt('camera', size: 48)),
     );
+    if (shared) {
+      return Image.network(
+        name,
+        fit: BoxFit.cover,
+        gaplessPlayback: true,
+        frameBuilder: (_, child, frame, _) => frame == null ? empty : child,
+        errorBuilder: (_, _, _) => empty,
+      );
+    }
     if (file == null) return empty;
     return Image.file(
       file,
