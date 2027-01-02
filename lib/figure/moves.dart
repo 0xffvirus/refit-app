@@ -313,11 +313,11 @@ class _Face {
   _Face.sit(
     this.t,
     _Arm arm, {
-    this.shoulder = const Pt(20, 50),
-    this.tilt = 0,
-    this.head = 0,
     _Arm? arm2,
   }) : hipY = 57,
+       shoulder = const Pt(20, 50),
+       tilt = 0,
+       head = 0,
        shift = 0,
        rise = 0,
        roll = 0,

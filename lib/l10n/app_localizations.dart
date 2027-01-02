@@ -768,8 +768,8 @@ class AppLocalizations {
     'Try a muscle, such as chest, or all equipment.',
   );
   List<String> get equipment => _t(
-    'الكل,بار,دمبل,أجهزة,بدون أدوات',
-    'All,Barbell,Dumbbells,Machines,No equipment',
+    'الكل,بار,دمبل,أجهزة,بدون أدوات,كيتل بل,شريط مطاطي,أدوات أخرى',
+    'All,Barbell,Dumbbells,Machines,No equipment,Kettlebell,Bands,Other',
   ).split(',');
   String muscle(Muscle m) => _t(
     'الصدر,الكتف الأمامي,الكتف الجانبي,الكتف الخلفي,البايسبس,الترايسبس,الساعد,البطن,الخواصر,الترابيس,المجنص,أسفل الظهر,الأرداف,أمامية الفخذ,خلفية الفخذ,السمانة',

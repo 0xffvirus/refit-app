@@ -2,6 +2,9 @@ import '../figure/lifts.dart';
 import '../figure/muscles.dart';
 import 'units.dart';
 
+part 'exercise_cues.dart';
+part 'exercises_more.dart';
+
 /// What is counted in a set: a bar with its plates, a dumbbell in each hand,
 /// one weight held in both, a machine, only repetitions, or seconds.
 enum Load {
@@ -33,39 +36,74 @@ enum Load {
   bool get hasWeight => this != self && this != time;
 }
 
-enum Equipment { barbell, dumbbells, machine, none }
+enum Equipment { barbell, dumbbells, machine, none, kettlebell, bands, other }
 
 class Exercise {
   final String ar, en;
-  final Load load;
-  final Equipment equipment;
+  final (Load, Equipment) _kind;
 
   /// What a new one in a program starts with. Rest is in seconds.
   final int sets, reps, rest;
 
-  /// For those the figure cannot show. The others take theirs from the lift.
-  final List<Muscle> main, helps;
-
   /// How to stand, the way out and the way back.
   final List<(String ar, String en)> cues;
+
+  /// Other names people look for.
+  final List<String> aka;
 
   const Exercise(
     this.ar,
     this.en,
-    this.load,
-    this.equipment,
+    Load load,
+    Equipment equipment,
     this.sets,
     this.reps,
     this.rest, {
-    this.main = const [],
-    this.helps = const [],
     this.cues = const [],
+  }) : _kind = (load, equipment),
+       aka = const [];
+
+  const Exercise._(
+    this._kind,
+    this.ar,
+    this.en,
+    this.cues, {
+    this.sets = 3,
+    this.reps = 10,
+    this.rest = 90,
+    this.aka = const [],
   });
+
+  Load get load => _kind.$1;
+  Equipment get equipment => _kind.$2;
 }
 
-/// The exercises the app knows. The keys are stored with each set, so they
-/// must never change.
-const exercises = <String, Exercise>{
+const _bar = (Load.bar, Equipment.barbell);
+const _plates = (Load.stack, Equipment.barbell);
+const _bells = (Load.bells, Equipment.dumbbells);
+const _bell = (Load.one, Equipment.dumbbells);
+const _kettle = (Load.one, Equipment.kettlebell);
+const _kettles = (Load.bells, Equipment.kettlebell);
+const _stack = (Load.stack, Equipment.machine);
+const _weight = (Load.one, Equipment.other);
+const _band = (Load.self, Equipment.bands);
+const _body = (Load.self, Equipment.none);
+const _free = (Load.self, Equipment.other);
+const _hold = (Load.time, Equipment.none);
+
+/// A machine that helps: its plates are not what is lifted.
+const _gym = (Load.self, Equipment.machine);
+
+// For the heart: anywhere, on a machine, or with something in the hands.
+const _cardio = (Load.time, Equipment.none);
+const _machine = (Load.time, Equipment.machine);
+const _move = (Load.time, Equipment.other);
+
+/// The exercises the app knows, the ones most people do first. The keys are
+/// stored with each set, so they must never change.
+const exercises = <String, Exercise>{..._popular, ..._more};
+
+const _popular = <String, Exercise>{
   'squat': Exercise(
     'سكوات بالبار',
     'Barbell squat',
@@ -365,8 +403,7 @@ const exercises = <String, Exercise>{
     4,
     6,
     150,
-    main: [Muscle.quads, Muscle.glutes],
-    helps: [Muscle.abs],
+    cues: _frontSquat,
   ),
   'goblet_squat': Exercise(
     'سكوات غوبلت',
@@ -376,8 +413,7 @@ const exercises = <String, Exercise>{
     3,
     10,
     90,
-    main: [Muscle.quads, Muscle.glutes],
-    helps: [Muscle.abs],
+    cues: _gobletSquat,
   ),
   'split_squat': Exercise(
     'سكوات بلغاري',
@@ -387,8 +423,7 @@ const exercises = <String, Exercise>{
     3,
     10,
     90,
-    main: [Muscle.quads, Muscle.glutes],
-    helps: [Muscle.hamstrings],
+    cues: _splitSquat,
   ),
   'leg_extension': Exercise(
     'رفرفة أمامية للأرجل',
@@ -398,7 +433,7 @@ const exercises = <String, Exercise>{
     3,
     12,
     60,
-    main: [Muscle.quads],
+    cues: _legExtension,
   ),
   'hip_thrust': Exercise(
     'دفع الورك',
@@ -408,8 +443,7 @@ const exercises = <String, Exercise>{
     3,
     10,
     120,
-    main: [Muscle.glutes],
-    helps: [Muscle.hamstrings],
+    cues: _hipThrust,
   ),
   'incline_bench': Exercise(
     'بنش مائل',
@@ -419,8 +453,7 @@ const exercises = <String, Exercise>{
     4,
     8,
     120,
-    main: [Muscle.chest, Muscle.frontDelts],
-    helps: [Muscle.triceps],
+    cues: _benchIncline,
   ),
   'dumbbell_bench': Exercise(
     'بنش بالدمبل',
@@ -430,8 +463,7 @@ const exercises = <String, Exercise>{
     3,
     10,
     90,
-    main: [Muscle.chest],
-    helps: [Muscle.frontDelts, Muscle.triceps],
+    cues: _benchBells,
   ),
   'chest_press': Exercise(
     'دفع الصدر بالجهاز',
@@ -441,8 +473,7 @@ const exercises = <String, Exercise>{
     3,
     10,
     90,
-    main: [Muscle.chest],
-    helps: [Muscle.frontDelts, Muscle.triceps],
+    cues: _chestMachine,
   ),
   'chest_fly': Exercise(
     'تفتيح الصدر',
@@ -452,8 +483,7 @@ const exercises = <String, Exercise>{
     3,
     12,
     60,
-    main: [Muscle.chest],
-    helps: [Muscle.frontDelts],
+    cues: _flyBells,
   ),
   'dip': Exercise(
     'متوازي',
@@ -463,8 +493,7 @@ const exercises = <String, Exercise>{
     3,
     8,
     90,
-    main: [Muscle.chest, Muscle.triceps],
-    helps: [Muscle.frontDelts],
+    cues: _dipChest,
   ),
   'dumbbell_shoulder': Exercise(
     'دفع الكتف بالدمبل',
@@ -474,8 +503,7 @@ const exercises = <String, Exercise>{
     3,
     10,
     90,
-    main: [Muscle.frontDelts, Muscle.sideDelts],
-    helps: [Muscle.triceps],
+    cues: _shoulderBells,
   ),
   'rear_delt': Exercise(
     'رفرفة خلفية',
@@ -485,8 +513,7 @@ const exercises = <String, Exercise>{
     3,
     15,
     60,
-    main: [Muscle.rearDelts],
-    helps: [Muscle.traps],
+    cues: _rearFly,
   ),
   'face_pull': Exercise(
     'سحب للوجه',
@@ -496,7 +523,7 @@ const exercises = <String, Exercise>{
     3,
     15,
     60,
-    main: [Muscle.rearDelts, Muscle.traps],
+    cues: _facePull,
   ),
   'dumbbell_row': Exercise(
     'تجديف بالدمبل',
@@ -506,8 +533,7 @@ const exercises = <String, Exercise>{
     3,
     10,
     90,
-    main: [Muscle.lats, Muscle.traps],
-    helps: [Muscle.biceps, Muscle.rearDelts],
+    cues: _rowOne,
   ),
   'seated_row': Exercise(
     'تجديف جالس',
@@ -517,8 +543,7 @@ const exercises = <String, Exercise>{
     3,
     10,
     90,
-    main: [Muscle.lats, Muscle.traps],
-    helps: [Muscle.biceps, Muscle.rearDelts],
+    cues: _rowSeated,
   ),
   'shrug': Exercise(
     'هز الأكتاف',
@@ -528,8 +553,7 @@ const exercises = <String, Exercise>{
     3,
     12,
     60,
-    main: [Muscle.traps],
-    helps: [Muscle.forearms],
+    cues: _shrug,
   ),
   'barbell_curl': Exercise(
     'بايسبس بالبار',
@@ -539,8 +563,7 @@ const exercises = <String, Exercise>{
     3,
     10,
     60,
-    main: [Muscle.biceps],
-    helps: [Muscle.forearms],
+    cues: _curl,
   ),
   'hammer_curl': Exercise(
     'بايسبس مطرقة',
@@ -550,7 +573,7 @@ const exercises = <String, Exercise>{
     3,
     12,
     60,
-    main: [Muscle.biceps, Muscle.forearms],
+    cues: _hammerCurl,
   ),
   'skull_crusher': Exercise(
     'ترايسبس مستلقٍ',
@@ -560,7 +583,7 @@ const exercises = <String, Exercise>{
     3,
     10,
     60,
-    main: [Muscle.triceps],
+    cues: _skullCrusher,
   ),
   'crunch': Exercise(
     'كرنش',
@@ -570,8 +593,7 @@ const exercises = <String, Exercise>{
     3,
     15,
     60,
-    main: [Muscle.abs],
-    helps: [Muscle.obliques],
+    cues: _crunch,
   ),
   'leg_raise': Exercise(
     'رفع الأرجل',
@@ -581,8 +603,7 @@ const exercises = <String, Exercise>{
     3,
     12,
     60,
-    main: [Muscle.abs],
-    helps: [Muscle.obliques],
+    cues: _legRaise,
   ),
   'cable_crunch': Exercise(
     'كرنش بالكيبل',
@@ -592,8 +613,7 @@ const exercises = <String, Exercise>{
     3,
     12,
     60,
-    main: [Muscle.abs],
-    helps: [Muscle.obliques],
+    cues: _crunchCable,
   ),
   'back_extension': Exercise(
     'تمديد الظهر',
@@ -603,19 +623,17 @@ const exercises = <String, Exercise>{
     3,
     12,
     60,
-    main: [Muscle.lowerBack],
-    helps: [Muscle.glutes, Muscle.hamstrings],
+    cues: _backExtension,
   ),
   'kettlebell_swing': Exercise(
     'أرجحة الكيتل بل',
     'Kettlebell swing',
     Load.one,
-    Equipment.dumbbells,
+    Equipment.kettlebell,
     3,
     15,
     60,
-    main: [Muscle.glutes, Muscle.hamstrings],
-    helps: [Muscle.lowerBack],
+    cues: _swing,
   ),
 };
 
@@ -630,12 +648,7 @@ String exerciseName(String key, {required bool arabic}) =>
     arabic ? exerciseOf(key).ar : exerciseOf(key).en;
 
 /// How much each muscle works in [key], 1 is the most.
-Map<Muscle, double> musclesOf(String key) =>
-    lifts[key]?.hit ??
-    {
-      for (final m in exerciseOf(key).main) m: 1,
-      for (final m in exerciseOf(key).helps) m: 0.4,
-    };
+Map<Muscle, double> musclesOf(String key) => lifts[key]?.hit ?? const {};
 
 List<Muscle> mainMuscles(String key) => [
   for (final MapEntry(key: m, :value) in musclesOf(key).entries)
@@ -654,6 +667,19 @@ List<String> similarTo(String key) {
   final others = [
     for (final other in exercises.keys)
       if (other != key && mainMuscles(other).any(all.contains)) other,
-  ]..sort((a, b) => shared(b).compareTo(shared(a)));
+  ];
+  // The fewest other muscles first, then the order of the list.
+  final order = {
+    for (final (i, other) in others.indexed)
+      other: (shared(other), mainMuscles(other).length, i),
+  };
+  others.sort((a, b) {
+    final (x, y) = (order[a]!, order[b]!);
+    return x.$1 != y.$1
+        ? y.$1.compareTo(x.$1)
+        : x.$2 != y.$2
+        ? x.$2.compareTo(y.$2)
+        : x.$3.compareTo(y.$3);
+  });
   return others.take(5).toList();
 }
