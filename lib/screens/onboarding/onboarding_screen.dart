@@ -5,9 +5,12 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 import '../../art/drawing.dart';
+import '../../figure/figure.dart';
+import '../../figure/lifts.dart';
 import '../../l10n/app_localizations.dart';
 import '../../main.dart';
 import '../../models/habit.dart';
+import '../../models/user_profile.dart';
 import '../../pet/pet.dart';
 import '../../pet/pet_view.dart';
 import '../../providers/fitness_provider.dart';
@@ -16,16 +19,26 @@ import '../../providers/locale_provider.dart';
 import '../../providers/water_provider.dart';
 import '../../services/database_service.dart';
 import '../../services/fasting_service.dart';
-import '../../services/pet_service.dart';
+import '../../services/plus_service.dart';
+import '../../services/sounds.dart';
+import '../../utils/dates.dart';
+import '../../utils/number_input.dart';
+import '../../utils/units.dart';
 import '../../utils/world.dart';
 import '../../widgets/ui.dart';
 import '../../widgets/wheel.dart';
 import '../habit_tracker/habit_scene.dart';
+import '../plus/ai_consent.dart';
+import '../plus/plus_screen.dart';
 import '../recipes/recipe_bits.dart';
-import '../settings/pet_screen.dart';
+import '../workout/exercise_screen.dart';
 import '../workout/workout_bits.dart';
+import 'first_looks.dart';
+import 'first_plan.dart';
 
-/// Six short steps and no account. It ends with a real glass of water.
+/// Who somebody is, the day that comes out of it, a real glass of water, what
+/// he can do, and what Plus is. No account, and every question can be left
+/// out.
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -43,32 +56,26 @@ const _cares = [
   ('fasting', World.wine, 'dates'),
 ];
 
-typedef _Goal = ({
-  double min,
-  double max,
-  double step,
-  int every,
-  double value,
-  String art,
-});
-
-/// The ones that can begin with a number.
-const _goals = <String, _Goal>{
-  'water': (
-    min: 1000, max: 5000, step: 100, every: 5, value: 2000, art: 'big', //
-  ),
-  'food': (
-    min: 1400, max: 4500, step: 50, every: 10, value: 2200, art: 'kabsa', //
-  ),
-  'habits': (
-    min: 5, max: 90, step: 5, every: 2, value: 15, art: 'bookOpen', //
-  ),
-  'gym': (min: 1, max: 7, step: 1, every: 1, value: 3, art: 'dumbbell'),
-};
+enum _Step {
+  hello,
+  name,
+  cares,
+  gender,
+  age,
+  height,
+  weight,
+  moves,
+  aim,
+  plan,
+  water,
+  tell,
+  lift,
+  more,
+}
 
 class _OnboardingScreenState extends State<OnboardingScreen>
     with SingleTickerProviderStateMixin {
-  static const _steps = 6;
+  static const _longestName = 30;
 
   final _pet = Pet(x: 195, y: 300, instead: null);
   late final _drunk = AnimationController(
@@ -76,30 +83,49 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     duration: const Duration(milliseconds: 1000),
   );
   final _name = TextEditingController();
+  final _lift = LiftPlayer(lifts['squat']!);
 
-  int _step = 0;
+  _Step _step = _Step.hello;
 
-  /// In the order they were chosen: the first one gets a goal.
+  /// In the order they were chosen.
   final _care = <String>[];
-  double _value = 2000;
+  final _you = About();
 
-  /// What to begin with, once it was said.
-  (String, double)? _goal;
-  bool _noName = false, _first = false, _busy = false;
+  /// Goals that were changed by hand.
+  final _mine = <String, double>{};
 
-  String get _subject =>
-      _care.firstWhere(_goals.containsKey, orElse: () => 'water');
+  /// Where the wheel of this step is, in the units that are shown.
+  double _value = 0;
+  bool _first = false, _busy = false;
+
+  /// Only what changes something for this person.
+  List<_Step> get _steps => [
+    for (final step in _Step.values)
+      if (switch (step) {
+        _Step.moves => _has('water') || _has('food'),
+        _Step.aim => _has('food') && !_you.young,
+        _Step.tell => PlusService.instance.hasAi,
+        _Step.lift => _has('gym'),
+        _ => true,
+      })
+        step,
+  ];
+
+  bool _has(String care) => _care.contains(care);
+  double _goal(String care) =>
+      _mine[care] ?? _you.suggested(care) ?? goals[care]!.easy;
 
   @override
   void initState() {
     super.initState();
-    _enter(0);
+    _enter(_step);
   }
 
   @override
   void dispose() {
     _drunk.dispose();
     _name.dispose();
+    _lift.dispose();
     _pet.dispose();
     super.dispose();
   }
@@ -107,47 +133,106 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   // ── Steps ──
 
   /// What he does on [step].
-  void _enter(int step) {
+  void _enter(_Step step) {
     _pet
       ..x = 195
       ..y = 300
       ..flip = false
       ..scale = 1;
     switch (step) {
-      case 0:
+      case _Step.hello:
         _pet
           ..be(Habitually.idle)
           ..act(PetAct.wave);
-      case 2:
-        _value = _goals[_subject]!.value;
-        _pet.be(Habitually.hold, item: _goals[_subject]!.art, size: 0.95);
-      case 5:
+      case _Step.name || _Step.gender:
+        _pet.be(Habitually.listen);
+      case _Step.age:
+        _value = (_you.age ?? 25).toDouble();
+        _pet.be(Habitually.hold, item: 'letter');
+      case _Step.height:
+        _value = lengthShown(_you.cm ?? 170).roundToDouble();
+        _pet.be(Habitually.hold, item: 'tape');
+      case _Step.weight:
+        _value = massShown(_you.kg ?? 70).roundToDouble();
+        _pet.be(Habitually.hold, item: 'scales');
+      case _Step.moves:
+        _pet.be(Habitually.run);
+      case _Step.aim:
+        _pet.be(Habitually.hold, item: 'kabsa', size: 0.95);
+      case _Step.water:
         _pet
           ..x = 262
           ..flip = true
           ..be(Habitually.idle);
-      default:
+      case _Step.tell:
+        _pet.be(Habitually.idle);
+      case _Step.cares || _Step.plan || _Step.lift || _Step.more:
         _pet.be(Habitually.idle);
     }
   }
 
-  void _go(int step) {
+  void _go(_Step step) {
     FocusScope.of(context).unfocus();
     HapticFeedback.selectionClick();
     _enter(step);
+    if (step != _Step.hello) {
+      Sounds.play(step == _Step.plan ? Sound.done : Sound.tap);
+    }
     setState(() => _step = step);
   }
 
+  void _next() => _go(_steps[_steps.indexOf(_step) + 1]);
+  void _back() => _go(_steps[_steps.indexOf(_step) - 1]);
+
   Future<void> _speak(String code) async {
-    _go(1);
+    _next();
     await context.read<LocaleProvider>().setLocale(Locale(code));
   }
 
-  Future<void> _named() async {
-    final name = _name.text.trim();
-    if (name.isEmpty) return setState(() => _noName = true);
-    unawaited(context.read<PetService>().setName(name));
-    _go(4);
+  /// Keeps the answer of this step, or that there is none.
+  void _say(VoidCallback answer) {
+    answer();
+    _next();
+  }
+
+  void _turned({required bool said}) => _say(() {
+    final value = said ? _value : null;
+    switch (_step) {
+      case _Step.age:
+        _you.age = value?.round();
+      case _Step.height:
+        _you.cm = value == null ? null : lengthStored(value);
+      default:
+        _you.kg = value == null ? null : massStored(value);
+    }
+  });
+
+  Future<void> _setUnits(bool us) async {
+    final cm = lengthStored(_value);
+    await context.read<LocaleProvider>().setUsUnits(us);
+    if (mounted) setState(() => _value = lengthShown(cm).roundToDouble());
+  }
+
+  Future<void> _change(String care) async {
+    final l = AppLocalizations.of(context);
+    final goal = goals[care]!;
+    final (title, _) = l.firstGoal(care);
+    final value = await askWheel(
+      context,
+      title: title,
+      unit: _unit(l, care),
+      min: goal.min,
+      max: goal.max,
+      step: goal.step,
+      every: goal.every,
+      value: _goal(care),
+      // Somebody who wants less than the least is told why there is one.
+      note: care == 'food' && (_you.food?.least ?? false)
+          ? l.caloriesFloor
+          : null,
+      world: _cares.firstWhere((c) => c.$1 == care).$2,
+    );
+    if (value != null && mounted) setState(() => _mine[care] = value);
   }
 
   Future<void> _drink() async {
@@ -173,19 +258,47 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     }
   }
 
-  /// Keeps what was chosen and opens the app. Also for who skips the rest.
+  /// Keeps what was said, shows Plus once and opens the app. Also for who
+  /// skips the rest.
   Future<void> _finish() async {
     if (_busy) return;
-    _busy = true;
+    setState(() => _busy = true);
+    final l = AppLocalizations.of(context);
     try {
       await _begin();
     } catch (e) {
       // None of it is worth keeping someone out of the app.
-      debugPrint('First goal not kept: $e');
+      debugPrint('First goals not kept: $e');
     }
     final db = DatabaseService();
+    final name = _name.text.trim();
     final profile = await db.fetchUserProfile();
-    await db.updateUserProfile(profile.copyWith(onboardingSeen: true));
+    await db.updateUserProfile(
+      profile.copyWith(
+        name: name.isEmpty ? null : name,
+        gender: _you.gender,
+        age: _you.age,
+        heightCm: _you.cm,
+        weightKg: _you.kg,
+        // Before Plus, so that closing the app there doesn't ask it all again.
+        onboardingSeen: true,
+      ),
+    );
+    if (await plusIsForSale() && mounted) {
+      await Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => PlusScreen(
+            first: true,
+            name: name,
+            day: l.listed([
+              for (final care in _care)
+                if (care == 'water' || care == 'food') _big(l, care),
+            ]),
+          ),
+        ),
+      );
+    }
     if (!mounted) return;
     unawaited(
       Navigator.pushReplacement(
@@ -200,77 +313,131 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     final water = context.read<WaterProvider>();
     final fitness = context.read<FitnessProvider>();
     final habits = context.read<HabitProvider>();
-    Habit habit(String name, String icon, int color) => Habit(
+    Habit habit(String icon, int color) => Habit(
       id: const Uuid().v4(),
-      name: name,
+      name: l.presetName(icon),
       icon: icon,
       color: color,
       sortOrder: 0,
       createdAt: DateTime.now(),
     );
-    if (_care.contains('fasting')) {
-      await FastingService.instance.change(
-        () => FastingService.instance.ramadan = true,
-      );
+    if (_you.kg case final kg?) {
+      await fitness.logWeight(addDays(DateTime.now(), 0), kg);
     }
-    switch (_goal) {
-      case ('water', final ml):
-        await water.setGoal(ml.round());
-      case ('food', final kcal):
-        // A quarter protein, a little less than half carbs, the rest fat.
-        await fitness.updateMacroTargets(
-          calories: kcal,
-          protein: (kcal * 0.25 / 4).roundToDouble(),
-          carbs: (kcal * 0.45 / 4).roundToDouble(),
-          fat: (kcal * 0.30 / 9).roundToDouble(),
-        );
-      case ('habits', final minutes):
-        await habits.saveHabit(
-          habit(
-            l.presetName('book'),
-            'book',
-            3,
-          ).copyWith(target: minutes.round(), unit: 'min'),
-        );
-      case ('gym', final days):
-        await habits.saveHabit(
-          habit(
-            l.presetName('gym'),
-            'gym',
-            5,
-          ).copyWith(weeklyTarget: days.round()),
-        );
+    // Who skips before seeing the plan gets what was worked out, and nothing
+    // that was made up.
+    final seen = _step.index >= _Step.plan.index;
+    for (final care in _care) {
+      if (!seen && _you.suggested(care) == null && care != 'fasting') continue;
+      switch (care) {
+        case 'water':
+          await water.setGoal(_goal(care).round());
+        case 'food':
+          if (_you.young) break;
+          final kcal = _goal(care), need = _you.food;
+          final own = need == null || _mine.containsKey(care);
+          // A quarter protein, a little less than half carbs, the rest fat.
+          await fitness.updateMacroTargets(
+            calories: kcal,
+            protein: own
+                ? (kcal * 0.25 / 4).roundToDouble()
+                : need.protein.toDouble(),
+            carbs: own
+                ? (kcal * 0.45 / 4).roundToDouble()
+                : need.carbs.toDouble(),
+            fat: own ? (kcal * 0.30 / 9).roundToDouble() : need.fat.toDouble(),
+          );
+        case 'habits':
+          await habits.saveHabit(
+            habit('book', 3).copyWith(target: _goal(care).round(), unit: 'min'),
+          );
+        case 'gym':
+          await habits.saveHabit(
+            habit('gym', 5).copyWith(weeklyTarget: _goal(care).round()),
+          );
+        case 'sleep':
+          await habits.saveHabit(habit('sleep', 4));
+        case 'fasting':
+          await FastingService.instance.change(
+            () => FastingService.instance.ramadan = true,
+          );
+      }
     }
   }
 
   // ── Looks ──
 
+  String _unit(AppLocalizations l, String care) => switch (care) {
+    'food' => l.kcal,
+    'habits' => l.minutesWord(_goal(care).round()),
+    'gym' => l.daysUnit,
+    _ => l.ml,
+  };
+
+  String _big(AppLocalizations l, String care) => switch (care) {
+    'gym' => l.nTimesAWeek(_goal(care).round()),
+    _ => '${formatNumber(_goal(care))} ${_unit(l, care)}',
+  };
+
   World get _world => switch (_step) {
-    0 => World.calm,
-    2 => _cares.firstWhere((c) => c.$1 == _subject).$2,
-    3 => World.move,
-    5 => _first ? World.done : World.water,
+    _Step.hello || _Step.age => World.calm,
+    _Step.name => World.done,
+    _Step.gender || _Step.moves || _Step.lift => World.move,
+    _Step.height => World.water,
+    _Step.weight => World.calm,
+    _Step.aim => World.food,
+    _Step.water => _first ? World.done : World.water,
     _ => World.night,
   };
+
+  (String, String) _words(AppLocalizations l) => switch (_step) {
+    _Step.hello => (l.hello, l.aboutAMinute),
+    _Step.name => (l.whatsYourName, ''),
+    _Step.cares => (l.whatMatters, ''),
+    _Step.gender => (l.manOrWoman, l.fitsYou),
+    _Step.age => (l.howOld, ''),
+    _Step.height => (l.howTall, ''),
+    _Step.weight => (l.howHeavy, l.howHeavyNote),
+    _Step.moves => (l.howMuchMoving, ''),
+    _Step.aim => (l.whatWeight, ''),
+    _Step.plan => (
+      l.yourPlan(_name.text.trim()),
+      _care.any((c) => _numbered(c))
+          ? l.yourPlanNote(
+              workedOut: _care.any((c) => _you.suggested(c) != null),
+            )
+          : '',
+    ),
+    _Step.water =>
+      _first ? (l.yourFirst, l.yourFirstNote) : (l.waterTogether, ''),
+    _Step.tell => (l.sayItOnce, l.sayItOnceNote),
+    _Step.lift => (l.moveMe, l.moveMeNote),
+    _Step.more => (l.andMore, ''),
+  };
+
+  bool _numbered(String care) =>
+      goals.containsKey(care) && (care != 'food' || !_you.young);
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final world = _world;
-    final off = context.watch<PetService>().mode == PetMode.off;
-    final (title, note) = switch (_step) {
-      0 => (l.hello, l.aboutAMinute),
-      1 => (l.whatMatters, ''),
-      2 => l.firstGoal(_subject),
-      3 => (l.andMyName, ''),
-      4 => (l.howMuchOf(petName(context)), ''),
-      _ when _first => (l.yourFirst, off ? l.yourFirstAlone : l.yourFirstNote),
-      _ => (off ? l.waterAlone : l.waterTogether, ''),
-    };
+    final (title, note) = _words(l);
+    // Where the ground of the scene goes on under the button.
+    final ground = !const {
+      _Step.cares,
+      _Step.plan,
+      _Step.lift,
+      _Step.more,
+    }.contains(_step);
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [_Title(title, note), ..._body(l, world)],
+    );
     return PopScope(
-      canPop: _step == 0,
+      canPop: _step == _Step.hello,
       onPopInvokedWithResult: (popped, _) {
-        if (!popped && !_first && !_busy) _go(_step - 1);
+        if (!popped && !_busy) _back();
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: world.isDark
@@ -290,23 +457,18 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                       key: ValueKey(_step),
                       physics: const ClampingScrollPhysics(),
                       slivers: [
-                        SliverFillRemaining(
-                          hasScrollBody: false,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              _words(l, title, note),
-                              ..._body(l, world),
-                            ],
-                          ),
-                        ),
+                        ground
+                            ? SliverFillRemaining(
+                                hasScrollBody: false,
+                                child: body,
+                              )
+                            : SliverToBoxAdapter(child: body),
                       ],
                     ),
                   ),
                   Container(
                     width: double.infinity,
-                    // The ground goes on under the button.
-                    color: _step == 1 || _step == 4 ? world.field : world.deep,
+                    color: ground ? world.deep : world.field,
                     child: Padding(
                       padding: EdgeInsets.fromLTRB(
                         16,
@@ -326,213 +488,240 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     );
   }
 
-  Widget _top(AppLocalizations l) => Padding(
-    padding: const EdgeInsets.fromLTRB(8, 0, 8, 0),
-    child: SizedBox(
-      height: 48,
-      child: Row(
-        children: [
-          if (_step > 0 && !_first)
-            TopIcon(
-              'back',
-              MaterialLocalizations.of(context).backButtonTooltip,
-              () {
-                if (!_busy) _go(_step - 1);
-              },
+  Widget _top(AppLocalizations l) {
+    final steps = _steps, at = steps.indexOf(_step);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: SizedBox(
+        height: 48,
+        child: Row(
+          children: [
+            if (at > 0)
+              TopIcon(
+                'back',
+                MaterialLocalizations.of(context).backButtonTooltip,
+                () {
+                  if (!_busy) _back();
+                },
+              ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Semantics(
+                label: l.stepOf(at + 1, steps.length),
+                child: PageMarks(at, steps.length),
+              ),
             ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Semantics(
-              label: l.stepOf(_step + 1, _steps),
-              child: PageMarks(_step, _steps),
-            ),
-          ),
-          const SizedBox(width: 8),
-          if (_step > 0 && _step < 5)
-            Pressable(
-              onTap: _finish,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 11,
-                ),
-                child: Text(
-                  l.skip,
-                  textScaler: MediaQuery.textScalerOf(
-                    context,
-                  ).clamp(maxScaleFactor: 1.2),
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
+            const SizedBox(width: 8),
+            if (at > 0 && _step != _Step.more)
+              Pressable(
+                onTap: _finish,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 11,
+                  ),
+                  child: Text(
+                    l.skip,
+                    textScaler: MediaQuery.textScalerOf(
+                      context,
+                    ).clamp(maxScaleFactor: 1.2),
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _body(AppLocalizations l, World world) {
+    Widget padded(Widget child) => Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      child: child,
+    );
+    Widget answers(List<String> labels, int? chosen, ValueChanged<int> say) =>
+        padded(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 6,
+            children: [
+              for (final (i, label) in labels.indexed)
+                Answer(
+                  label,
+                  selected: chosen == i,
+                  onTap: () => _say(() => say(i)),
+                ),
+            ],
+          ),
+        );
+    final stage = Expanded(child: _Stage(_pet));
+    return switch (_step) {
+      _Step.hello => [stage],
+      _Step.name => [padded(_nameField(l, world)), stage],
+      _Step.cares => [
+        padded(
+          _CareGrid(
+            _care,
+            onTap: (id) =>
+                setState(() => _has(id) ? _care.remove(id) : _care.add(id)),
+          ),
+        ),
+      ],
+      _Step.gender => [
+        padded(
+          Row(
+            spacing: 6,
+            children: [
+              for (final gender in Gender.values)
+                Expanded(
+                  child: Answer(
+                    l.genderLabels[gender.index],
+                    selected: _you.gender == gender,
+                    onTap: () => _say(() => _you.gender = gender),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        stage,
+      ],
+      _Step.age => [stage, _wheel(l, world, 10, 100, l.yearUnit)],
+      _Step.height => [
+        padded(
+          Row(
+            spacing: 6,
+            children: [
+              for (final us in const [false, true])
+                Expanded(
+                  child: Choice(
+                    label: l.unitNames(us),
+                    selected: usUnits == us,
+                    onTap: () => _setUnits(us),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        stage,
+        _wheel(
+          l,
+          world,
+          usUnits ? 39 : 100,
+          usUnits ? 90 : 230,
+          l.cm,
+          every: usUnits ? 12 : 10,
+          say: usUnits ? (inches) => l.height(lengthStored(inches)) : null,
+        ),
+      ],
+      _Step.weight => [
+        stage,
+        _wheel(
+          l,
+          world,
+          usUnits ? 44 : 20,
+          usUnits ? 660 : 300,
+          l.kg,
+          step: usUnits ? 1 : 0.5,
+        ),
+      ],
+      _Step.moves => [
+        answers(l.activityLabels, _you.moves, (i) => _you.moves = i),
+        stage,
+      ],
+      _Step.aim => [answers(l.aimLabels, _you.aim, (i) => _you.aim = i), stage],
+      _Step.plan => [
+        padded(
+          PlanBands([
+            for (final (id, world, art) in _cares)
+              if (_has(id) && (id != 'food' || !_you.young))
+                (
+                  world: world,
+                  art: art,
+                  name: switch (id) {
+                    'water' => l.water,
+                    'food' => l.food,
+                    'habits' => l.presetName('book'),
+                    'gym' => l.gym,
+                    'sleep' => l.sleep,
+                    _ => l.fasting,
+                  },
+                  big: switch (id) {
+                    'sleep' => l.presetName('sleep'),
+                    'fasting' => l.ramadan,
+                    _ => _big(l, id),
+                  },
+                  onTap: _numbered(id) ? () => _change(id) : null,
+                ),
+          ]),
+        ),
+      ],
+      _Step.water => [Expanded(child: _Stage(_pet, glass: _drunk))],
+      _Step.tell => [Expanded(child: TellSample(_pet, stage: _Stage(_pet)))],
+      _Step.lift => [padded(Moving(_lift, 'squat', short: true))],
+      _Step.more => [padded(MoreToFind(lifts: !_has('gym')))],
+    };
+  }
+
+  Widget _wheel(
+    AppLocalizations l,
+    World world,
+    double min,
+    double max,
+    String unit, {
+    double step = 1,
+    int every = 10,
+    String Function(double)? say,
+  }) => ColoredBox(
+    color: world.deep,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Wheel(
+        // It starts again in other units.
+        key: ValueKey((_step, usUnits)),
+        min: min,
+        max: max,
+        step: step,
+        every: every,
+        value: _value,
+        unit: unit,
+        label: _words(l).$1,
+        say: say,
+        onChanged: (v) {
+          _pet
+            ..kick(Joint.sq, v > _value ? -1.4 : 1.4)
+            ..kick(Joint.eF, v > _value ? 4 : -3);
+          _value = v;
+        },
       ),
     ),
   );
 
-  Widget _words(AppLocalizations l, String title, String note) =>
-      TweenAnimationBuilder<double>(
-        key: ValueKey(title),
-        tween: Tween(
-          begin: MediaQuery.disableAnimationsOf(context) ? 1 : 0,
-          end: 1,
-        ),
-        duration: const Duration(milliseconds: 320),
-        curve: Curves.easeOutCubic,
-        builder: (context, t, child) => Opacity(
-          opacity: t,
-          child: Transform.translate(
-            offset: Offset(0, 18 * (1 - t)),
-            child: child,
-          ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 14, 24, 14),
-          child: Semantics(
-            liveRegion: true,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  textScaler: MediaQuery.textScalerOf(
-                    context,
-                  ).clamp(maxScaleFactor: 1.1),
-                  style: askStyle(
-                    l,
-                    MediaQuery.sizeOf(context).width < 360 ? 42 : 52,
-                  ),
-                ),
-                if (note.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Text(note, style: const TextStyle(fontSize: 21, height: 1.3)),
-                ],
-              ],
-            ),
-          ),
-        ),
-      );
-
-  List<Widget> _body(AppLocalizations l, World world) => switch (_step) {
-    1 => [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-        child: _CareGrid(
-          _care,
-          onTap: (id) => setState(
-            () => _care.contains(id) ? _care.remove(id) : _care.add(id),
-          ),
-        ),
-      ),
-    ],
-    2 => [
-      Expanded(child: _Stage(_pet)),
-      ColoredBox(
-        color: world.deep,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: InWorld(world, paint: false, child: _wheel(l)),
-        ),
-      ),
-    ],
-    3 => [
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: _nameField(l, world),
-      ),
-      Expanded(child: _Stage(_pet)),
-    ],
-    4 => [
-      const SizedBox(height: 8),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: PetModes(
-          value: context.watch<PetService>().mode,
-          onChanged: context.read<PetService>().setMode,
-        ),
-      ),
-    ],
-    5 => [Expanded(child: _Stage(_pet, glass: _drunk))],
-    _ => [Expanded(child: _Stage(_pet))],
-  };
-
-  Widget _wheel(AppLocalizations l) {
-    final goal = _goals[_subject]!;
-    return Wheel(
-      min: goal.min,
-      max: goal.max,
-      step: goal.step,
-      every: goal.every,
-      value: _value,
-      unit: switch (_subject) {
-        'food' => l.kcal,
-        'habits' => l.minutesWord(20),
-        'gym' => l.daysUnit,
-        _ => l.ml,
-      },
-      label: l.firstGoal(_subject).$1,
-      onChanged: (v) {
-        _pet
-          ..kick(Joint.sq, v > _value ? -1.4 : 1.4)
-          ..kick(Joint.eF, v > _value ? 4 : -3);
-        _value = v;
-      },
-    );
-  }
-
-  Widget _nameField(AppLocalizations l, World world) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      TextField(
-        controller: _name,
-        textCapitalization: TextCapitalization.sentences,
-        inputFormatters: [
-          LengthLimitingTextInputFormatter(PetService.longestName),
-        ],
-        cursorColor: world.ink,
-        style: TextStyle(
-          fontSize: 30,
-          fontWeight: FontWeight.w800,
-          color: world.ink,
-        ),
-        decoration: InputDecoration(
-          hintText: l.name,
-          hintStyle: TextStyle(color: world.deeper),
-          fillColor: world.light,
-          errorText: _noName ? l.requiredField : null,
-          errorStyle: TextStyle(color: world.ink, fontSize: 17),
-        ),
-        onChanged: (_) {
-          _pet.kick(Joint.eF, 3);
-          setState(() => _noName = false);
-        },
-        onSubmitted: (_) => _named(),
-      ),
-      const SizedBox(height: 10),
-      Row(
-        children: [
-          for (final (i, (en, ar)) in petNames.indexed) ...[
-            if (i > 0) const SizedBox(width: 6),
-            Expanded(
-              child: Choice(
-                label: l.isArabic ? ar : en,
-                selected: _name.text == (l.isArabic ? ar : en),
-                onTap: () {
-                  _pet.act(PetAct.nod);
-                  setState(() {
-                    _name.text = l.isArabic ? ar : en;
-                    _noName = false;
-                  });
-                },
-              ),
-            ),
-          ],
-        ],
-      ),
-    ],
+  Widget _nameField(AppLocalizations l, World world) => TextField(
+    controller: _name,
+    textCapitalization: TextCapitalization.words,
+    autofillHints: const [AutofillHints.givenName],
+    textInputAction: TextInputAction.done,
+    inputFormatters: [LengthLimitingTextInputFormatter(_longestName)],
+    cursorColor: world.ink,
+    style: TextStyle(
+      fontSize: 30,
+      fontWeight: FontWeight.w800,
+      color: world.ink,
+    ),
+    decoration: InputDecoration(
+      hintText: l.yourName,
+      hintStyle: TextStyle(color: world.deeper),
+      fillColor: world.light,
+    ),
+    onChanged: (_) {
+      _pet.kick(Joint.eF, 3);
+      setState(() {});
+    },
+    onSubmitted: (_) => _next(),
   );
 
   Widget _foot(AppLocalizations l, World world) {
@@ -548,8 +737,31 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         onPressed: onPressed,
       ),
     );
+    // The answers are buttons themselves, and a tap on one goes on.
+    Widget leave(VoidCallback nothing) => BigButton(
+      l.ratherNot,
+      quiet: true,
+      small: true,
+      color: world.field,
+      onPressed: () => _say(nothing),
+    );
+    Widget turned() => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 6,
+      children: [
+        BigButton(l.next, onPressed: () => _turned(said: true)),
+        BigButton(
+          l.ratherNot,
+          quiet: true,
+          small: true,
+          color: world.field,
+          onPressed: () => _turned(said: false),
+        ),
+      ],
+    );
     return switch (_step) {
-      0 => Row(
+      _Step.hello => Row(
         children: [
           for (final (code, name) in const [
             ('en', 'English'),
@@ -564,25 +776,83 @@ class _OnboardingScreenState extends State<OnboardingScreen>
             ),
         ],
       ),
-      1 => lime(
+      _Step.name => BigButton(
+        _name.text.trim().isEmpty ? l.ratherNot : l.thatsMe,
+        quiet: _name.text.trim().isEmpty,
+        color: world.field,
+        onPressed: _next,
+      ),
+      _Step.cares => lime(
         _care.isEmpty ? l.pickOne : l.next,
-        _care.isEmpty ? null : () => _go(2),
+        _care.isEmpty ? null : _next,
       ),
-      2 => BigButton(
-        l.thatsMyGoal,
-        onPressed: () {
-          _goal = (_subject, _value);
-          if (_name.text.isEmpty) {
-            _name.text = context.read<PetService>().nameIn(arabic: l.isArabic);
-          }
-          _go(3);
-        },
+      _Step.gender => leave(() => _you.gender = null),
+      _Step.age || _Step.height || _Step.weight => turned(),
+      _Step.moves => leave(() => _you.moves = null),
+      _Step.aim => leave(() => _you.aim = null),
+      _Step.plan => lime(l.thatsMyDay, _next),
+      _Step.water when !_first => BigButton(
+        l.yes(l.mlAmount(200)),
+        onPressed: _busy ? null : _drink,
       ),
-      3 => BigButton(l.thatsIt, onPressed: _named),
-      4 => lime(l.good, () => _go(5)),
-      _ when _first => BigButton(l.openMyDay, onPressed: _finish),
-      _ => BigButton(l.yes(l.mlAmount(200)), onPressed: _busy ? null : _drink),
+      _Step.tell => lime(l.next, _next),
+      _Step.water || _Step.lift => BigButton(l.next, onPressed: _next),
+      _Step.more => lime(
+        _busy ? l.oneMoment : l.openMyDay,
+        _busy ? null : _finish,
+      ),
     };
+  }
+}
+
+/// What he asks, and a line under it. Comes up a little when it changes.
+class _Title extends StatelessWidget {
+  final String title, note;
+
+  const _Title(this.title, this.note);
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final narrow = MediaQuery.sizeOf(context).width < 360;
+    return TweenAnimationBuilder<double>(
+      key: ValueKey(title),
+      tween: Tween(
+        begin: MediaQuery.disableAnimationsOf(context) ? 1 : 0,
+        end: 1,
+      ),
+      duration: const Duration(milliseconds: 320),
+      curve: Curves.easeOutCubic,
+      builder: (context, t, child) => Opacity(
+        opacity: t,
+        child: Transform.translate(
+          offset: Offset(0, 18 * (1 - t)),
+          child: child,
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 14, 24, 14),
+        child: Semantics(
+          liveRegion: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                textScaler: MediaQuery.textScalerOf(
+                  context,
+                ).clamp(maxScaleFactor: 1.1),
+                style: askStyle(l, narrow ? 42 : 52),
+              ),
+              if (note.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(note, style: const TextStyle(fontSize: 21, height: 1.3)),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -597,7 +867,6 @@ class _Stage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final off = context.watch<PetService>().mode == PetMode.off;
     return Stack(
       children: [
         const SizedBox(height: 130),
@@ -620,7 +889,7 @@ class _Stage extends StatelessWidget {
                 children: [
                   if (glass case final glass?)
                     PositionedDirectional(
-                      start: off ? 128 : 18,
+                      start: 18,
                       top: 300 - 134 * 0.933,
                       child: AnimatedBuilder(
                         animation: glass,

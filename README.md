@@ -63,7 +63,8 @@ Dibs (دبس) is a habit tracking and fitness app built with Flutter. Dibs the j
 - Backup to one file, progress photos included. Restoring compares both sides first and can be undone
 - Optional app lock (face, fingerprint or device passcode)
 - A pet, Dibs, who can be renamed, made small or turned off
-- A first run of about a minute, with no account
+- A first run with no account that asks about you and makes your first goals. Every question can be skipped
+- Sounds that follow the silent switch, and can be turned off
 - Kilos or pounds, centimetres or feet, and "Delete everything" when you want to start over
 - Dibs Plus, optional: say or type what you did and watch it land in the right places, meal estimates, and a letter about your week, by AI
 
@@ -238,6 +239,7 @@ The app icons, launch pictures, web icons and the App Store pictures in `store/`
 
 ```bash
 flutter test tool/brand.dart
+uv run tool/sounds.py            # Makes the sounds in assets/sounds
 ```
 
 The store texts are in `appstore_listing.md` and `appstore_listing_ar.md`.

@@ -54,22 +54,27 @@ String aiProblemText(AppLocalizations l, AiProblem problem) =>
       AiProblem.failed => l.aiFailed,
     };
 
-/// Shows Plus once ever: when someone closes the first thing the AI did for
-/// them. [context] has to outlive the screen that closes.
-Future<void> offerPlus(BuildContext context) async {
+/// Whether there is something to show on [PlusScreen], and somebody who does
+/// not have it yet.
+Future<bool> plusIsForSale() async {
   final plus = PlusService.instance;
-  if (!plus.hasAi || plus.isActive) return;
-  final prefs = await SharedPreferences.getInstance();
-  if (prefs.getBool('plus_offered') ?? false) return;
+  if (!plus.hasAi || plus.isActive) return false;
   try {
     // Later than this they are busy with something else.
     final offers = await plus.offers().timeout(const Duration(seconds: 2));
-    if (offers.yearly == null && offers.monthly == null) return;
+    return offers.yearly != null || offers.monthly != null;
   } on Exception catch (e) {
     debugPrint('Plus is not offered now: $e');
-    return;
+    return false;
   }
-  if (!context.mounted) return;
+}
+
+/// Shows Plus once after the first run: when someone closes the first thing
+/// the AI did for them. [context] has to outlive the screen that closes.
+Future<void> offerPlus(BuildContext context) async {
+  final prefs = await SharedPreferences.getInstance();
+  if (prefs.getBool('plus_offered') ?? false) return;
+  if (!await plusIsForSale() || !context.mounted) return;
   await prefs.setBool('plus_offered', true);
   if (context.mounted) open(context, const PlusScreen());
 }

@@ -29,6 +29,7 @@ import 'screens/usage_question.dart';
 import 'services/app_lock_service.dart';
 import 'services/database_service.dart';
 import 'services/fasting_service.dart';
+import 'services/sounds.dart';
 import 'services/widget_service.dart';
 import 'services/health_service.dart';
 import 'services/live_activity.dart';
@@ -57,6 +58,7 @@ void main() async {
   await NotificationService.instance.initialize();
   await AppLockService.instance.initialize();
   await PetService.instance.load();
+  await Sounds.load();
   await People.instance.load();
   final savedLocale = await LocaleProvider.getSavedLocale();
   await LocaleProvider.loadUnits();
@@ -384,6 +386,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     if (index != _index) {
       // Home shows the same diary, so it goes back to today.
       if (_index == 1) _food.setDate(null);
+      Sounds.play(Sound.tap);
       setState(() => _index = index);
       if (index > 0) {
         Usage.instance.count(

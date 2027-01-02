@@ -3,6 +3,15 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
+/// What is for sale. [freeDays] come before the first year for somebody who
+/// has not had them yet, and are 0 as long as the store offers none.
+typedef Offers = ({
+  Package? yearly,
+  Package? monthly,
+  Package? supporter,
+  int freeDays,
+});
+
 /// Dibs Plus and the one-time supporter purchase, sold through RevenueCat.
 ///
 /// The keys come from `--dart-define`. Without them nothing about payments
@@ -59,14 +68,40 @@ class PlusService extends ChangeNotifier {
   }
 
   /// What is for sale, with prices from the store.
-  Future<({Package? yearly, Package? monthly, Package? supporter})>
-  offers() async {
+  Future<Offers> offers() async {
     final offering = (await Purchases.getOfferings()).current;
     return (
       yearly: offering?.annual,
       monthly: offering?.monthly,
       supporter: offering?.getPackage(supporterPackage),
+      freeDays: await _freeDays(offering?.annual?.storeProduct),
     );
+  }
+
+  Future<int> _freeDays(StoreProduct? product) async {
+    final days = freeDaysOf(product?.introductoryPrice);
+    // Google only lists what this person can still have.
+    if (days == 0 || !Platform.isIOS) return days;
+    final id = product!.identifier;
+    final able = await Purchases.checkTrialOrIntroductoryPriceEligibility([id]);
+    return able[id]?.status ==
+            IntroEligibilityStatus.introEligibilityStatusEligible
+        ? days
+        : 0;
+  }
+
+  /// 0 for none, and for a first price that is only lower.
+  @visibleForTesting
+  static int freeDaysOf(IntroductoryPrice? intro) {
+    if (intro == null || intro.price > 0) return 0;
+    return intro.periodNumberOfUnits *
+        switch (intro.periodUnit) {
+          PeriodUnit.day => 1,
+          PeriodUnit.week => 7,
+          PeriodUnit.month => 30,
+          PeriodUnit.year => 365,
+          PeriodUnit.unknown => 0,
+        };
   }
 
   /// False when the person changed their mind.

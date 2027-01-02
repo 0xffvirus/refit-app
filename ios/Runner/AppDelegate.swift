@@ -1,4 +1,5 @@
 import ActivityKit
+import AudioToolbox
 import Flutter
 import UIKit
 import flutter_local_notifications
@@ -20,8 +21,40 @@ import flutter_local_notifications
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    Sounds.listen(engineBridge.applicationRegistrar.messenger())
     if #available(iOS 17.0, *) {
       LiveActivities.listen(engineBridge.applicationRegistrar.messenger())
+    }
+  }
+}
+
+/// The short sounds of the app, as system sounds: they follow the silent switch
+/// and leave music playing. The other side is `lib/services/sounds.dart`.
+@MainActor
+enum Sounds {
+  private static var loaded: [String: SystemSoundID] = [:]
+
+  static func listen(_ messenger: FlutterBinaryMessenger) {
+    FlutterMethodChannel(name: "dibs/sounds", binaryMessenger: messenger)
+      .setMethodCallHandler { call, result in
+        switch call.method {
+        case "load": load(call.arguments as? [String: String] ?? [:])
+        case "play":
+          if let id = loaded[call.arguments as? String ?? ""] { AudioServicesPlaySystemSound(id) }
+        default: return result(FlutterMethodNotImplemented)
+        }
+        result(nil)
+      }
+  }
+
+  private static func load(_ files: [String: String]) {
+    for (name, file) in files where loaded[name] == nil {
+      let key = FlutterDartProject.lookupKey(forAsset: file)
+      guard let url = Bundle.main.url(forResource: key, withExtension: nil) else { continue }
+      var id: SystemSoundID = 0
+      if AudioServicesCreateSystemSoundID(url as CFURL, &id) == kAudioServicesNoError {
+        loaded[name] = id
+      }
     }
   }
 }

@@ -8,6 +8,7 @@ import '../art/drawing.dart';
 import '../l10n/app_localizations.dart';
 import '../services/pet_service.dart';
 import '../pet/pet_view.dart';
+import '../services/sounds.dart';
 import '../utils/world.dart';
 
 /// What the + splits into.
@@ -191,7 +192,10 @@ class _DockState extends State<Dock> with SingleTickerProviderStateMixin {
 
   void _show(bool open) {
     if (_open == open) return;
-    if (open) ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+    if (open) {
+      ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+      Sounds.play(Sound.pop);
+    }
     setState(() {
       _open = open;
       if (!open) _aim = null;

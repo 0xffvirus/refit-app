@@ -9,6 +9,7 @@ import '../../models/daily_log.dart';
 import '../../pet/pet.dart';
 import '../../pet/pet_view.dart';
 import '../../providers/habit_provider.dart';
+import '../../services/sounds.dart';
 import '../../utils/dates.dart';
 import '../../utils/number_input.dart';
 import '../../utils/world.dart';
@@ -19,6 +20,7 @@ import '../workout/workout_bits.dart';
 /// Logs a mood and says so, with the way back.
 Future<void> logMood(BuildContext context, DateTime date, int mood) async {
   final l = AppLocalizations.of(context);
+  Sounds.play(Sound.pop);
   final undo = await context.read<HabitProvider>().saveDailyLog(
     date: date,
     mood: mood,

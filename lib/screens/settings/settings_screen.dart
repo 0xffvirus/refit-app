@@ -14,6 +14,7 @@ import '../../services/health_service.dart';
 import '../../services/people.dart';
 import '../../services/pet_service.dart';
 import '../../services/plus_service.dart';
+import '../../services/sounds.dart';
 import '../../services/usage.dart';
 import '../../utils/dates.dart';
 import '../../utils/units.dart';
@@ -190,6 +191,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             AppLockService.instance.isEnabled ? l.on : l.off,
                             () => _sheet(showLockSheet),
                           ),
+                          _Line(l.sounds, Sounds.on ? l.on : l.off, () {
+                            Sounds.turn(!Sounds.on);
+                            setState(() {});
+                          }),
                           _Line(l.backup, switch (_lastCopy) {
                             null => l.noCopyYet,
                             final day when isSameDay(day, now) => l.today,

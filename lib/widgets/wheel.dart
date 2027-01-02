@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../l10n/app_localizations.dart';
 import '../pet/pet.dart';
 import '../pet/pet_view.dart';
+import '../services/sounds.dart';
 import '../utils/dates.dart';
 import '../utils/number_input.dart';
 import '../utils/world.dart';
@@ -357,6 +358,7 @@ class _RulerState extends State<Ruler> {
     final index = (_scroll.offset / _gap).round().clamp(0, _last);
     if (index == _index) return;
     HapticFeedback.selectionClick();
+    Sounds.play(Sound.tick);
     _index = index;
     widget.onChanged(_valueOf(index));
   }

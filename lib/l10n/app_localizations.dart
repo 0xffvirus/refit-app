@@ -1175,6 +1175,28 @@ class AppLocalizations {
   String get appName => _t('دبس', 'Dibs');
   String get plus => _t('دبس بلس', 'Dibs Plus');
   String get plusTitle => _t('قلها، ودبس يسجّلها.', 'Say it. Dibs logs it.');
+  String plusFor(String name) =>
+      _t('\u2068$name\u2069، قلها وأنا أسجّلها.', '$name, say it. I log it.');
+  String plusForDay(String day) => _t(
+    'يومك كله في جملة واحدة: $day.',
+    'Your whole day in one sentence: $day.',
+  );
+  String get aYear => _t('سنة', 'A year');
+  String get aMonth => _t('شهر', 'A month');
+  String freeFirst(int days) => _t(
+    'أول ${_freeDays(days)} مجاناً',
+    days == 1 ? 'The first day is free' : 'The first $days days are free',
+  );
+  String freeThen(int days, String price) => _t(
+    'مجاناً ${_freeDays(days)}، ثم \u2068$price\u2069 في السنة',
+    'Free for $days ${days == 1 ? 'day' : 'days'}, then $price a year',
+  );
+  String _freeDays(int n) => switch (n) {
+    1 => 'يوم',
+    2 => 'يومين',
+    < 11 => '$n أيام',
+    _ => '$n يوماً',
+  };
   String get plusMine =>
       _t('شكراً. أنت تبقيه يعمل.', 'Thank you. You keep it running.');
   String get plusSay => _t('قل يومك', 'Say your day');
@@ -1946,6 +1968,8 @@ class AppLocalizations {
       : _t('كيلو وسنتيمتر', 'Kilos, centimetres');
   String get yearUnit => _t('سنة', 'years');
 
+  String get sounds => _t('الأصوات', 'Sounds');
+
   // ── You ──
   String get youNote => _t(
     'تُستخدم في الحاسبات، وتبقى على هذا الهاتف.',
@@ -1976,7 +2000,7 @@ class AppLocalizations {
   // ── First run ──
   String get hello => _t('أهلاً، سعيد بلقائك.', 'Hello. Good to meet you.');
   String get aboutAMinute =>
-      _t('دقيقة تقريباً، وبدون حساب.', 'About a minute. No account.');
+      _t('دقيقتان تقريباً، وبدون حساب.', 'About two minutes. No account.');
   String get whatMatters => _t('ما الذي يهمّك؟', 'What matters to you?');
   String get pickOne => _t('اختر واحداً أو أكثر', 'Pick at least one');
   String get gym => _t('النادي', 'Gym');
@@ -1999,21 +2023,110 @@ class AppLocalizations {
     ),
   };
   String get daysUnit => _t('أيام', 'days');
-  String get thatsMyGoal => _t('هذا هدفي', 'That’s my goal');
-  String get andMyName => _t('وما اسمي أنا؟', 'And what’s my name?');
-  String get thatsIt => _t('هذا هو', 'That’s it');
-  String howMuchOf(String name) =>
-      _t('كم تريد من حضور $name؟', 'How much $name do you want?');
+  String get whatsYourName => _t('وما اسمك؟', 'And you are?');
+  String get yourName => _t('اسمك', 'Your name');
+  String get thatsMe => _t('هذا اسمي', 'That’s me');
+  String get ratherNot => _t('أفضّل ألا أقول', 'I’d rather not say');
+  String get manOrWoman => _t('رجل أم امرأة؟', 'Man or woman?');
+  String get fitsYou => _t(
+    'لتناسبك الأرقام. تخطَّ ما لا تريد قوله.',
+    'So that the numbers fit you. Leave out what you like.',
+  );
+  String get howOld => _t('كم عمرك؟', 'How old are you?');
+  String get howTall => _t('كم طولك؟', 'How tall are you?');
+  String get howHeavy => _t('كم وزنك؟', 'What do you weigh?');
+  String get howHeavyNote =>
+      _t('رقم للبداية، لا أكثر.', 'A number to start from, that’s all.');
+  String get howMuchMoving =>
+      _t('كم تتحرك في العادة؟', 'How much do you move?');
+  String get whatWeight =>
+      _t('ماذا تريد لوزنك؟', 'What should your weight do?');
+  String yourPlan(String name) => name.isEmpty
+      ? _t('هذا يومك.', 'This is your day.')
+      : _t('\u2068$name\u2069، هذا يومك.', '$name, this is your day.');
+  String yourPlanNote({required bool workedOut}) => workedOut
+      ? _t(
+          'محسوب من إجاباتك. اضغط على أي رقم لتغيّره.',
+          'Worked out from your answers. Tap a number to change it.',
+        )
+      : _t(
+          'بداية سهلة. اضغط على أي رقم لتغيّره.',
+          'An easy place to start. Tap a number to change it.',
+        );
+  String get thatsMyDay => _t('هذا يومي', 'That’s my day');
+  String get sayItOnce => _t('قلها في جملة.', 'Say it in one sentence.');
+  String get sayItOnceNote => _t(
+    'وأنا أسجّلها كلها. هذا مثال، فلم يُسجَّل شيء.',
+    'I write all of it down. This is a sample, so nothing was logged.',
+  );
+  ({String text, String water, String food, String habit}) get sampleDay =>
+      isArabic
+      ? (
+          text: 'شربت 500 مل وأكلت شاورما دجاج وقرأت 15 دقيقة',
+          water: '500 مل',
+          food: 'شاورما دجاج',
+          habit: 'قرأت 15 دقيقة',
+        )
+      : (
+          text: 'I drank 500 ml, had a chicken shawarma and read 15 minutes',
+          water: '500 ml',
+          food: 'chicken shawarma',
+          habit: 'read 15 minutes',
+        );
+  String get moveMe => _t('حرّكه بإصبعك.', 'Move him with your finger.');
+  String get moveMeNote => _t(
+    'كل تمرين مرسوم هكذا، مع العضلات التي يعمل عليها.',
+    'Every drawn exercise works like this, with the muscles it trains.',
+  );
+  String get andMore => _t('وعندي المزيد.', 'And there’s more.');
+  (String, String) alsoHas(String what) => switch (what) {
+    'lifts' => (
+      _t('تمرينك جولة بجولة', 'Workouts, one set at a time'),
+      _t(
+        'وكل تمرين مرسوم، تحرّكه بإصبعك',
+        'With lifts drawn for you to move with a finger',
+      ),
+    ),
+    'scan' => (
+      _t('امسح الباركود', 'Scan the barcode'),
+      _t('أو اختر من أطباقنا ووصفاتنا', 'Or pick from Arab dishes and recipes'),
+    ),
+    'place' => (
+      _t('بيت يمتلئ معك', 'A home that fills up'),
+      _t(
+        'كل ما تفعله يضيف إليه شيئاً، ولا يُؤخذ منه شيء',
+        'What you do adds to it, and nothing is ever taken away',
+      ),
+    ),
+    'coach' => (
+      _t('من يقف معك', 'Somebody on your side'),
+      _t(
+        'صديق أو مدرّب يرى أسبوعك ويكتب لك',
+        'A friend or a trainer sees your week and writes to you',
+      ),
+    ),
+    'fasting' => (
+      _t('رمضان والصيام', 'Ramadan and fasting'),
+      _t(
+        'الوقت حتى الإفطار، والماء موزعاً على الليل',
+        'The time to iftar, and water spread over the night',
+      ),
+    ),
+    _ => (
+      _t('على شاشتك الرئيسية', 'On your Home Screen'),
+      _t(
+        'أدوات تسجّل بضغطة دون فتح التطبيق',
+        'Widgets that log with a tap, without opening the app',
+      ),
+    ),
+  };
   String get waterTogether =>
       _t('نشرب كوب ماء معاً؟', 'A glass of water, together?');
-  String get waterAlone => _t('نبدأ بكوب ماء؟', 'Start with a glass of water?');
   String get yourFirst => _t('هذا كوبك الأول.', 'That’s your first.');
   String get yourFirstNote => _t(
     'والباقي مثله: أشياء صغيرة، معاً.',
     'The rest is the same: small, and done together.',
   );
-  String get yourFirstAlone =>
-      _t('والباقي صغير مثله.', 'The rest is just as small.');
   String get openMyDay => _t('افتح يومي', 'Open my day');
   String get start => _t('ابدأ', 'Start');
   String get skip => _t('تخطَّ', 'Skip');

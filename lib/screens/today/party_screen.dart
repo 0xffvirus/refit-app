@@ -10,6 +10,7 @@ import '../../pet/pet_view.dart';
 import '../../providers/food_provider.dart';
 import '../../providers/habit_provider.dart';
 import '../../providers/water_provider.dart';
+import '../../services/sounds.dart';
 import '../../utils/dates.dart';
 import '../../utils/food_art.dart';
 import '../../utils/habit_icons.dart';
@@ -107,6 +108,7 @@ class _PartyScreenState extends State<PartyScreen>
           ..hold(_thrown)
           ..kick(Joint.y, -260);
         HapticFeedback.mediumImpact();
+        if (!_hand.sacred) Sounds.play(Sound.party);
       },
     ),
     (

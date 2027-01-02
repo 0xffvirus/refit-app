@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import '../services/pet_service.dart';
+import '../services/sounds.dart';
 
 /// Everything that moves on him. Each follows its target on its own spring.
 enum Joint {
@@ -408,10 +409,24 @@ class Pet extends ChangeNotifier {
     Joint.eN: 1.05, Joint.eF: 0.9, Joint.sm: 0.1, Joint.px: 0.2, Joint.py: 0,
   };
 
+  /// He is heard in the same tap as the answer, also when he is off.
+  static const _sounds = {
+    PetAct.drink: Sound.water,
+    PetAct.eat: Sound.food,
+    PetAct.gym: Sound.lift,
+    PetAct.lift: Sound.lift,
+    PetAct.cheer: Sound.done,
+    PetAct.proud: Sound.done,
+    PetAct.surprise: Sound.record,
+    PetAct.poke: Sound.chirp,
+    PetAct.wave: Sound.chirp,
+  };
+
   /// Does something once and then goes back to what he was doing. Completes
   /// when he has finished, or when something else interrupts him.
   Future<void> act(PetAct what, {String? item}) {
     if (what == PetAct.lift && mode != PetMode.full) what = PetAct.cheer;
+    if (_sounds[what] case final sound?) Sounds.play(sound);
     if (instead != null) {
       if (item != null) thing = item;
       thingTime = 0;

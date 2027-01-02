@@ -70,7 +70,7 @@ Async loads that can race (month/week/date switching) use `RequestSequencer` (`l
 
 **Health sync** never overwrites entries typed by hand: `nutrition_entries` and `weight_entries` have a `from_health` flag, and so has `daily_logs`: sleep sync leaves mood, and a night set by hand, alone.
 
-**Dibs Plus:** `lib/screens/plus`, `lib/services/plus_service.dart`, `lib/services/refit_ai.dart` and the server in `supabase/`. Setup is in the README. Only features with a running cost may be paid; never move a free feature behind it. Nothing is sent before `agreedToSend`. The app is not trusted: the server checks the entitlement and the quota. `offerPlus` shows the Plus screen once ever, when the first thing the AI did is closed; otherwise only when the free uses are gone, or from Settings.
+**Dibs Plus:** `lib/screens/plus`, `lib/services/plus_service.dart`, `lib/services/refit_ai.dart` and the server in `supabase/`. Setup is in the README. Only features with a running cost may be paid; never move a free feature behind it. Nothing is sent before `agreedToSend`. The app is not trusted: the server checks the entitlement and the quota. The Plus screen comes by itself twice at most: at the end of the first run, and when the first thing the AI did is closed (`offerPlus`); otherwise only when the free uses are gone, or from Settings. A free trial on the yearly plan is set up in the store alone: the screen shows it when this person can have it (`Offers.freeDays`).
 
 **Tell him** (`lib/screens/tell`): a sentence becomes log entries. `Ears` (`lib/services/ears.dart`) turns speech into words on the phone, `RefitAi.understand` sends them with the names of habits and exercises, `cleanTold` on the server checks what comes back, and `Landing` logs each part for today and gives its Undo. A new kind needs all three: the `Tell` schema, `SaidKind` and `Landing`. The sample sentences only fill the field, because they are not true.
 
@@ -92,7 +92,9 @@ Async loads that can race (month/week/date switching) use `RequestSequencer` (`l
 
 **The brand:** the app is called Dibs (دبس). The package, bundle ids, database, store products and server names still say `habit_game` or `refit`, and must not change. `lib/art/brand.dart` has his symbol (the Ears) and the wordmarks; `flutter test tool/brand.dart` draws every icon, launch picture and App Store picture (`store/`) from it. `Opening` starts as the launch picture, so change both together, and is skipped with reduced motion. iOS keeps an old launch picture under its file name, so a new one needs a new name (`DibsLaunch`).
 
-**First run** (`lib/screens/onboarding`): six steps, and every one can be skipped. Goals are only saved at the end. Show a new feature where it is used, not in a tour.
+**First run** (`lib/screens/onboarding`): one question a page, and every one can be skipped (Apple asks for that). `_steps` leaves out what the earlier answers make needless. `About` in `first_plan.dart` turns the answers into the first goals: no calorie number under 18, and none for losing weight when it is already low. `first_looks.dart` has the samples of features. Answers and goals are only saved in `_finish`, which then shows Plus once, when `plusIsForSale()`.
+
+**Sounds** (`lib/services/sounds.dart`): `Sounds.play(Sound.x)` beside the haptic, played by the phone itself (`AppDelegate.swift`, `MainActivity.kt`), so they follow the silent switch and never stop music. The files in `assets/sounds` are made by `tool/sounds.py`: change them there. Prayer and Quran make no sound.
 
 **Health sync** (`HealthService`) is iOS-only (Apple HealthKit). Android Health Connect is not implemented; `HealthService.isSupported` is false there and the UI hides the toggle.
 

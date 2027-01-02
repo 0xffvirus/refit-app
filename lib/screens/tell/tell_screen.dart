@@ -16,6 +16,7 @@ import '../../services/ears.dart';
 import '../../services/fasting_service.dart';
 import '../../services/plus_service.dart';
 import '../../services/refit_ai.dart';
+import '../../services/sounds.dart';
 import '../../utils/dates.dart';
 import '../../utils/exercises.dart';
 import '../../utils/number_input.dart';
@@ -255,7 +256,10 @@ class _TellScreenState extends State<TellScreen>
     for (final done in landed) {
       setState(() => _landed = [..._landed, done]);
       HapticFeedback.lightImpact();
-      if (done.act != null) await _fly(done);
+      if (done.act != null) {
+        Sounds.play(Sound.pop);
+        await _fly(done);
+      }
       if (!mounted || !live()) return;
       if (done.act case final act?) {
         unawaited(
@@ -407,6 +411,7 @@ class _TellScreenState extends State<TellScreen>
   Future<void> _undo(Landed done) async {
     final l = AppLocalizations.of(context);
     HapticFeedback.lightImpact();
+    Sounds.play(Sound.undo);
     await done.undo!();
     if (!mounted) return;
     final left = [

@@ -58,6 +58,7 @@ Instead of an account, the app makes random keys that stay on your phone, one fo
 
 The following data is kept on your device to provide the app's functionality:
 
+- **About You** — Your name, gender, age, height and weight, if you give them. Every one is optional
 - **Habits** — Custom habits you create and their daily completion status
 - **Daily Logs** — Mood and sleep entries you record
 - **Food Diary** — Meals, calories and macronutrients you log

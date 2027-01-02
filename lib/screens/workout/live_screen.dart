@@ -15,6 +15,7 @@ import '../../pet/pet_view.dart';
 import '../../providers/workout_provider.dart';
 import '../../services/live_activity.dart';
 import '../../services/notification_service.dart';
+import '../../services/sounds.dart';
 import '../../utils/app_theme.dart';
 import '../../utils/exercises.dart';
 import '../../utils/number_input.dart';
@@ -202,6 +203,7 @@ class _LiveScreenState extends State<LiveScreen> {
         !_provider.paused &&
         _provider.restLeft == Duration.zero) {
       HapticFeedback.heavyImpact();
+      Sounds.play(Sound.rest);
       _provider.setRest(0);
     }
     if (_provider.rest != null || _holding != null) setState(() {});
@@ -247,6 +249,7 @@ class _LiveScreenState extends State<LiveScreen> {
     if (!mounted) return;
     final record = _provider.isRecord(set);
     record ? HapticFeedback.heavyImpact() : HapticFeedback.mediumImpact();
+    if (!record) Sounds.play(Sound.done);
     final next = nextSet(
       _provider.itemsOf(workout),
       at,

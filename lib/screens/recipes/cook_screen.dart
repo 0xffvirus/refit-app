@@ -7,6 +7,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/recipe.dart';
 import '../../pet/pet.dart';
 import '../../pet/pet_view.dart';
+import '../../services/sounds.dart';
 import '../../utils/food_art.dart';
 import '../../utils/number_input.dart';
 import '../../utils/recipes.dart';
@@ -87,7 +88,7 @@ class _CookScreenState extends State<CookScreen> {
       if (DateTime.now().isBefore(_rings!)) return setState(() {});
       clock.cancel();
       HapticFeedback.heavyImpact();
-      SystemSound.play(SystemSoundType.alert);
+      Sounds.play(Sound.rest);
       _pet.act(PetAct.hop);
       setState(() {
         _rings = null;

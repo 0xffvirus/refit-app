@@ -13,6 +13,7 @@ import 'notification_service.dart';
 import 'people.dart';
 import 'pet_service.dart';
 import 'photo_store.dart';
+import 'sounds.dart';
 import 'usage.dart';
 import 'widget_service.dart';
 
@@ -65,5 +66,6 @@ Future<void> deleteEverything() async {
   await WidgetService.clear();
   await AppLockService.instance.initialize();
   await PetService.instance.load();
+  await Sounds.load();
   await FastingService.instance.load();
 }
