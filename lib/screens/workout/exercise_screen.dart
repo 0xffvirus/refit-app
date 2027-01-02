@@ -172,7 +172,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
     final low = history.fold(most, (low, h) => min(low, h.$2));
     String say(double value) => best.weight > 0
         ? kilos(value)
-        : load == Load.time
+        : load.timed
         ? clock(value.round())
         : formatNumber(value);
     Widget fact(String label, String value) => Expanded(
@@ -217,6 +217,8 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
               ? l.heaviestSets
               : load == Load.time
               ? l.longestHolds
+              : load == Load.minutes
+              ? l.longestTimes
               : l.mostReps,
         ),
         SizedBox(

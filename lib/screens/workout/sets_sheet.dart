@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../art/drawing.dart';
@@ -82,7 +83,7 @@ class _Sets extends StatelessWidget {
     WorkoutSet set,
   ) {
     final load = exerciseOf(exercise).load;
-    final held = load == Load.time;
+    final held = load.timed;
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(20, 6, 8, 6),
       child: Row(
@@ -112,18 +113,20 @@ class _Sets extends StatelessWidget {
           const SizedBox(width: 4),
           _cell(
             held ? clock(set.reps) : l.repCount(set.reps),
-            held ? l.seconds : l.reps,
+            l.countOf(load),
             () async {
               final reps = await askNumber(
                 context,
-                title: held ? l.seconds : l.reps,
+                title: l.countOf(load),
                 unit: '',
-                initial: set.reps,
+                initial: max(1, set.reps ~/ load.unit),
                 whole: true,
-                max: 3600,
+                max: 3600 / load.unit,
               );
               if (reps != null) {
-                await provider.saveSet(set.copyWith(reps: reps.round()));
+                await provider.saveSet(
+                  set.copyWith(reps: reps.round() * load.unit),
+                );
               }
             },
           ),

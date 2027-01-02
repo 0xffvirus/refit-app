@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import '../figure/muscles.dart';
 import '../models/program.dart';
+import '../utils/exercises.dart' show Load;
 import '../utils/number_input.dart';
 import '../utils/units.dart';
 
@@ -606,6 +607,13 @@ class AppLocalizations {
   String useName(String name) => _t('أضف «$name»', 'Add “$name”');
   String get reps => _t('التكرارات', 'Reps');
   String get seconds => _t('الثواني', 'Seconds');
+
+  /// What is counted in a set.
+  String countOf(Load load) => switch (load) {
+    Load.time => seconds,
+    Load.minutes => _t('الدقائق', 'Minutes'),
+    _ => reps,
+  };
   String get sets => _t('الجولات', 'Sets');
   String get rest => _t('الراحة', 'Rest');
   String setCount(int n) => _t(
@@ -803,6 +811,8 @@ class AppLocalizations {
       _t('أكثر تكرارات في آخر المرات', 'Most reps, last times');
   String get longestHolds =>
       _t('أطول ثبات في آخر المرات', 'Longest hold, last times');
+  String get longestTimes =>
+      _t('أطول مدة في آخر المرات', 'Longest time, last times');
   String get works => _t('العضلات', 'Works');
   String helpedBy(String muscles) =>
       _t('بمساعدة $muscles', 'Helped by $muscles');

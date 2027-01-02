@@ -1,19 +1,21 @@
 import '../figure/lifts.dart';
 import '../figure/muscles.dart';
+import 'dishes.dart' show normalizeArabic;
 import 'units.dart';
 
 part 'exercise_cues.dart';
 part 'exercises_more.dart';
 
 /// What is counted in a set: a bar with its plates, a dumbbell in each hand,
-/// one weight held in both, a machine, only repetitions, or seconds.
+/// one weight held in both, a machine, only repetitions, seconds, or minutes.
 enum Load {
   bar((5, 300, 2.5, 4, 20), (10, 660, 5, 5, 45)),
   bells((0, 80, 1, 5, 5), (0, 180, 5, 5, 10)),
   one((0, 80, 1, 5, 10), (0, 180, 5, 5, 20)),
   stack((2.5, 400, 2.5, 4, 20), (5, 880, 5, 5, 45)),
   self((1, 60, 1, 5, 10)),
-  time((5, 600, 5, 6, 30));
+  time((5, 600, 5, 6, 30)),
+  minutes((1, 120, 1, 5, 20));
 
   final (double, double, double, int, double) _kilos;
   final (double, double, double, int, double)? _pounds;
@@ -33,7 +35,13 @@ enum Load {
   /// Where a first set starts.
   double get first => _scale.$5;
 
-  bool get hasWeight => this != self && this != time;
+  bool get hasWeight => this != self && !timed;
+
+  /// Its repetitions are seconds.
+  bool get timed => this == time || this == minutes;
+
+  /// How many of what is stored one on the ruler is.
+  int get unit => this == minutes ? 60 : 1;
 }
 
 enum Equipment { barbell, dumbbells, machine, none, kettlebell, bands, other }
@@ -90,14 +98,14 @@ const _band = (Load.self, Equipment.bands);
 const _body = (Load.self, Equipment.none);
 const _free = (Load.self, Equipment.other);
 const _hold = (Load.time, Equipment.none);
+const _move = (Load.time, Equipment.other);
 
 /// A machine that helps: its plates are not what is lifted.
 const _gym = (Load.self, Equipment.machine);
 
-// For the heart: anywhere, on a machine, or with something in the hands.
-const _cardio = (Load.time, Equipment.none);
-const _machine = (Load.time, Equipment.machine);
-const _move = (Load.time, Equipment.other);
+// For the heart: anywhere, or on a machine.
+const _cardio = (Load.minutes, Equipment.none);
+const _machine = (Load.minutes, Equipment.machine);
 
 /// The exercises the app knows, the ones most people do first. The keys are
 /// stored with each set, so they must never change.
@@ -646,6 +654,51 @@ Exercise exerciseOf(String key) =>
 /// The name of a built-in exercise, or [key] itself for one people typed.
 String exerciseName(String key, {required bool arabic}) =>
     arabic ? exerciseOf(key).ar : exerciseOf(key).en;
+
+/// All its names, ready to be searched.
+String _names(String key) {
+  final e = exerciseOf(key);
+  return normalizeArabic([e.ar, e.en, ...e.aka].join(' '));
+}
+
+/// Whether every word of [query] is in a name of [key] or in [more].
+bool isFound(String key, String query, [String more = '']) {
+  final text = '${_names(key)} ${normalizeArabic(more)}';
+  return normalizeArabic(query).split(' ').every(text.contains);
+}
+
+/// The exercises [sentence] may be about, for an AI that only takes [most]:
+/// the newest of this person, those with a word in common, then those most
+/// people do. Without the long ones: a spoken set ends at ten minutes.
+List<String> exercisesFor(
+  String sentence,
+  Iterable<String> recent, {
+  int most = 80,
+}) {
+  final words = normalizeArabic(
+    sentence,
+  ).split(RegExp(r'[^\p{L}\p{N}]+', unicode: true)).where((w) => w.length > 2);
+  int shared(String key) => _names(key)
+      .split(' ')
+      .where((n) => n.length > 2)
+      .where((n) => words.any((w) => w.contains(n) || n.contains(w)))
+      .length;
+  final close = {
+    for (final key in exercises.keys)
+      if (shared(key) case final n when n > 0) key: n,
+  };
+  final order = [...close.keys];
+  final near = [...order]
+    ..sort((a, b) {
+      final by = close[b]!.compareTo(close[a]!);
+      return by != 0 ? by : order.indexOf(a) - order.indexOf(b);
+    });
+  return {
+    ...recent.take(20),
+    ...near,
+    ...exercises.keys,
+  }.where((k) => exerciseOf(k).load != Load.minutes).take(most).toList();
+}
 
 /// How much each muscle works in [key], 1 is the most.
 Map<Muscle, double> musclesOf(String key) => lifts[key]?.hit ?? const {};

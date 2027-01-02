@@ -208,11 +208,10 @@ class _TellScreenState extends State<TellScreen>
           for (final h in context.read<HabitProvider>().habits)
             if (h.name.length <= 120) h.name,
         }.take(40).toList(),
-        exercises: {
-          ...exercises.keys,
+        exercises: exercisesFor(text, [
           for (final name in context.read<WorkoutProvider>().recentExercises)
             if (name.length <= 60) name,
-        }.take(80).toList(),
+        ]),
         arabic: l.isArabic,
       );
       if (mounted && live()) await _show(told, live);

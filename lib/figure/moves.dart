@@ -284,15 +284,14 @@ class _Face {
   const _Face(
     this.t, {
     this.hipY = 95,
-    this.shoulder = const Pt(20, 50),
     this.tilt = 0,
     this.shift = 0,
     this.rise = 0,
     this.roll = 0,
-    this.head = 0,
     required this.right,
     this.left,
-  });
+  }) : shoulder = const Pt(20, 50),
+       head = 0;
 
   /// Standing on straight legs.
   _Face.stand(
@@ -310,19 +309,15 @@ class _Face {
        left = arm2 == null ? null : _Half(arm2, _kneeFront, _ankleFront);
 
   /// Sitting with the knees towards you.
-  _Face.sit(
-    this.t,
-    _Arm arm, {
-    _Arm? arm2,
-  }) : hipY = 57,
-       shoulder = const Pt(20, 50),
-       tilt = 0,
-       head = 0,
-       shift = 0,
-       rise = 0,
-       roll = 0,
-       right = _Half(arm, _kneeSat, _ankleSat),
-       left = arm2 == null ? null : _Half(arm2, _kneeSat, _ankleSat);
+  _Face.sit(this.t, _Arm arm, {this.shoulder = const Pt(20, 50), _Arm? arm2})
+    : hipY = 57,
+      tilt = 0,
+      head = 0,
+      shift = 0,
+      rise = 0,
+      roll = 0,
+      right = _Half(arm, _kneeSat, _ankleSat),
+      left = arm2 == null ? null : _Half(arm2, _kneeSat, _ankleSat);
 }
 
 const _kneeSat = Pt(16, 47), _ankleSat = Pt(17, 8);

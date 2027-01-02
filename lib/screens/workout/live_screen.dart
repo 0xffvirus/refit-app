@@ -701,16 +701,18 @@ class _LiveScreenState extends State<LiveScreen> {
         ),
       );
 
-  Future<void> _typeReps(AppLocalizations l, {required bool held}) async {
+  Future<void> _typeReps(AppLocalizations l, Load load) async {
     final reps = await askNumber(
       context,
-      title: held ? l.seconds : l.reps,
+      title: l.countOf(load),
       unit: '',
-      initial: _reps,
+      initial: max(1, _reps ~/ load.unit),
       whole: true,
-      max: held ? 3600 : 999,
+      max: load == Load.time ? 3600 : 999,
     );
-    if (reps != null && mounted) setState(() => _setReps(reps.round()));
+    if (reps != null && mounted) {
+      setState(() => _setReps(reps.round() * load.unit));
+    }
   }
 
   Widget _numbers(AppLocalizations l, Load load) => SizedBox(
@@ -742,7 +744,7 @@ class _LiveScreenState extends State<LiveScreen> {
               const SizedBox(width: 10),
               Pressable(
                 label: l.repCount(_reps),
-                onTap: () => _typeReps(l, held: false),
+                onTap: () => _typeReps(l, load),
                 child: Text(
                   '× $_reps',
                   textDirection: TextDirection.ltr,
@@ -759,18 +761,18 @@ class _LiveScreenState extends State<LiveScreen> {
             ]
           : [
               Expanded(
-                child: load == Load.time
+                child: load.timed
                     ? _big(
                         clock(_holding == null ? _reps : _held),
                         '',
-                        l.seconds,
-                        onTap: () => _typeReps(l, held: true),
+                        l.countOf(load),
+                        onTap: () => _typeReps(l, load),
                       )
                     : _big(
                         '$_reps',
                         l.repsWord(_reps),
                         l.reps,
-                        onTap: () => _typeReps(l, held: false),
+                        onTap: () => _typeReps(l, load),
                       ),
               ),
             ],
@@ -862,7 +864,7 @@ class _LiveScreenState extends State<LiveScreen> {
                   }
                 },
               ),
-              Load.time => _side(
+              Load.time || Load.minutes => _side(
                 _holding == null ? l.timeIt : l.stop,
                 () => setState(() {
                   if (_holding == null) {
@@ -905,17 +907,18 @@ class _LiveScreenState extends State<LiveScreen> {
   );
 
   Widget _ruler(AppLocalizations l, Load load) {
-    final value = (load.hasWeight ? massShown(_weight) : _reps.toDouble())
+    final value = (load.hasWeight ? massShown(_weight) : _reps / load.unit)
         .clamp(load.min, load.max);
     void set(double to) => setState(() {
       if (load.hasWeight) {
         _weight = massStored(to);
       } else {
-        _reps = to.round();
+        _reps = to.round() * load.unit;
       }
     });
     String say(double v) => switch (load) {
       Load.time => l.secondCount(v.round()),
+      Load.minutes => l.minutes(v.round()),
       Load.self => l.repCount(v.round()),
       _ => '${formatNumber(v, decimals: 2)} ${l.kg}',
     };
@@ -950,11 +953,7 @@ class _LiveScreenState extends State<LiveScreen> {
               step: load.step,
               every: load.every,
               value: value.toDouble(),
-              label: load.hasWeight
-                  ? l.weight
-                  : load == Load.time
-                  ? l.seconds
-                  : l.reps,
+              label: load.hasWeight ? l.weight : l.countOf(load),
               say: say,
               onChanged: set,
               inverted: true,

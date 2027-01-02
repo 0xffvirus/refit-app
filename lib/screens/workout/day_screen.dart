@@ -359,7 +359,7 @@ class _ItemSheetState extends State<_ItemSheet> {
         for (final (i, other) in items.indexed) i == at ? to : other,
       ]),
     );
-    final held = exerciseOf(item.exercise).load == Load.time;
+    final load = exerciseOf(item.exercise).load, held = load.timed;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -371,12 +371,12 @@ class _ItemSheetState extends State<_ItemSheet> {
               onChanged: (v) => set(item.copyWith(sets: v.round())),
             ),
             CountRow(
-              label: held ? l.seconds : l.reps,
+              label: l.countOf(load),
               value: item.reps.toDouble(),
               text: held ? clock(item.reps) : null,
-              min: held ? 5 : 1,
-              max: held ? 600 : 100,
-              step: held ? 5 : 1,
+              min: held ? load.min * load.unit : 1,
+              max: held ? load.max * load.unit : 100,
+              step: held ? load.step * load.unit : 1,
               onChanged: (v) => set(item.copyWith(reps: v.round())),
             ),
             CountRow(

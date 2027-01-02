@@ -2724,7 +2724,7 @@ const _more = <String, Exercise>{
     rest: 60,
   ),
   'jumping_jack': Exercise._(
-    _cardio,
+    _hold,
     'قفز مع فتح الذراعين',
     'Jumping jack',
     _jack,
@@ -2741,7 +2741,7 @@ const _more = <String, Exercise>{
     aka: ['Skipping'],
   ),
   'high_knees': Exercise._(
-    _cardio,
+    _hold,
     'رفع الركبة في المكان',
     'High knees',
     _highKnees,
@@ -2749,7 +2749,7 @@ const _more = <String, Exercise>{
     rest: 30,
   ),
   'high_knee_skips': Exercise._(
-    _cardio,
+    _hold,
     'قفز مع رفع الركبة',
     'High knee skips',
     _highKnees,
@@ -2775,7 +2775,7 @@ const _more = <String, Exercise>{
     rest: 60,
   ),
   'sprint': Exercise._(
-    _cardio,
+    _hold,
     'جري سريع',
     'Sprints',
     _sprint,

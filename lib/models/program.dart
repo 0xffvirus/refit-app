@@ -286,17 +286,17 @@ int minutesFor(List<PlanItem> items) => max(
       if (s.weight == weight) s.reps,
   ];
   final load = exerciseOf(item.exercise).load;
-  final held = load == Load.time;
+  final held = load.timed;
   final least = reps.reduce(min);
   // Somebody who does fewer sets than planned has to do more in them.
   final reached = least >= item.reps + (reps.length >= item.sets - 1 ? 0 : 2);
   final mean = reps.reduce((a, b) => a + b) ~/ reps.length;
-  final more = held ? 5 : 1;
+  final more = load == Load.time ? 5 : load.unit;
   if (weight <= 0 || held) {
     return (
       weight: weight,
       reps: reached
-          ? min(least + more, held ? 600 : 100)
+          ? min(least + more, held ? load.max.round() * load.unit : 100)
           : max(mean, min(mean + more, item.reps)),
     );
   }

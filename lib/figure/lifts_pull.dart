@@ -1929,7 +1929,7 @@ final _wideBehind = _FaceKit(
   held: (q) => [Pt(78, q.grip.y + 22), Pt(-78, q.grip.y - 22)],
 );
 
-final _sideShrug = (double p) {
+SidePose _sideShrug(double p) {
   final hip = _stand(2, 2);
   return SidePose(
     hip: hip,
@@ -1939,7 +1939,7 @@ final _sideShrug = (double p) {
     load: Pt(10, lerp(84, 91, p)),
     angle: p,
   );
-};
+}
 
 final _crossCurl = _film([
   _Still(
