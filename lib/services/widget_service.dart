@@ -245,7 +245,7 @@ class WidgetService {
   // ── Pictures ──
 
   /// Goes up when a drawing changes, so that it is drawn again.
-  static const _edition = 2;
+  static const _edition = 3;
   static final _drawn = <String>{};
 
   static Future<void> _draw(Map<String, dynamic> day) async {
@@ -268,7 +268,7 @@ class WidgetService {
         CustomPaint(
           size: const Size.square(240),
           painter: PetPainter(
-            Pet(x: 112, y: 228, scale: .75, flip: true, shadow: false),
+            Pet(x: 112, y: 228, scale: .72, flip: true, shadow: false),
             world,
           ),
         ),

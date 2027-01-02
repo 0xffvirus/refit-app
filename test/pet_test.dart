@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -93,4 +94,16 @@ void main() {
       expect(shaded, greaterThan(0));
     });
   }
+
+  test('the iPhone widgets read the pictures the app draws', () {
+    final edition = RegExp(r'_edition = (\d+);')
+        .firstMatch(
+          File('lib/services/widget_service.dart').readAsStringSync(),
+        )!
+        .group(1);
+    final read = RegExp(
+      r'_(\d+)"\)',
+    ).allMatches(File('ios/HabitGameWidget/Look.swift').readAsStringSync());
+    expect(read.map((m) => m.group(1)), [edition, edition]);
+  });
 }

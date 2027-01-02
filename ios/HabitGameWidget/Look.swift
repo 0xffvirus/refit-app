@@ -66,7 +66,7 @@ struct Picture: View {
     // By name rather than by the stored path, which changes when the app is
     // installed again.
     guard
-      let path = shared?.string(forKey: "\(name)_2"),
+      let path = shared?.string(forKey: "\(name)_3"),
       let folder = FileManager.default.containerURL(
         forSecurityApplicationGroupIdentifier: "group.com.habitgame.widget")
     else { return nil }
@@ -92,7 +92,7 @@ struct Picture: View {
 /// His symbol in the colour around it.
 struct Symbol: View {
   var body: some View {
-    if let path = shared?.string(forKey: "symbol_2"),
+    if let path = shared?.string(forKey: "symbol_3"),
       let folder = FileManager.default.containerURL(
         forSecurityApplicationGroupIdentifier: "group.com.habitgame.widget"),
       let image = UIImage(
